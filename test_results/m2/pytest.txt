@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/ahmedelmersawy/medrec-extract-demo
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, anyio-4.16.0
+collected 169 items
+
+tests/test_catalog.py .........................                          [ 14%]
+tests/test_dataset.py .............................                      [ 31%]
+tests/test_parsing.py .................................................. [ 61%]
+..........................................                               [ 86%]
+tests/test_schema_storage.py .....                                       [ 89%]
+tests/test_validate.py ..................                                [100%]
+
+============================= 169 passed in 0.78s ==============================
