@@ -1,0 +1,24 @@
+# Secrets
+.env
+*.pem
+*service-account*.json
+
+# Private, consented documents: never committed (only the labeling template is)
+data/private/*
+!data/private/LABELING.md
+!data/private/truth.example.json
+
+# Generated data (reproducible from `make dataset SEED=...`)
+data/synthetic/*
+!data/synthetic/.gitkeep
+data/originals/
+data/runs/
+data/cache/
+
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.DS_Store

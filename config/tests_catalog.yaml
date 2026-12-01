@@ -1,0 +1,178 @@
+# Canonical lab tests. Used ONLY by deterministic code (validate.py), never by the LLM.
+#
+# synonyms : printed names (EN + AR). Matching is done after Arabic-aware normalization
+#            (NFKC, case-fold, strip tatweel/diacritics, unify alef/yaa/taa-marbuta, drop "ال").
+#            A synonym may belong to several tests (e.g. "Neutrophils" -> % and absolute);
+#            the unit then disambiguates. If still ambiguous -> canonical = None -> review.
+# units    : allowed printed units -> [plausible_low, plausible_high]. These are WIDE
+#            physiological limits (catch 135 vs 13.5), NOT reference ranges.
+#            Unit spellings that mean the same thing are listed separately; no conversion is done.
+
+tests:
+  # ---------------- CBC ----------------
+  wbc:
+    display: White blood cells
+    synonyms: [WBC, White Blood Cells, White Blood Cell Count, Total Leucocyte Count, Total Leukocyte Count, TLC, Leukocytes, كريات الدم البيضاء, خلايا الدم البيضاء, عدد كريات الدم البيضاء]
+    units: {"10^3/uL": [0.1, 300], "x10^3/uL": [0.1, 300], "K/uL": [0.1, 300], "10^9/L": [0.1, 300], "x10^9/L": [0.1, 300], "10^3/mm3": [0.1, 300], "/uL": [100, 300000], "cells/uL": [100, 300000], "/cumm": [100, 300000]}
+  rbc:
+    display: Red blood cells
+    synonyms: [RBC, Red Blood Cells, Red Blood Cell Count, Erythrocytes, كريات الدم الحمراء, خلايا الدم الحمراء, عدد كريات الدم الحمراء]
+    units: {"10^6/uL": [0.5, 10], "x10^6/uL": [0.5, 10], "M/uL": [0.5, 10], "10^12/L": [0.5, 10], "x10^12/L": [0.5, 10], "10^6/mm3": [0.5, 10]}
+  hemoglobin:
+    display: Hemoglobin
+    synonyms: [Hemoglobin, Haemoglobin, Hb, HGB, Hgb, هيموجلوبين, هيموغلوبين, الهيموجلوبين, خضاب الدم, خضاب]
+    units: {"g/dL": [2, 25], "g/L": [20, 250], "mmol/L": [1.2, 15.5]}
+  hematocrit:
+    display: Hematocrit
+    synonyms: [Hematocrit, Haematocrit, HCT, Hct, PCV, Packed Cell Volume, الهيماتوكريت, هيماتوكريت, حجم الخلايا المكدسة]
+    units: {"%": [5, 75], "L/L": [0.05, 0.75]}
+  mcv:
+    display: Mean corpuscular volume
+    synonyms: [MCV, Mean Corpuscular Volume, Mean Cell Volume, متوسط حجم الكرية]
+    units: {"fL": [40, 150], "fl": [40, 150], "um3": [40, 150]}
+  mch:
+    display: Mean corpuscular hemoglobin
+    synonyms: [MCH, Mean Corpuscular Hemoglobin, Mean Cell Hemoglobin, متوسط هيموجلوبين الكرية]
+    units: {"pg": [10, 50]}
+  mchc:
+    display: Mean corpuscular hemoglobin concentration
+    synonyms: [MCHC, Mean Corpuscular Hemoglobin Concentration, متوسط تركيز هيموجلوبين الكرية]
+    units: {"g/dL": [20, 45], "g/L": [200, 450], "%": [20, 45]}
+  rdw:
+    display: Red cell distribution width
+    synonyms: [RDW, RDW-CV, Red Cell Distribution Width, عرض توزيع كريات الدم الحمراء]
+    units: {"%": [5, 40]}
+  platelets:
+    display: Platelets
+    synonyms: [Platelets, Platelet Count, PLT, Thrombocytes, الصفائح الدموية, الصفائح, عدد الصفائح الدموية]
+    units: {"10^3/uL": [1, 2500], "x10^3/uL": [1, 2500], "K/uL": [1, 2500], "10^9/L": [1, 2500], "x10^9/L": [1, 2500], "10^3/mm3": [1, 2500], "/uL": [1000, 2500000], "/cumm": [1000, 2500000]}
+  neutrophils_pct:
+    display: Neutrophils %
+    synonyms: [Neutrophils, Neutrophils %, Neutrophil %, NEUT%, Neut %, Segmented Neutrophils, العدلات, الخلايا المتعادلة]
+    units: {"%": [0, 100]}
+  neutrophils_abs:
+    display: Neutrophils (absolute)
+    synonyms: [Neutrophils, Absolute Neutrophil Count, ANC, NEUT#, "Neut #", Neutrophils Absolute, العدلات]
+    units: {"10^3/uL": [0, 100], "x10^3/uL": [0, 100], "K/uL": [0, 100], "10^9/L": [0, 100], "x10^9/L": [0, 100]}
+  lymphocytes_pct:
+    display: Lymphocytes %
+    synonyms: [Lymphocytes, Lymphocytes %, Lymphocyte %, LYMPH%, Lymph %, الخلايا اللمفاوية, اللمفاويات]
+    units: {"%": [0, 100]}
+  lymphocytes_abs:
+    display: Lymphocytes (absolute)
+    synonyms: [Lymphocytes, Absolute Lymphocyte Count, ALC, LYMPH#, "Lymph #", Lymphocytes Absolute, الخلايا اللمفاوية]
+    units: {"10^3/uL": [0, 300], "x10^3/uL": [0, 300], "K/uL": [0, 300], "10^9/L": [0, 300], "x10^9/L": [0, 300]}
+
+  # ---------------- Lipids ----------------
+  cholesterol_total:
+    display: Total cholesterol
+    synonyms: [Total Cholesterol, Cholesterol, Cholesterol Total, Serum Cholesterol, T. Cholesterol, الكوليسترول الكلي, الكولسترول الكلي, كوليسترول, الكوليسترول]
+    units: {"mg/dL": [30, 1200], "mmol/L": [0.8, 31]}
+  ldl:
+    display: LDL cholesterol
+    synonyms: [LDL, LDL Cholesterol, LDL-C, LDL-Cholesterol, Low Density Lipoprotein, LDL Cholesterol (calculated), الكوليسترول الضار, البروتين الدهني منخفض الكثافة]
+    units: {"mg/dL": [5, 1000], "mmol/L": [0.1, 26]}
+  hdl:
+    display: HDL cholesterol
+    synonyms: [HDL, HDL Cholesterol, HDL-C, HDL-Cholesterol, High Density Lipoprotein, الكوليسترول النافع, البروتين الدهني مرتفع الكثافة]
+    units: {"mg/dL": [5, 200], "mmol/L": [0.1, 5.2]}
+  triglycerides:
+    display: Triglycerides
+    synonyms: [Triglycerides, Triglyceride, TG, TRIG, الدهون الثلاثية, الشحوم الثلاثية, ثلاثي الغليسريد]
+    units: {"mg/dL": [10, 10000], "mmol/L": [0.1, 113]}
+
+  # ---------------- Glucose / diabetes ----------------
+  glucose_fasting:
+    display: Fasting glucose
+    synonyms: [Fasting Blood Glucose, Fasting Glucose, Fasting Blood Sugar, FBS, FBG, Glucose Fasting, Glucose (Fasting), Fasting Plasma Glucose, FPG, سكر صائم, سكر الدم الصائم, الجلوكوز الصائم, جلوكوز صائم, السكر الصائم]
+    units: {"mg/dL": [10, 2000], "mmol/L": [0.5, 111]}
+  glucose_random:
+    display: Random glucose
+    synonyms: [Random Blood Glucose, Random Blood Sugar, RBS, Glucose Random, Glucose, Blood Glucose, سكر عشوائي, سكر الدم العشوائي, الجلوكوز]
+    units: {"mg/dL": [10, 2000], "mmol/L": [0.5, 111]}
+  hba1c:
+    display: HbA1c
+    synonyms: [HbA1c, HbA1C, Hemoglobin A1c, Haemoglobin A1c, Glycated Hemoglobin, Glycosylated Hemoglobin, A1C, السكر التراكمي, الهيموجلوبين السكري, سكر تراكمي]
+    units: {"%": [2, 20], "mmol/mol": [5, 200]}
+
+  # ---------------- Thyroid ----------------
+  tsh:
+    display: TSH
+    synonyms: [TSH, Thyroid Stimulating Hormone, Thyrotropin, TSH (3rd generation), الهرمون المنبه للغدة الدرقية, هرمون الغدة الدرقية المنبه]
+    units: {"uIU/mL": [0.001, 500], "mIU/L": [0.001, 500], "mU/L": [0.001, 500], "uU/mL": [0.001, 500]}
+  ft4:
+    display: Free T4
+    synonyms: [Free T4, FT4, Free Thyroxine, T4 Free, الثيروكسين الحر, هرمون الثيروكسين الحر]
+    units: {"ng/dL": [0.05, 10], "pmol/L": [0.6, 130]}
+  ft3:
+    display: Free T3
+    synonyms: [Free T3, FT3, Free Triiodothyronine, T3 Free, ثلاثي يود الثيرونين الحر]
+    units: {"pg/mL": [0.5, 30], "pmol/L": [0.8, 46]}
+
+  # ---------------- Vitamins / iron ----------------
+  vitamin_d_25oh:
+    display: 25-OH Vitamin D
+    synonyms: [Vitamin D, 25-OH Vitamin D, 25-Hydroxy Vitamin D, 25(OH)D, 25 OH Vitamin D, Vitamin D Total, Vitamin D 25-OH, Vit D, فيتامين د, فيتامين د الكلي, فيتامين دال]
+    units: {"ng/mL": [1, 250], "nmol/L": [2.5, 625]}
+  vitamin_b12:
+    display: Vitamin B12
+    synonyms: [Vitamin B12, B12, Cobalamin, Vit B12, فيتامين ب12, فيتامين ب 12]
+    units: {"pg/mL": [30, 5000], "pmol/L": [20, 3700]}
+  ferritin:
+    display: Ferritin
+    synonyms: [Ferritin, Serum Ferritin, الفيريتين, فيريتين, مخزون الحديد]
+    units: {"ng/mL": [1, 20000], "ug/L": [1, 20000]}
+  iron:
+    display: Serum iron
+    synonyms: [Iron, Serum Iron, Fe, الحديد, حديد المصل]
+    units: {"ug/dL": [5, 600], "umol/L": [0.9, 107]}
+
+  # ---------------- Renal / electrolytes ----------------
+  creatinine:
+    display: Creatinine
+    synonyms: [Creatinine, Serum Creatinine, CREA, Creat, الكرياتينين, كرياتينين]
+    units: {"mg/dL": [0.1, 25], "umol/L": [9, 2200]}
+  urea:
+    display: Urea / BUN
+    synonyms: [Urea, BUN, Blood Urea Nitrogen, Blood Urea, اليوريا, يوريا, نيتروجين اليوريا في الدم]
+    units: {"mg/dL": [1, 300], "mmol/L": [0.3, 107]}
+  sodium:
+    display: Sodium
+    synonyms: [Sodium, Na, Na+, Serum Sodium, الصوديوم, صوديوم]
+    units: {"mmol/L": [90, 200], "mEq/L": [90, 200]}
+  potassium:
+    display: Potassium
+    synonyms: [Potassium, K, K+, Serum Potassium, البوتاسيوم, بوتاسيوم]
+    units: {"mmol/L": [1, 10], "mEq/L": [1, 10]}
+  egfr:
+    display: eGFR
+    synonyms: [eGFR, Estimated GFR, eGFR (CKD-EPI), معدل الترشيح الكبيبي]
+    units: {"mL/min/1.73m2": [1, 200], "mL/min/1.73 m2": [1, 200], "mL/min": [1, 200]}
+
+  # ---------------- Liver ----------------
+  alt:
+    display: ALT
+    synonyms: [ALT, ALT (SGPT), SGPT, Alanine Aminotransferase, Alanine Transaminase, ناقلة أمين الألانين]
+    units: {"U/L": [1, 10000], "IU/L": [1, 10000]}
+  ast:
+    display: AST
+    synonyms: [AST, AST (SGOT), SGOT, Aspartate Aminotransferase, Aspartate Transaminase, ناقلة أمين الأسبارتات]
+    units: {"U/L": [1, 10000], "IU/L": [1, 10000]}
+  alp:
+    display: Alkaline phosphatase
+    synonyms: [ALP, Alkaline Phosphatase, Alk Phos, الفوسفاتاز القلوي]
+    units: {"U/L": [5, 5000], "IU/L": [5, 5000]}
+  bilirubin_total:
+    display: Total bilirubin
+    synonyms: [Total Bilirubin, Bilirubin Total, T. Bilirubin, TBIL, Bilirubin, البيليروبين الكلي]
+    units: {"mg/dL": [0.05, 50], "umol/L": [1, 850]}
+  albumin:
+    display: Albumin
+    synonyms: [Albumin, Serum Albumin, ALB, الألبومين, ألبومين]
+    units: {"g/dL": [0.5, 7], "g/L": [5, 70]}
+
+  # ---------------- Inflammation ----------------
+  crp:
+    display: C-reactive protein
+    synonyms: [CRP, C-Reactive Protein, C Reactive Protein, hs-CRP, البروتين التفاعلي سي, البروتين المتفاعل سي]
+    units: {"mg/L": [0, 600], "mg/dL": [0, 60]}

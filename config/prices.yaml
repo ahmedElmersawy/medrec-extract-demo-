@@ -1,0 +1,94 @@
+# Unit prices used by medrec/costs.py. Cost is ALWAYS computed from real `usage`
+# fields (LLM) or real billed page counts (OCR) multiplied by these prices.
+# Every entry: price(s), unit, date_checked, source_url. `verified` records whether
+# the value was re-checked against source_url by this project (see DECISIONS.md).
+
+currency: USD
+
+llm:
+  claude-haiku-5-5:
+    input_per_mtok: 0.10
+    output_per_mtok: 0.50
+    # Prompts > 100K tokens are billed at a higher tier; we never send prompts that large.
+    long_context_threshold_tokens: 100000
+    long_context_input_per_mtok: 0.50
+    long_context_output_per_mtok: 2.50
+    unit: USD per million tokens
+    date_checked: "2026-12-01"
+    source_url: https://platform.claude.com/docs/en/about-claude/pricing
+    verified: false
+  claude-sonnet-5-5:
+    input_per_mtok: 2.00
+    output_per_mtok: 10.00
+    cache_read_per_mtok: 0.10
+    unit: USD per million tokens
+    date_checked: "2026-12-01"
+    source_url: https://platform.claude.com/docs/en/about-claude/pricing
+    verified: false
+  claude-opus-5-5:
+    input_per_mtok: 4.00
+    output_per_mtok: 20.00
+    cache_read_per_mtok: 0.20
+    unit: USD per million tokens
+    date_checked: "2026-12-01"
+    source_url: https://platform.claude.com/docs/en/about-claude/pricing
+    verified: false
+
+ocr:
+  azure_read:
+    price: 1.50
+    unit: USD per 1,000 pages
+    date_checked: "2026-12-01"
+    source_url: https://azure.microsoft.com/en-us/pricing/details/document-intelligence/
+    verified: false
+  azure_layout:
+    price: 10.00
+    unit: USD per 1,000 pages
+    date_checked: "2026-12-01"
+    source_url: https://azure.microsoft.com/en-us/pricing/details/document-intelligence/
+    verified: false
+  google_enterprise_ocr:
+    price: 1.50
+    unit: USD per 1,000 pages
+    date_checked: "2026-12-01"
+    source_url: https://cloud.google.com/document-ai/pricing
+    verified: false
+  google_layout_parser:
+    price: 10.00
+    unit: USD per 1,000 pages
+    date_checked: "2026-12-01"
+    source_url: https://cloud.google.com/document-ai/pricing
+    verified: false
+  textract_detect_text:
+    price: 0.0015
+    unit: USD per page
+    date_checked: "2026-12-01"
+    source_url: https://aws.amazon.com/textract/pricing/
+    verified: false
+  textract_analyze_tables:
+    price: 0.015
+    unit: USD per page
+    note: LAYOUT is included at no extra charge when TABLES is requested.
+    date_checked: "2026-12-01"
+    source_url: https://aws.amazon.com/textract/pricing/
+    verified: false
+  paddle:
+    price: 0.0
+    unit: USD per page (no API fee; local compute time is reported instead)
+    date_checked: "2026-12-01"
+    source_url: https://github.com/PaddlePaddle/PaddleOCR
+    verified: true
+  docling:
+    price: 0.0
+    unit: USD per page (no API fee; local compute time is reported instead)
+    date_checked: "2026-12-01"
+    source_url: https://github.com/docling-project/docling
+    verified: true
+
+# Which price entry each OCR provider in this demo is billed against.
+ocr_provider_sku:
+  azure: azure_layout
+  google: google_enterprise_ocr
+  textract: textract_analyze_tables
+  paddle: paddle
+  docling: docling

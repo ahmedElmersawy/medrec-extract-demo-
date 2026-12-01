@@ -1,0 +1,41 @@
+# Thresholds for the A4 adaptive-hybrid router (medrec/router.py) and the
+# review policy of the deterministic validator. Tune here, not in code.
+
+classifier:
+  min_text_chars: 40                # fewer native chars than this -> no usable text layer
+  max_garbage_ratio: 0.03           # share of U+FFFD / private-use / control chars in the text layer
+  max_presentation_form_ratio: 0.20 # Arabic presentation-form share among Arabic chars -> broken RTL extraction
+  scanned_image_coverage: 0.60      # image area / page area above this -> treat as scanned
+  blank_max_ink_ratio: 0.003        # dark-pixel share below this -> blank page
+
+photo:
+  blur_laplacian_var_min: 60.0      # variance of Laplacian below this -> blurry
+  max_skew_deg: 1.5                 # de-skew when |skew| exceeds this
+  min_contrast_std: 30.0            # grey-level std-dev below this -> low contrast
+
+quality_gate:
+  min_mean_ocr_conf: 0.85           # mean OCR word confidence (0-1) below this -> escalate
+  min_table_row_parse_ratio: 0.80   # table rows parsed into (name,value,unit,range) below this -> escalate
+  escalate_on_validator_fail: true
+  escalate_on_handwriting_or_stamp: true
+  escalate_on_mixed_script_order_break: true
+  # Validator reasons that count as "the cheap pass failed" for escalation.
+  validator_fail_reasons:
+    - value_unparsed
+    - unit_not_allowed
+    - implausible_value
+    - ref_range_unparsed
+    - ref_range_low_not_below_high
+    - flag_mismatch_printed_vs_computed
+
+budget:
+  max_escalated_page_share: 1.0     # 1.0 = no cap; e.g. 0.5 = escalate at most half the pages of a document
+
+render:
+  dpi: 170
+  max_long_edge_px: 1568
+
+validator:
+  # Model "confidence" is NOT a probability. It may only ADD a review reason, never remove one.
+  model_confidence_review_below: 0.5
+  review_missing_ref_range: true
