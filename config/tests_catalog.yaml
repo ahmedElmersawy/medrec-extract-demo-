@@ -48,7 +48,7 @@ tests:
     units: {"10^3/uL": [1, 2500], "x10^3/uL": [1, 2500], "K/uL": [1, 2500], "10^9/L": [1, 2500], "x10^9/L": [1, 2500], "10^3/mm3": [1, 2500], "/uL": [1000, 2500000], "/cumm": [1000, 2500000]}
   neutrophils_pct:
     display: Neutrophils %
-    synonyms: [Neutrophils, Neutrophils %, Neutrophil %, NEUT%, Neut %, Segmented Neutrophils, العدلات, الخلايا المتعادلة]
+    synonyms: [Neutrophils, Neutrophils %, Neutrophil %, NEUT%, Neut %, Segmented Neutrophils, العدلات, "العدلات %", الخلايا المتعادلة]
     units: {"%": [0, 100]}
   neutrophils_abs:
     display: Neutrophils (absolute)
@@ -56,7 +56,7 @@ tests:
     units: {"10^3/uL": [0, 100], "x10^3/uL": [0, 100], "K/uL": [0, 100], "10^9/L": [0, 100], "x10^9/L": [0, 100]}
   lymphocytes_pct:
     display: Lymphocytes %
-    synonyms: [Lymphocytes, Lymphocytes %, Lymphocyte %, LYMPH%, Lymph %, الخلايا اللمفاوية, اللمفاويات]
+    synonyms: [Lymphocytes, Lymphocytes %, Lymphocyte %, LYMPH%, Lymph %, الخلايا اللمفاوية, "الخلايا اللمفاوية %", اللمفاويات]
     units: {"%": [0, 100]}
   lymphocytes_abs:
     display: Lymphocytes (absolute)

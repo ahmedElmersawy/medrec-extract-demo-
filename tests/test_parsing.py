@@ -105,6 +105,13 @@ def test_parse_ref_range(raw, low, high):
     assert pr.high == (None if high is None else pytest.approx(high))
 
 
+def test_arabic_range_read_in_visual_ltr_order_is_swapped_with_rule():
+    pr = parse_ref_range("١١٫٠ - ٤٫٠")  # how "٤٫٠ - ١١٫٠" looks when read left-to-right
+    assert (pr.low, pr.high, pr.error) == (4.0, 11.0, None)
+    assert "rtl_visual_order_swapped" in pr.rules
+    assert parse_ref_range("11.0 - 4.0").error == "low_not_below_high"  # ASCII: still an error
+
+
 def test_ref_range_inclusivity():
     assert parse_ref_range("< 200").high_inclusive is False
     assert parse_ref_range("<= 200").high_inclusive is True

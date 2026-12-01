@@ -1,0 +1,34 @@
+{
+  "document_id": "p001",
+  "file": "p001.pdf",
+  "file_sha256": null,
+  "doc_type": "scanned",
+  "medium": "scanned",
+  "lang": "ar_en",
+  "page_count": 1,
+  "blank_pages": [],
+  "report_date_raw": "١٥/٠٣/٢٠٢٦",
+  "report_date": "2026-03-15",
+  "collection_date_raw": "١٤/٠٣/٢٠٢٦",
+  "collection_date": "2026-03-14",
+  "lab_name": null,
+  "traps": [],
+  "results": [
+    {
+      "test_name_raw": "الهيموجلوبين",
+      "test_name_canonical": "hemoglobin",
+      "value_raw": "١٣٫٥",
+      "value_numeric": 13.5,
+      "value_qualifier": null,
+      "unit_raw": "g/dL",
+      "ref_range_raw": "١٣٫٠ - ١٧٫٠",
+      "ref_low": 13.0,
+      "ref_high": 17.0,
+      "flag_printed": null,
+      "flag_computed": "normal",
+      "page": 1,
+      "bbox": null
+    }
+  ],
+  "generator": {"synthetic": false}
+}

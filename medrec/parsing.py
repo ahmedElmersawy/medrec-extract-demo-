@@ -159,6 +159,10 @@ _RANGE_LOWER = re.compile(
 _LABEL = re.compile(r"^[^\d<>≤≥=+\-.]*?[:：]\s*")
 
 
+def _has_arabic_digits(s: str) -> bool:
+    return any("٠" <= ch <= "٩" or "۰" <= ch <= "۹" for ch in s)
+
+
 def parse_ref_range(raw: str | None) -> ParsedRange:
     def fail(err: str, rules: list[str] | None = None) -> ParsedRange:
         return ParsedRange(None, None, True, True, tuple(rules or []), err)
@@ -181,6 +185,11 @@ def parse_ref_range(raw: str | None) -> ParsedRange:
         if e1 or e2 or lo is None or hi is None:
             return fail("unparsed", rules)
         rules += r1 + r2
+        if lo > hi and _has_arabic_digits(raw):
+            # Arabic-Indic ranges are read right-to-left; a left-to-right visual read
+            # (vision/OCR) yields "high - low". The interval is the same set; record it.
+            lo, hi = hi, lo
+            rules.append("rtl_visual_order_swapped")
         if not lo < hi:
             return ParsedRange(lo, hi, True, True, tuple(rules), "low_not_below_high")
         return ParsedRange(lo, hi, True, True, tuple(rules), None)

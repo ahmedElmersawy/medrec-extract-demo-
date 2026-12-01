@@ -1,0 +1,119 @@
+{%- set ar = r.lang == 'ar_en' -%}
+<!doctype html>
+<html lang="{{ 'ar' if ar else 'en' }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ r.doc_id }}</title>
+<style>
+@font-face { font-family: "NotoSansLocal"; src: url("{{ font_latin }}"); }
+@font-face { font-family: "NotoArabicLocal"; src: url("{{ font_arabic }}"); }
+@page { size: A4; margin: 0; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "NotoSansLocal", "NotoArabicLocal", sans-serif; font-size: 10pt; color: #161616; }
+.page { width: 210mm; height: 297mm; padding: 13mm 15mm 12mm; box-sizing: border-box; position: relative;
+        overflow: hidden; break-after: page; background: #fff; }
+.page:last-child { break-after: auto; }
+.lab { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 3mm; }
+.lab .name { font-size: 14pt; font-weight: 700; color: var(--accent); }
+.lab .name-ar { font-size: 12.5pt; font-weight: 600; font-family: "NotoArabicLocal", sans-serif; }
+.lab .logo { width: 13mm; height: 13mm; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent);
+             display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 9pt; }
+.doc-title { text-align: center; font-size: 12.5pt; font-weight: 700; margin: 4mm 0 3mm; letter-spacing: .5px; }
+.patient { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 8mm; border: 1px solid #bbb; padding: 3mm 4mm; font-size: 9.5pt; }
+.patient .k { color: #555; }
+.patient .v { font-weight: 600; }
+.hijri { font-size: 8.5pt; color: #444; }
+h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; color: var(--accent); }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th { text-align: start; background: var(--th); padding: 1.6mm 2mm; font-weight: 700; }
+td { padding: 1.4mm 2mm; }
+.style-a td, .style-a th { border: 1px solid #9aa; }
+.style-b tbody tr:nth-child(even) { background: #f1f3f4; }
+.style-b th { border-bottom: 1.5px solid #333; }
+.style-c td { border-bottom: 1px dotted #999; }
+.style-c th { border-bottom: 1px solid #000; background: none; }
+td.val { font-weight: 700; }
+td.flag { font-weight: 700; color: #b00; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.narr p { line-height: 1.55; text-align: justify; margin: 0 0 3mm; }
+.narr .lab-mention { unicode-bidi: isolate; }
+.sign { position: absolute; bottom: 24mm; inset-inline-end: 18mm; font-size: 9pt; text-align: center; }
+.sign .line { border-top: 1px solid #333; width: 50mm; margin: 9mm auto 1mm; }
+.stamp { position: absolute; bottom: 21mm; inset-inline-end: 72mm; width: 27mm; height: 27mm; border: 2.5px solid rgba(190,20,30,.75);
+         border-radius: 50%; color: rgba(190,20,30,.75); transform: rotate(-14deg); display: flex; align-items: center;
+         justify-content: center; text-align: center; font-size: 7.5pt; font-weight: 700; line-height: 1.25; }
+.footer { position: absolute; bottom: 7mm; left: 15mm; right: 15mm; font-size: 7.5pt; color: #666; display: flex;
+          justify-content: space-between; border-top: 1px solid #ccc; padding-top: 1.5mm; }
+.cont { font-size: 9pt; color: #444; margin-top: 2mm; }
+</style>
+</head>
+<body style="--accent: {{ accent }}; --th: {{ th_bg }};">
+{%- for p in r.pages %}
+{%- set pno = loop.index %}
+<section class="page">
+{%- if p.kind != 'blank' %}
+  <div class="lab">
+    <div>
+      <div class="name">{{ r.lab_en }}</div>
+      {%- if ar %}<div class="name-ar">{{ r.lab_ar }}</div>{% endif %}
+    </div>
+    <div class="logo">LAB</div>
+  </div>
+  {%- if pno == 1 %}
+  <div class="doc-title">{% if p.kind == 'narrative' %}{{ p.narrative_title }}{% elif ar %}تقرير المختبر — LABORATORY REPORT{% else %}LABORATORY REPORT{% endif %}</div>
+  <div class="patient">
+    <div><span class="k">{{ 'اسم المريض / Patient' if ar else 'Patient name' }}:</span> <span class="v">{{ r.patient_ar if ar else r.patient_en }}</span></div>
+    <div><span class="k">{{ 'رقم الملف / MRN' if ar else 'MRN' }}:</span> <span class="v ltr">{{ r.mrn }}</span></div>
+    <div><span class="k">{{ 'الطبيب المحيل / Referring' if ar else 'Referring physician' }}:</span> <span class="v ltr">{{ r.doctor }}</span></div>
+    <div><span class="k">{{ 'رقم الطلب / Order no.' if ar else 'Order no.' }}:</span> <span class="v ltr">{{ order_no }}</span></div>
+    <div><span class="k">{{ 'تاريخ سحب العينة / Collected' if ar else 'Collection date' }}:</span> <span class="v ltr">{{ collection_raw }}</span></div>
+    <div><span class="k">{{ 'تاريخ التقرير / Reported' if ar else 'Report date' }}:</span> <span class="v ltr">{{ report_raw }}</span>
+      {%- if r.hijri_line %} <span class="hijri">({{ r.hijri_line }})</span>{% endif %}</div>
+  </div>
+  {%- else %}
+  <div class="cont">{{ r.patient_ar if ar else r.patient_en }} · <span class="ltr">{{ r.mrn }}</span> · {{ 'تابع / continued' if ar else 'continued' }}</div>
+  {%- endif %}
+
+  {%- if p.kind == 'table' %}
+  {%- for s in p.sections %}
+  <h3>{{ s.title_en }}{% if ar %} — {{ s.title_ar }}{% endif %}{% if s.continued %} {{ '(تابع / continued)' if ar else '(continued)' }}{% endif %}</h3>
+  <table class="style-{{ r.style.name }}" dir="ltr">
+    <thead><tr>
+      {%- for c in columns %}<th>{{ c.label }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {%- for row in s.rows %}
+      <tr>
+      {%- for c in columns %}
+        {%- if c.key == 'name' %}<td dir="auto">{{ row.name }}</td>
+        {%- elif c.key == 'value' %}<td class="val" data-tid="{{ row.tid }}" dir="auto">{{ row.value_raw }}</td>
+        {%- elif c.key == 'flag' %}<td class="flag">{{ row.flag_printed or '' }}</td>
+        {%- elif c.key == 'unit' %}<td>{{ row.unit or '' }}</td>
+        {%- elif c.key == 'range' %}<td dir="auto">{{ row.range_raw or '' }}</td>{% endif %}
+      {%- endfor %}
+      </tr>
+    {%- endfor %}
+    </tbody>
+  </table>
+  {%- endfor %}
+  {%- elif p.kind == 'narrative' %}
+  <div class="narr">
+  {%- for para in p.paragraphs %}
+    <p>{% for piece in para %}{% if piece is string %}{{ piece }}{% else %}<span class="lab-mention" dir="ltr">{{ piece.name }} <span data-tid="{{ piece.tid }}">{{ piece.value_raw }}</span> {{ piece.unit or '' }}{% if piece.range_raw %} ({{ 'ref.' }} {{ piece.range_raw }}){% endif %}</span>{% endif %}{% endfor %}</p>
+  {%- endfor %}
+  </div>
+  {%- endif %}
+
+  {%- if loop.last or (loop.index == r.pages|length - 1 and r.pages[-1].kind == 'blank') %}
+  {%- if stamp %}<div class="stamp">{{ 'معتمد' if ar else 'VERIFIED' }}<br>SAMPLE<br>STAMP</div>{% endif %}
+  <div class="sign"><div class="line"></div>{{ 'أخصائي المختبر / Lab specialist' if ar else 'Verified by laboratory specialist' }}</div>
+  {%- endif %}
+  <div class="footer">
+    <span>Page {{ pno }} of {{ r.pages|length }}</span>
+    <span>Synthetic test document — fictional data{% if ar %} · وثيقة اصطناعية — بيانات خيالية{% endif %}</span>
+  </div>
+{%- endif %}
+</section>
+{%- endfor %}
+</body>
+</html>
