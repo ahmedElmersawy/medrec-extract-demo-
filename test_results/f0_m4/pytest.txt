@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repo>
+configfile: pyproject.toml
+testpaths: tests, services/ingestion/tests
+plugins: cov-7.1.0, anyio-4.16.0, respx-0.23.1
+collected 355 items
+
+tests/test_catalog.py .........................                          [  7%]
+tests/test_dataset.py .............................                      [ 15%]
+tests/test_parsing.py .................................................. [ 29%]
+..........................................                               [ 41%]
+tests/test_schema_storage.py .....                                       [ 42%]
+tests/test_textlayer.py ...................................              [ 52%]
+tests/test_to_heic.py .....                                              [ 53%]
+tests/test_validate.py ..................                                [ 58%]
+services/ingestion/tests/test_svc_app.py ........                        [ 61%]
+services/ingestion/tests/test_svc_dates.py ............                  [ 64%]
+services/ingestion/tests/test_svc_docx.py .....                          [ 65%]
+services/ingestion/tests/test_svc_fetch.py ..........................    [ 73%]
+services/ingestion/tests/test_svc_filetype.py ....................       [ 78%]
+services/ingestion/tests/test_svc_image_prep.py ............             [ 82%]
+services/ingestion/tests/test_svc_mapper.py ....                         [ 83%]
+services/ingestion/tests/test_svc_providers.py ............              [ 86%]
+services/ingestion/tests/test_svc_review.py ...............              [ 90%]
+services/ingestion/tests/test_svc_router.py ..............               [ 94%]
+services/ingestion/tests/test_svc_security.py .......                    [ 96%]
+services/ingestion/tests/test_svc_upload.py ...........                  [100%]
+
+============================= 355 passed in 2.67s ==============================

@@ -61,11 +61,12 @@ def test_unexpected_exception_is_500_error_shape(fixtures_dir, monkeypatch):
     assert "secret" not in r.text
 
 
-def test_real_provider_stub_fails_closed(fixtures_dir):
-    # with a key set, the (milestone-4) Anthropic adapter is selected; until implemented it must 502
-    c = TestClient(create_app(make_settings(fixtures_dir, anthropic_api_key="sk-test")))
-    r = upload(c, d.image("png"))
-    assert r.status_code == 502 and r.json()["error_code"] == "provider_error"
+def test_key_selects_real_provider_without_calling_it(fixtures_dir):
+    from app.services.llm.anthropic_provider import AnthropicProvider
+
+    app = create_app(make_settings(fixtures_dir, anthropic_api_key="sk-test"))
+    assert isinstance(app.state.provider, AnthropicProvider)
+    assert TestClient(app).get("/health").json()["provider"] == "anthropic"
 
 
 def test_validation_error_does_not_echo_values(client):

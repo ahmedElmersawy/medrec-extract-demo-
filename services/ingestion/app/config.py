@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     llm_max_retries: int = 3  # SDK-level retries with backoff on 429/5xx
     llm_server_fallbacks: bool = True  # D53
     vision_batch_pages: int = 4
+    llm_concurrency: int = 4  # parallel provider calls per document (batches)
+    llm_max_output_tokens: int = 32000  # streamed, so long transcriptions do not hit request timeouts
+    text_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    vision_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     include_raw_text: bool = True
     mock_fixtures_dir: Path | None = None
 
@@ -56,6 +60,7 @@ class Settings(BaseSettings):
     # --- URL fetch (/ingest-document) ---
     allowed_url_hosts: str = "*.amazonaws.com,storage.googleapis.com"
     fetch_timeout_seconds: float = 20.0
+    fetch_max_redirects: int = 3  # same host only
 
     # --- behaviour ---
     date_day_first: bool = False  # D41: ambiguous dd/mm vs mm/dd -> null unless true

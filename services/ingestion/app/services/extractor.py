@@ -4,6 +4,8 @@ merge per-call answers into one internal ExtractionResult. Every item keeps its 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 from app.config import Settings
 from app.errors import ServiceError
@@ -113,18 +115,22 @@ def extract(data: bytes, detected: DetectedFile, provider: LLMProvider, settings
     result = ExtractionResult(source_kind=detected.kind, page_count=len(routes), routes=routes,
                               provider=provider.name, review_reasons=reasons, warnings=warnings)
     result.page_texts = {p: t for p, t in text_pages}
-    answers: list[tuple[LLMCallResult, list[int]]] = []
-
+    jobs: list[tuple[str, list[int], Callable[[], LLMCallResult]]] = []
     if text_pages:
-        res = provider.extract_from_text(TextInput(source=source, pages=text_pages), ctx)  # type: ignore[arg-type]
-        pages = [p for p, _ in text_pages]
-        _record(result, res, "docx_text" if source == "docx" else "pdf_text", pages)
-        answers.append((res, pages))
-
+        tin = TextInput(source=source, pages=text_pages)  # type: ignore[arg-type]
+        jobs.append(("docx_text" if source == "docx" else "pdf_text", [p for p, _ in text_pages],
+                     lambda tin=tin: provider.extract_from_text(tin, ctx)))
     for batch in _batches(images, settings.vision_batch_pages):
-        res = provider.extract_from_images(ImageInput(pages=batch), ctx)
-        pages = [p for p, _, _ in batch]
-        _record(result, res, "vision", pages)
+        iin = ImageInput(pages=batch)
+        jobs.append(("vision", [p for p, _, _ in batch], lambda iin=iin: provider.extract_from_images(iin, ctx)))
+
+    # Calls run in parallel; any failure fails the whole document (fail closed, no partial success).
+    with ThreadPoolExecutor(max_workers=max(1, min(settings.llm_concurrency, len(jobs) or 1))) as pool:
+        futures = [pool.submit(fn) for _, _, fn in jobs]
+        results = [f.result() for f in futures]
+    answers: list[tuple[LLMCallResult, list[int]]] = []
+    for (branch, pages, _), res in zip(jobs, results):
+        _record(result, res, branch, pages)
         answers.append((res, pages))
 
     _merge(result, answers, vision_pages={p for p, _, _ in images})

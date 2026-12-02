@@ -19,6 +19,18 @@ def _no_real_keys(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(k, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Service tests must never reach a real provider or file host (respx mocks above the socket layer)."""
+    import socket
+
+    def blocked(*a, **k):
+        raise RuntimeError("network access attempted in a test")
+
+    monkeypatch.setattr(socket.socket, "connect", blocked)
+    monkeypatch.setattr(socket, "create_connection", blocked)
+
+
 @pytest.fixture
 def fixtures_dir(tmp_path: Path) -> Path:
     d = tmp_path / "mock"

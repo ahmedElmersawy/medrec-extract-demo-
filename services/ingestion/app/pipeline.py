@@ -14,12 +14,21 @@ from app.services.dates import iso_report_date
 from app.services.extractor import extract
 from app.services.llm import ProviderChoice
 from app.services.llm.base import CallContext, LLMProvider
+from app.services.result import ExtractionResult
 from app.services.review import review_reasons
 
 
 def process_document_pipeline(data: bytes, *, settings: Settings, provider: LLMProvider, choice: ProviderChoice,
                               request_id: str, document_id: str | None,
                               include_raw_text: bool | None) -> IngestResponse:
+    return run_pipeline(data, settings=settings, provider=provider, choice=choice, request_id=request_id,
+                        document_id=document_id, include_raw_text=include_raw_text)[0]
+
+
+def run_pipeline(data: bytes, *, settings: Settings, provider: LLMProvider, choice: ProviderChoice,
+                 request_id: str, document_id: str | None,
+                 include_raw_text: bool | None) -> tuple[IngestResponse, ExtractionResult]:
+    """Public JSON + the internal result (route signals, per-call tokens/latency) for the eval harness."""
     t0 = time.perf_counter()
     raw = settings.include_raw_text if include_raw_text is None else include_raw_text
     detected = filetype.detect(data, max_bytes=settings.max_file_bytes, max_pages=settings.max_pages,
@@ -44,4 +53,4 @@ def process_document_pipeline(data: bytes, *, settings: Settings, provider: LLMP
                models=",".join(sorted({c.model for c in result.calls})), needs_review=out.needs_review,
                n_labs=len(out.labs), n_meds=len(out.medications),
                duration_ms=round((time.perf_counter() - t0) * 1000, 1))
-    return out
+    return out, result

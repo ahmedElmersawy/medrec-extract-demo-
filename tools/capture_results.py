@@ -280,13 +280,13 @@ def run_pytest(out: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3"])
+    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3", "f0_m4"])
     args = ap.parse_args(argv)
     out = OUT_ROOT / args.milestone
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3}[args.milestone](out)
+    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3, "f0_m4": capture_f0_m2}[args.milestone](out)
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",

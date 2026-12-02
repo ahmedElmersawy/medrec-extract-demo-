@@ -47,6 +47,10 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     app.state.settings = settings
     app.state.provider = provider or built
     app.state.choice = choice
+    from app.services.fetch import resolve_host
+
+    app.state.fetch_resolver = resolve_host  # injectable for tests
+    app.state.fetch_transport = None
     app.add_middleware(RequestContextMiddleware, max_body_bytes=max_body)
 
     @app.exception_handler(ServiceError)

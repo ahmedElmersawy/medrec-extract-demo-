@@ -1,17 +1,25 @@
-"""API routes. Both ingestion endpoints call the same `process_document_pipeline`.
-/ingest-document (safe URL fetch) arrives in milestone 4."""
+"""API routes. Both ingestion endpoints call the same `process_document_pipeline`."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
+from app.errors import ServiceError
 from app.pipeline import process_document_pipeline
-from app.schemas import ErrorResponse, IngestResponse
+from app.schemas import ErrorResponse, IngestDocumentRequest, IngestResponse
 from app.security import require_internal_key
+from app.services.fetch import fetch_bytes
 
 ERRORS = {code: {"model": ErrorResponse} for code in (400, 401, 413, 415, 422, 500, 502, 504)}
 
 api = APIRouter(prefix="/api/v1/ai", tags=["ingestion"], dependencies=[Depends(require_internal_key)])
+
+
+def _run(request: Request, data: bytes, document_id: str | None, include_raw_text: bool | None) -> IngestResponse:
+    state = request.app.state
+    return process_document_pipeline(data, settings=state.settings, provider=state.provider, choice=state.choice,
+                                     request_id=request.state.request_id, document_id=document_id,
+                                     include_raw_text=include_raw_text)
 
 
 @api.post("/ingest-upload", response_model=IngestResponse, responses=ERRORS,
@@ -26,7 +34,17 @@ def ingest_upload(
         data = file.file.read()  # in memory (see middleware / spool limit)
     finally:
         file.file.close()
+    return _run(request, data, document_id, include_raw_text)
+
+
+@api.post("/ingest-document", response_model=IngestResponse, responses=ERRORS,
+          summary="Backend integration: fetch a pre-signed https URL (allowlisted hosts) and extract")
+def ingest_document(request: Request, body: IngestDocumentRequest) -> IngestResponse:
+    if body.callback_url:
+        raise ServiceError("callback_not_supported", "callback_url is not supported in MVP v1; call synchronously.")
     state = request.app.state
-    return process_document_pipeline(data, settings=state.settings, provider=state.provider, choice=state.choice,
-                                     request_id=request.state.request_id, document_id=document_id,
-                                     include_raw_text=include_raw_text)
+    data = fetch_bytes(body.file_url, state.settings, resolver=state.fetch_resolver, transport=state.fetch_transport)
+    try:
+        return _run(request, data, body.document_id, body.include_raw_text)
+    finally:
+        del data
