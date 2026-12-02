@@ -1,0 +1,8 @@
+id,source,kind,gaps,doc_type,format,language,pages,annotations,licence,redistribute,fits,downloaded
+ksu_sickleave_docx,https://sa.ksu.edu.sa/sites/sa.ksu.edu.sa/files/maradiah.docx,url,"1,2,3,4",medical_report_form,docx,ar+en (hijri),~12 (inferred),none,none stated - eval-only,no,partly,n
+crelio_ar_sample,https://creliohealth.com/assets/all-brochures/smart-reports/SmartReportArabic.pdf,url,"2,3,4",lab_report,pdf (native; suspected broken text layer),ar,~19,none (values printed),proprietary - eval-only,no,yes,n
+bh_moh_vacc_cert,https://www.moh.gov.bh/Content/Upload/File/637473881841190597-vaccination-certificates-6.pdf,url,"3,5",vaccination_record,pdf,ar+en,unknown,none (placeholders),none stated - eval-only,no,yes,n
+sa_moh_immunization_schedule,https://www.moh.gov.sa/en/HealthAwareness/EducationalContent/HealthTips/Documents/Immunization-Schedule.pdf,url,"2,3,5",vaccination_schedule,pdf,ar+en,unknown,none,none stated - eval-only,no,yes,n
+sa_moh_lung_protocol_neg,https://www.moh.gov.sa/Ministry/MediaCenter/Publications/Documents/Lung-Cancer-Screening-Protocol.pdf,url,3,negative_text_layer,pdf (suspected bad OCR layer),en,unknown,none,none stated - eval-only,no,yes (negative test),n
+sfda_local_drugs_2023,https://www.sfda.gov.sa/ar/node/89193,manual,2,vocabulary,xlsx,ar+en,n/a,n/a,unclear (SFDA open data),ask,yes,n
+misraj_dococr,https://huggingface.co/datasets/Misraj/Misraj-DocOCR,hf,2,arabic_ocr_control,parquet,ar,400 pages,full text markdown,Apache-2.0,yes,partly,n
