@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/ahmedelmersawy/medrec-extract-demo
+configfile: pyproject.toml
+testpaths: tests, services/ingestion/tests
+plugins: cov-7.1.0, anyio-4.16.0, respx-0.23.1
+collected 246 items
+
+tests/test_catalog.py .........................                          [ 10%]
+tests/test_dataset.py .............................                      [ 21%]
+tests/test_parsing.py .................................................. [ 42%]
+..........................................                               [ 59%]
+tests/test_schema_storage.py .....                                       [ 61%]
+tests/test_validate.py ..................                                [ 68%]
+services/ingestion/tests/test_svc_app.py ........                        [ 71%]
+services/ingestion/tests/test_svc_dates.py ............                  [ 76%]
+services/ingestion/tests/test_svc_filetype.py ....................       [ 84%]
+services/ingestion/tests/test_svc_mapper.py ....                         [ 86%]
+services/ingestion/tests/test_svc_review.py ...............              [ 92%]
+services/ingestion/tests/test_svc_security.py .......                    [ 95%]
+services/ingestion/tests/test_svc_upload.py ...........                  [100%]
+
+============================= 246 passed in 1.09s ==============================

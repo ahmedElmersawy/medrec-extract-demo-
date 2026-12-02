@@ -1,0 +1,61 @@
+{
+  "document_id": "doc_1",
+  "document_type": "laboratory_report",
+  "extraction_method": "mixed",
+  "labs": [
+    {
+      "flag": "H",
+      "page": 1,
+      "reference_range": "4.0 - 5.6",
+      "test_name": "Hemoglobin A1c",
+      "unit": "%",
+      "value": "7.2"
+    },
+    {
+      "flag": null,
+      "page": 2,
+      "reference_range": null,
+      "test_name": "الهيموجلوبين",
+      "unit": "g/dL",
+      "value": "١٣٫٥"
+    }
+  ],
+  "language": "mixed",
+  "medications": [
+    {
+      "dosage": "200 mg",
+      "duration": "continue",
+      "frequency": "1+0+1",
+      "instructions": null,
+      "name": "Doxovent",
+      "page": 1,
+      "route": "oral"
+    }
+  ],
+  "needs_review": true,
+  "organization": "مختبر النخيل / Nakheel Lab (fictional)",
+  "pages_processed": 2,
+  "raw_text": "page one text\n\npage two text",
+  "report_date": null,
+  "report_date_original": "١٥/٠٩/١٤٤٧هـ",
+  "request_id": "00000000-0000-0000-0000-000000000000",
+  "review_reasons": [
+    "handwriting_present"
+  ],
+  "routes": [
+    {
+      "branch": "vision",
+      "page": 1,
+      "reason": "no_text_layer"
+    },
+    {
+      "branch": "pdf_text",
+      "page": 2,
+      "reason": "text_layer_ok"
+    }
+  ],
+  "status": "success",
+  "warnings": [
+    "report_date_hijri_not_converted"
+  ]
+}

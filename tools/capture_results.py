@@ -1,6 +1,7 @@
 """Snapshot visual results + test logs into test_results/<milestone>/ (tracked in git).
 
     uv run python -m tools.capture_results --milestone m2
+    uv run python -m tools.capture_results --milestone f0_m2   # Feature 0 service skeleton
 
 m2 writes:
   preview.png                     contact sheet of all 25 documents (page 1)
@@ -118,6 +119,58 @@ def capture_m2(out: Path) -> list[tuple[str, str]]:
     return index
 
 
+def capture_f0_m2(out: Path) -> list[tuple[str, str]]:
+    """Feature 0 M2: start the service (no keys -> mock provider), screenshot Swagger UI, save sample JSON."""
+    import os
+    import time
+    import urllib.request
+
+    from playwright.sync_api import sync_playwright
+
+    port, key = 8799, "capture-key"
+    env = {**os.environ, "INTERNAL_API_KEY": key, "ANTHROPIC_API_KEY": "", "OPENAI_API_KEY": ""}
+    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)],
+                            cwd=REPO / "services" / "ingestion", env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
+                break
+            except OSError:
+                time.sleep(0.25)
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={"width": 1280, "height": 900})
+            pg.goto(f"http://127.0.0.1:{port}/docs")
+            pg.wait_for_selector(".opblock", timeout=15000)
+            pg.click("#operations-ingestion-ingest_upload_api_v1_ai_ingest_upload_post .opblock-summary")
+            pg.wait_for_timeout(800)
+            pg.screenshot(path=str(out / "swagger_docs.png"), full_page=True)
+            b.close()
+        health = urllib.request.urlopen(f"http://127.0.0.1:{port}/health").read().decode()
+        sample = subprocess.run(["curl", "-s", "-X", "POST", f"http://127.0.0.1:{port}/api/v1/ai/ingest-upload",
+                                 "-H", f"X-Internal-API-Key: {key}", "-F", "include_raw_text=false",
+                                 "-F", f"file=@{SYN / '20_multipage_en.pdf'}"], capture_output=True, text=True).stdout
+        unauth = subprocess.run(["curl", "-s", "-X", "POST", f"http://127.0.0.1:{port}/api/v1/ai/ingest-upload",
+                                 "-F", f"file=@{SYN / '03_digital_en.pdf'}"], capture_output=True, text=True).stdout
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+    (out / "health.json").write_text(json.dumps(json.loads(health), indent=2) + "\n", encoding="utf-8")
+    (out / "sample_upload_mock.json").write_text(json.dumps(json.loads(sample), indent=2, ensure_ascii=False) + "\n",
+                                                 encoding="utf-8")
+    (out / "sample_error_401.json").write_text(json.dumps(json.loads(unauth), indent=2) + "\n", encoding="utf-8")
+    return [
+        ("swagger_docs.png", "Swagger UI (`/docs`) served by the service with no API keys: upload endpoint, "
+                             "X-Internal-API-Key auth, success schema and the error shape for every status code."),
+        ("health.json", "`/health` with no keys: provider fell back to `mock` (D38)."),
+        ("sample_upload_mock.json", "Upload of synthetic `20_multipage_en.pdf` (mock provider, no fixture): per-page "
+                                    "routes, fail-closed review reasons, mock warning."),
+        ("sample_error_401.json", "Missing `X-Internal-API-Key` -> 401 in the structured error shape."),
+    ]
+
+
 def run_pytest(out: Path) -> str:
     res = subprocess.run([sys.executable, "-m", "pytest", "-v", "-p", "no:warnings"], cwd=REPO,
                          capture_output=True, text=True)
@@ -127,13 +180,13 @@ def run_pytest(out: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--milestone", required=True, choices=["m2"])
+    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2"])
     args = ap.parse_args(argv)
     out = OUT_ROOT / args.milestone
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    index = {"m2": capture_m2}[args.milestone](out)
+    index = {"m2": capture_m2, "f0_m2": capture_f0_m2}[args.milestone](out)
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",

@@ -1,0 +1,381 @@
+{
+  "$defs": {
+    "LabOut": {
+      "additionalProperties": false,
+      "properties": {
+        "flag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Flag printed on the report (H/L/*), copied as printed.",
+          "title": "Flag"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "reference_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference Range"
+        },
+        "test_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Test Name"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "test_name",
+        "value",
+        "unit",
+        "reference_range"
+      ],
+      "title": "LabOut",
+      "type": "object"
+    },
+    "MedicationOut": {
+      "additionalProperties": false,
+      "properties": {
+        "dosage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dosage"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As printed, e.g. '1+0+1'.",
+          "title": "Frequency"
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instructions"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Route"
+        }
+      },
+      "required": [
+        "name",
+        "dosage",
+        "frequency"
+      ],
+      "title": "MedicationOut",
+      "type": "object"
+    },
+    "RouteOut": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": {
+          "enum": [
+            "docx_text",
+            "pdf_text",
+            "vision"
+          ],
+          "title": "Branch",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "branch",
+        "reason"
+      ],
+      "title": "RouteOut",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "document_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Id"
+    },
+    "document_type": {
+      "enum": [
+        "laboratory_report",
+        "prescription",
+        "radiology_report",
+        "discharge_summary",
+        "other"
+      ],
+      "title": "Document Type",
+      "type": "string"
+    },
+    "extraction_method": {
+      "enum": [
+        "docx_text_llm",
+        "pdf_text_llm",
+        "vision_llm",
+        "mixed"
+      ],
+      "title": "Extraction Method",
+      "type": "string"
+    },
+    "labs": {
+      "items": {
+        "$ref": "#/$defs/LabOut"
+      },
+      "title": "Labs",
+      "type": "array"
+    },
+    "language": {
+      "anyOf": [
+        {
+          "enum": [
+            "ar",
+            "en",
+            "mixed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Language"
+    },
+    "medications": {
+      "items": {
+        "$ref": "#/$defs/MedicationOut"
+      },
+      "title": "Medications",
+      "type": "array"
+    },
+    "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+    },
+    "organization": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Organization"
+    },
+    "pages_processed": {
+      "title": "Pages Processed",
+      "type": "integer"
+    },
+    "raw_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Raw Text"
+    },
+    "report_date": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ISO YYYY-MM-DD only when Gregorian and unambiguous; otherwise null.",
+      "title": "Report Date"
+    },
+    "report_date_original": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The date exactly as printed.",
+      "title": "Report Date Original"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "review_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Review Reasons",
+      "type": "array"
+    },
+    "routes": {
+      "items": {
+        "$ref": "#/$defs/RouteOut"
+      },
+      "title": "Routes",
+      "type": "array"
+    },
+    "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "request_id",
+    "extraction_method",
+    "document_type",
+    "pages_processed",
+    "routes",
+    "labs",
+    "medications",
+    "needs_review",
+    "review_reasons",
+    "warnings"
+  ],
+  "title": "IngestResponse",
+  "type": "object"
+}

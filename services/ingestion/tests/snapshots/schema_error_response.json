@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "error_code": {
+      "title": "Error Code",
+      "type": "string"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "status": {
+      "const": "error",
+      "default": "error",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error_code",
+    "message",
+    "request_id"
+  ],
+  "title": "ErrorResponse",
+  "type": "object"
+}

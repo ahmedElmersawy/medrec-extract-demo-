@@ -1,0 +1,6 @@
+{
+  "status": "error",
+  "error_code": "unauthorized",
+  "message": "Missing or invalid X-Internal-API-Key.",
+  "request_id": "46f8aab2-8324-4f3a-8c66-8dcca3c365b8"
+}

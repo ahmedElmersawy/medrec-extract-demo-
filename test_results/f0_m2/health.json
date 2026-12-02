@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "provider": "mock",
+  "provider_fallback_to_mock": true,
+  "text_model": "mock",
+  "vision_model": "mock"
+}

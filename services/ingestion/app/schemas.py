@@ -1,0 +1,96 @@
+"""Public API contract (MVP v1.1). This is the ONLY place the output shape is defined.
+
+The extraction engine (`app/services/`) never imports this module; `app/mapper.py` converts
+its internal result to these models. Changing the public JSON = edit this file + the mapper.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+DocumentType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
+ExtractionMethod = Literal["docx_text_llm", "pdf_text_llm", "vision_llm", "mixed"]
+Language = Literal["ar", "en", "mixed"]
+Branch = Literal["docx_text", "pdf_text", "vision"]
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RouteOut(_Out):
+    page: int = Field(ge=1)
+    branch: Branch
+    reason: str
+
+
+class LabOut(_Out):
+    test_name: str | None
+    value: str | None = Field(description="Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.")
+    unit: str | None
+    reference_range: str | None
+    flag: str | None = Field(default=None, description="Flag printed on the report (H/L/*), copied as printed.")
+    page: int | None = None
+
+
+class MedicationOut(_Out):
+    name: str | None
+    dosage: str | None
+    route: str | None = None
+    frequency: str | None = Field(description="As printed, e.g. '1+0+1'.")
+    duration: str | None = None
+    instructions: str | None = None
+    page: int | None = None
+
+
+class IngestResponse(_Out):
+    status: Literal["success"] = "success"
+    request_id: str
+    document_id: str | None = None
+    extraction_method: ExtractionMethod
+    document_type: DocumentType
+    language: Language | None = None
+    organization: str | None = None
+    report_date: str | None = Field(
+        default=None, description="ISO YYYY-MM-DD only when Gregorian and unambiguous; otherwise null."
+    )
+    report_date_original: str | None = Field(default=None, description="The date exactly as printed.")
+    pages_processed: int
+    routes: list[RouteOut]
+    raw_text: str | None = None
+    labs: list[LabOut]
+    medications: list[MedicationOut]
+    needs_review: bool
+    review_reasons: list[str]
+    warnings: list[str]
+
+
+class ErrorResponse(_Out):
+    status: Literal["error"] = "error"
+    error_code: str
+    message: str
+    request_id: str
+
+
+class IngestDocumentRequest(BaseModel):
+    """Body of POST /api/v1/ai/ingest-document (backend -> AI service)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    file_url: str = Field(description="https pre-signed URL on an allowed host.")
+    document_id: str | None = None
+    user_id: str | None = None
+    mime_type: str | None = Field(default=None, description="Informational only; the type is detected from bytes.")
+    include_raw_text: bool | None = None
+    callback_url: str | None = Field(default=None, description="Not supported in MVP v1; must be null.")
+
+
+class HealthResponse(_Out):
+    status: Literal["ok"] = "ok"
+    version: str
+    provider: str
+    provider_fallback_to_mock: bool
+    text_model: str | None
+    vision_model: str | None

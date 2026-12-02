@@ -1,0 +1,69 @@
+"""Magic-byte detection + limits: the type comes from the bytes, never the file name."""
+
+from __future__ import annotations
+
+import pytest
+import svc_docs as d
+
+from app.errors import ServiceError
+from app.services.filetype import detect, sniff
+
+LIMITS = {"max_bytes": 20 * 1024 * 1024, "max_pages": 30, "max_megapixels": 80.0}
+
+
+@pytest.mark.parametrize("kind,data", [
+    ("pdf", d.pdf(["hello world"])),
+    ("jpeg", d.image("jpeg")),
+    ("png", d.image("png")),
+    ("webp", d.image("webp")),
+    ("heif", d.image("heif")),
+    ("tiff", d.tiff(3)),
+    ("docx", d.docx()),
+])
+def test_accepted_types(kind, data):
+    f = detect(data, **LIMITS)
+    assert f.kind == kind
+    assert f.size == len(data)
+
+
+def test_page_counts():
+    assert detect(d.pdf(["a" * 60, None, "b"]), **LIMITS).pages == 3
+    assert detect(d.tiff(3), **LIMITS).pages == 3
+    assert detect(d.docx(), **LIMITS).pages is None
+
+
+def test_extension_is_ignored():
+    # a PNG named .pdf is a PNG; a PDF with junk before the header is still a PDF
+    assert sniff(d.image("png")) == "png"
+    assert sniff(b"junk\n" + d.pdf(["x"])) == "pdf"
+
+
+@pytest.mark.parametrize("data,code,status", [
+    (b"", "empty_file", 400),
+    (d.legacy_doc(), "legacy_doc_unsupported", 415),
+    (d.encrypted_docx(), "encrypted_document", 422),
+    (d.encrypted_pdf(), "encrypted_document", 422),
+    (d.xlsx_like_zip(), "unsupported_file_type", 415),
+    (b"plain text, not a document", "unsupported_file_type", 415),
+    (b"%PDF-1.7\n garbage", "corrupt_file", 422),
+    (b"\x89PNG\r\n\x1a\n" + b"\x00" * 20, "corrupt_file", 422),
+    (d.pdf(["p"] * 31), "too_many_pages", 413),
+])
+def test_rejections(data, code, status):
+    with pytest.raises(ServiceError) as e:
+        detect(data, **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == (code, status)
+
+
+def test_size_and_pixel_limits():
+    with pytest.raises(ServiceError) as e:
+        detect(d.image("png"), max_bytes=10, max_pages=30, max_megapixels=80)
+    assert e.value.error_code == "file_too_large"
+    with pytest.raises(ServiceError) as e:
+        detect(d.image("png", size=(2000, 1000)), max_bytes=10**8, max_pages=30, max_megapixels=1.0)
+    assert e.value.error_code == "image_too_large"
+
+
+def test_avif_is_not_heif():
+    head = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif"
+    assert sniff(head + b"\x00" * 64) == "avif"

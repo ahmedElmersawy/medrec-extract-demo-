@@ -1,0 +1,16 @@
+# Direct runtime dependencies of the ingestion service. Pinned output: requirements.txt
+# Regenerate (versions constrained to the repo's uv.lock, so Docker == local tests):
+#   make service-requirements
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+python-multipart
+httpx
+anthropic
+pymupdf
+python-docx
+pillow
+pillow-heif
+hijridate
+pyyaml

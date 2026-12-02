@@ -1,0 +1,77 @@
+"""Internal extraction result. The engine produces this; `app/mapper.py` turns it into the public
+JSON. Nothing here is part of the API contract."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+DocType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
+Lang = Literal["ar", "en", "mixed"]
+BranchName = Literal["docx_text", "pdf_text", "vision"]
+
+
+@dataclass
+class PageRoute:
+    page: int
+    branch: BranchName
+    reason: str
+    signals: dict[str, float | int | str] = field(default_factory=dict)  # numbers only, never text
+
+
+@dataclass
+class Lab:
+    test_name: str | None
+    value: str | None
+    unit: str | None
+    reference_range: str | None
+    flag: str | None
+    page: int
+
+
+@dataclass
+class Medication:
+    name: str | None
+    dosage: str | None
+    route: str | None
+    frequency: str | None
+    duration: str | None
+    instructions: str | None
+    page: int
+
+
+@dataclass
+class CallStats:
+    branch: BranchName
+    pages: list[int]
+    model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    latency_ms: float = 0.0
+    retried: bool = False
+
+
+@dataclass
+class ExtractionResult:
+    source_kind: str  # pdf | docx | image kind
+    page_count: int
+    routes: list[PageRoute]
+    document_type: DocType = "other"
+    language: Lang | None = None
+    organization: str | None = None
+    report_date_original: str | None = None
+    report_date_iso: str | None = None
+    handwriting_present: bool = False
+    labs: list[Lab] = field(default_factory=list)
+    medications: list[Medication] = field(default_factory=list)
+    page_texts: dict[int, str] = field(default_factory=dict)
+    calls: list[CallStats] = field(default_factory=list)
+    provider: str = ""
+    review_reasons: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def retried(self) -> bool:
+        return any(c.retried for c in self.calls)

@@ -1,0 +1,40 @@
+{
+  "status": "success",
+  "request_id": "0a2cd3f6-b25c-4fae-92a5-af8fc24e53be",
+  "document_id": null,
+  "extraction_method": "mixed",
+  "document_type": "other",
+  "language": null,
+  "organization": null,
+  "report_date": null,
+  "report_date_original": null,
+  "pages_processed": 3,
+  "routes": [
+    {
+      "page": 1,
+      "branch": "pdf_text",
+      "reason": "text_layer_ok"
+    },
+    {
+      "page": 2,
+      "branch": "pdf_text",
+      "reason": "text_layer_ok"
+    },
+    {
+      "page": 3,
+      "branch": "vision",
+      "reason": "no_text_layer"
+    }
+  ],
+  "raw_text": null,
+  "labs": [],
+  "medications": [],
+  "needs_review": true,
+  "review_reasons": [
+    "mock_provider",
+    "document_type_other"
+  ],
+  "warnings": [
+    "mock_provider: no API key configured; output is fixture data, not an extraction"
+  ]
+}
