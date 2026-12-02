@@ -20,6 +20,7 @@ STATUS: dict[str, int] = {
     "legacy_doc_unsupported": 415,
     "encrypted_document": 422,
     "corrupt_file": 422,
+    "empty_document": 422,
     "callback_not_supported": 422,
     "validation_error": 422,
     "internal_error": 500,

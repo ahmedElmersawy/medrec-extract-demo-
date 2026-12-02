@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 DocumentType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
 ExtractionMethod = Literal["docx_text_llm", "pdf_text_llm", "vision_llm", "mixed"]
 Language = Literal["ar", "en", "mixed"]
-Branch = Literal["docx_text", "pdf_text", "vision"]
+Branch = Literal["docx_text", "pdf_text", "vision", "skipped"]  # skipped = blank page, not sent to any model
 
 
 class _Out(BaseModel):

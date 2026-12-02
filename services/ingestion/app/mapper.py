@@ -9,7 +9,7 @@ _METHOD = {"docx_text": "docx_text_llm", "pdf_text": "pdf_text_llm", "vision": "
 
 
 def extraction_method(r: ExtractionResult) -> str:
-    branches = {rt.branch for rt in r.routes}
+    branches = {rt.branch for rt in r.routes} - {"skipped"}
     if len(branches) == 1:
         return _METHOD[next(iter(branches))]
     return "mixed"

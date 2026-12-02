@@ -52,5 +52,5 @@ packages = ["medrec", "dataset"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services/ingestion/tests"]
-pythonpath = ["services/ingestion"]
+pythonpath = ["services/ingestion", "."]
 addopts = "-q"

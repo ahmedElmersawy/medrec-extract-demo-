@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
-rootdir: /Users/ahmedelmersawy/medrec-extract-demo
+rootdir: <repo>
 configfile: pyproject.toml
 testpaths: tests, services/ingestion/tests
 plugins: cov-7.1.0, anyio-4.16.0, respx-0.23.1

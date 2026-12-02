@@ -171,22 +171,122 @@ def capture_f0_m2(out: Path) -> list[tuple[str, str]]:
     ]
 
 
+def _png_b64(img_bgr: np.ndarray, max_w: int = 220) -> str:
+    import base64
+
+    scale = max_w / img_bgr.shape[1]
+    small = cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    return base64.b64encode(cv2.imencode(".png", small)[1].tobytes()).decode()
+
+
+def _html_screenshot(html: str, path: Path) -> None:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 1200, "height": 800})
+        pg.set_content(html)
+        pg.screenshot(path=str(path), full_page=True)
+        b.close()
+
+
+def capture_f0_m3(out: Path) -> list[tuple[str, str]]:
+    """Feature 0 M3: router decisions on fixture PDFs, HEIC round trip, text-layer report on synthetic PDFs."""
+    import io
+
+    from PIL import Image
+
+    sys.path.insert(0, str(REPO / "services" / "ingestion"))
+    from medrec.textlayer import classify_page
+    from tests import pdf_fixtures as F
+    from tests.test_to_heic import _mod as to_heic
+    from tests.test_to_heic import upright_page
+
+    from app.services.image_prep import prepare_images
+
+    cases = [
+        ("clean English", [("text", F.EN_LINES, "en")]),
+        ("clean Arabic", [("text", F.AR_LINES, "ar")]),
+        ("Arabic, reversed (visual order)", [("text", F.reversed_lines(F.AR_LINES), "ar")]),
+        ("Arabic, fragmented (Chromium-style)", [("text", F.fragmented_lines(F.AR_LINES), "ar")]),
+        ("Arabic, presentation-form glyphs", [("ar_shaped", F.AR_LINES)]),
+        ("Arabic with Arabic-Indic digits", [("text", F.with_arabic_indic_digits(F.AR_LINES), "ar")]),
+        ("scan, no text layer", [("scan",)]),
+        ("scan with OCR text layer", [("ocr_scan", F.EN_LINES)]),
+        ("blank page", [("blank",)]),
+    ]
+    rows = []
+    for name, spec in cases:
+        page = pymupdf.open(stream=F.build_pdf(spec), filetype="pdf")[0]
+        v = classify_page(page)
+        pix = page.get_pixmap(dpi=60, alpha=False)
+        img = cv2.cvtColor(np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, 3), cv2.COLOR_RGB2BGR)
+        sig = v.signals
+        branch = {"text": "pdf_text", "vision": "vision", "blank": "skipped"}[v.kind]
+        color = {"pdf_text": "#1a7f37", "vision": "#9a6700", "skipped": "#57606a"}[branch]
+        rows.append(f"<tr><td>{name}</td><td><img src='data:image/png;base64,{_png_b64(img, 150)}'></td>"
+                    f"<td style='color:{color};font-weight:600'>{branch}</td><td><code>{v.reason}</code></td>"
+                    f"<td class=s>chars {sig['chars']} · letter/digit {sig['letter_digit_ratio']} · "
+                    f"pres-forms {sig['presentation_form_ratio']} · reversed {sig['reversal_rev']}/fwd {sig['reversal_fwd']}"
+                    f" · 1-letter {sig['single_letter_arabic_ratio']} · Arabic-Indic digits {sig['arabic_indic_digits']}"
+                    f" · image {sig['image_coverage']}</td></tr>")
+    css = ("body{font-family:-apple-system,Helvetica,sans-serif;margin:20px} td,th{border-bottom:1px solid #ddd;"
+           "padding:6px 10px;vertical-align:middle;text-align:left} .s{font-size:12px;color:#444} img{border:1px solid #ccc}")
+    _html_screenshot(f"<style>{css}</style><h2>Per-page router on fixture PDFs (medrec/textlayer.py)</h2>"
+                     "<p>The page image is what a human sees; the route is decided from the <b>text layer</b> "
+                     "underneath, which is why the Arabic pages that look fine still go to vision.</p>"
+                     "<table><tr><th>fixture</th><th>page</th><th>branch</th><th>reason</th><th>signals</th></tr>"
+                     + "".join(rows) + "</table>", out / "router_fixtures.png")
+
+    cells = []
+    m = to_heic()
+    for tag in (1, 3, 6, 8):
+        data = m.make_heic(upright_page(), tag)
+        stored = upright_page().rotate(m.ORIENTATIONS[tag], expand=True)
+        [prep] = prepare_images(data, kind="heif", max_edge=1568)
+        dec = Image.open(io.BytesIO(prep.data))
+        pair = []
+        for im in (stored, dec):
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            arr = cv2.imdecode(np.frombuffer(buf.getvalue(), np.uint8), cv2.IMREAD_COLOR)
+            pair.append(_png_b64(arr, 110))
+        cells.append(f"<td><b>EXIF {tag}</b>{' + irot' if tag != 1 else ' (no rotation)'}<br><img src='data:image/png;base64,{pair[0]}'> &rarr; "
+                     f"<img src='data:image/png;base64,{pair[1]}'></td>")
+    _html_screenshot(f"<style>{css} img{{margin:6px}}</style><h2>HEIC round trip (iPhone-style: irot + EXIF)</h2>"
+                     "<p>Left: pixels as stored in the file. Right: after <code>image_prep</code>. The black marker "
+                     "must be top-left on every right-hand image: rotated exactly once.</p><table><tr>"
+                     + "".join(cells) + "</tr></table>", out / "heic_roundtrip.png")
+
+    subprocess.run([sys.executable, "scripts/datasets/check_text_layer.py", *sorted(str(x.relative_to(REPO)) for x in SYN.glob("*.pdf")),
+                    "--pages", "--csv", str(out / "text_layer_synthetic.csv")], cwd=REPO, check=True,
+                   capture_output=True)
+    return [
+        ("router_fixtures.png", "Per-page route + reason + signals for 9 fixture PDFs (clean EN/AR, reversed, "
+                                "fragmented, presentation-form, Arabic-Indic digits, scan, OCR layer, blank)."),
+        ("heic_roundtrip.png", "iPhone-style HEIC (irot + EXIF 1/3/6/8): stored pixels vs. prepared image, upright once."),
+        ("text_layer_synthetic.csv", "`check_text_layer.py --pages` on the 25 part-1 synthetic docs (per document "
+                                     "and per page). The Chromium-made Arabic PDFs are `suspect_broken`."),
+    ]
+
+
 def run_pytest(out: Path) -> str:
     res = subprocess.run([sys.executable, "-m", "pytest", "-v", "-p", "no:warnings"], cwd=REPO,
                          capture_output=True, text=True)
-    (out / "pytest.txt").write_text(res.stdout + res.stderr, encoding="utf-8")
+    log = (res.stdout + res.stderr).replace(str(REPO), "<repo>")  # no local user paths in the repo
+    (out / "pytest.txt").write_text(log, encoding="utf-8")
     return res.stdout.strip().splitlines()[-1]
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2"])
+    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3"])
     args = ap.parse_args(argv)
     out = OUT_ROOT / args.milestone
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    index = {"m2": capture_m2, "f0_m2": capture_f0_m2}[args.milestone](out)
+    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3}[args.milestone](out)
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",

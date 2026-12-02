@@ -184,7 +184,8 @@
           "enum": [
             "docx_text",
             "pdf_text",
-            "vision"
+            "vision",
+            "skipped"
           ],
           "title": "Branch",
           "type": "string"

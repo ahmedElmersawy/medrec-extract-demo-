@@ -29,10 +29,26 @@ from pillow_heif import register_heif_opener
 
 register_heif_opener()
 
-EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
+EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}  # .heic sources are skipped (no HEIC -> HEIC re-encode)
 # EXIF 274 = Orientation. Tag value -> rotation a viewer must apply to display it upright.
 # The pixels are pre-rotated by the inverse, so the page only looks right when EXIF is honoured.
 ORIENTATIONS = {1: 0, 3: 180, 6: 90, 8: 270}  # tag -> PIL rotate() degrees (CCW); verified with ImageOps.exif_transpose
+
+
+def make_heic(im: Image.Image, tag: int, quality: int = 80) -> bytes:
+    """Encode an upright image as an iPhone-style HEIC: pixels stored rotated, plus EXIF Orientation
+    `tag`. pillow-heif turns the tag into an `irot` box and keeps EXIF 274 = tag (verified in
+    tests/test_to_heic.py), so the file carries both, like a real iPhone photo."""
+    import io
+
+    stored = im.convert("RGB").rotate(ORIENTATIONS[tag], expand=True)
+    exif = Image.Exif()
+    exif[274] = tag
+    exif[271] = "Apple"  # Make
+    exif[272] = "iPhone (synthetic)"  # Model
+    buf = io.BytesIO()
+    stored.save(buf, format="HEIF", quality=quality, exif=exif.tobytes())
+    return buf.getvalue()
 
 
 def main() -> None:
@@ -56,14 +72,8 @@ def main() -> None:
     for i, src in enumerate(sample):
         tag = tags[i % len(tags)]
         with Image.open(src) as im:
-            im = im.convert("RGB")
-            stored = im.rotate(ORIENTATIONS[tag], expand=True)
-            exif = Image.Exif()
-            exif[274] = tag
-            exif[271] = "Apple"         # Make
-            exif[272] = "iPhone (synthetic)"  # Model
             out = args.dst / f"{src.stem}_o{tag}.heic"
-            stored.save(out, format="HEIF", quality=args.quality, exif=exif.tobytes())
+            out.write_bytes(make_heic(im, tag, args.quality))
         rows.append(dict(heic=str(out), source=str(src), exif_orientation=tag,
                          pixels_rotated_deg=ORIENTATIONS[tag]))
         print(f"{out.name}  (orientation={tag})")

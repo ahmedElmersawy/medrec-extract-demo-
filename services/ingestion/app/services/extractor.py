@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections import Counter
 
 from app.config import Settings
+from app.errors import ServiceError
 from app.services import docx_reader, image_prep, pdf_reader, router_engine
 from app.services.filetype import DetectedFile
 from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMProvider, TextInput
@@ -63,36 +64,54 @@ def _merge(result: ExtractionResult, answers: list[tuple[LLMCallResult, list[int
         result.language = next(iter(langs))  # type: ignore[assignment]
 
 
-def extract(data: bytes, detected: DetectedFile, provider: LLMProvider, settings: Settings,
-            ctx: CallContext) -> ExtractionResult:
+def _read(data: bytes, detected: DetectedFile, settings: Settings, result_warnings: list[str],
+          reasons: list[str]) -> tuple[list[PageRoute], list[tuple[int, str]], list[tuple[int, bytes, str]], str]:
+    """Route every page and gather what each branch needs. Returns (routes, text pages, images, source)."""
     text_pages: list[tuple[int, str]] = []
     images: list[tuple[int, bytes, str]] = []
-    routes: list[PageRoute]
-    source = "pdf"
-
     if detected.kind == "docx":
-        source = "docx"
-        routes = router_engine.route_docx()
-        text = docx_reader.read_docx(data)
-        if text.strip():
-            text_pages = [(1, text)]
-    elif detected.kind == "pdf":
+        content = docx_reader.read_docx(data)
+        has_text = bool(content.text.strip())
+        prepared = []
+        if not has_text:
+            for blob in content.images:
+                prepared += image_prep.prepare_images(blob, kind="docx_image", max_edge=settings.max_image_edge)
+        elif content.images:  # text plus large pictures: the pictures may hold results we do not read
+            reasons.append("docx_embedded_images_not_read")
+        routes = router_engine.route_docx(has_text, len(prepared))
+        if has_text:
+            text_pages = [(1, content.text)]
+        images = [(i, im.data, im.media_type) for i, im in enumerate(prepared, start=1)]
+        return routes, text_pages, images, "docx"
+    if detected.kind == "pdf":
         with pdf_reader.open_pdf(data) as doc:
             routes = router_engine.route_pdf(doc)
             for r in routes:
                 page = doc[r.page - 1]
                 if r.branch == "pdf_text":
                     text_pages.append((r.page, pdf_reader.page_text(page)))
-                else:
+                elif r.branch == "vision":
                     img = pdf_reader.render_page(page, dpi=settings.render_dpi, max_edge=settings.max_image_edge)
                     images.append((r.page, img, "image/png"))
-    else:
-        prepared = image_prep.prepare_images(data, max_edge=settings.max_image_edge)
-        routes = router_engine.route_images(len(prepared))
-        images = [(i, b, mt) for i, (b, mt) in enumerate(prepared, start=1)]
+        return routes, text_pages, images, "pdf"
+    prepared = image_prep.prepare_images(data, kind=detected.kind, max_edge=settings.max_image_edge)
+    routes = router_engine.route_images(len(prepared))
+    for r, im in zip(routes, prepared):
+        r.signals.update(im.signals)
+    images = [(i, im.data, im.media_type) for i, im in enumerate(prepared, start=1)]
+    return routes, text_pages, images, "image"
+
+
+def extract(data: bytes, detected: DetectedFile, provider: LLMProvider, settings: Settings,
+            ctx: CallContext) -> ExtractionResult:
+    warnings: list[str] = []
+    reasons: list[str] = []
+    routes, text_pages, images, source = _read(data, detected, settings, warnings, reasons)
+    if all(r.branch == "skipped" for r in routes):
+        raise ServiceError("empty_document", "No readable content: the document is blank.")
 
     result = ExtractionResult(source_kind=detected.kind, page_count=len(routes), routes=routes,
-                              provider=provider.name)
+                              provider=provider.name, review_reasons=reasons, warnings=warnings)
     result.page_texts = {p: t for p, t in text_pages}
     answers: list[tuple[LLMCallResult, list[int]]] = []
 
@@ -101,8 +120,6 @@ def extract(data: bytes, detected: DetectedFile, provider: LLMProvider, settings
         pages = [p for p, _ in text_pages]
         _record(result, res, "docx_text" if source == "docx" else "pdf_text", pages)
         answers.append((res, pages))
-    elif detected.kind == "docx":
-        result.warnings.append("docx_has_no_text")
 
     for batch in _batches(images, settings.vision_batch_pages):
         res = provider.extract_from_images(ImageInput(pages=batch), ctx)

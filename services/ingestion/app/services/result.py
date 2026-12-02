@@ -8,7 +8,7 @@ from typing import Literal
 
 DocType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
 Lang = Literal["ar", "en", "mixed"]
-BranchName = Literal["docx_text", "pdf_text", "vision"]
+BranchName = Literal["docx_text", "pdf_text", "vision", "skipped"]  # skipped: blank page, no LLM call
 
 
 @dataclass

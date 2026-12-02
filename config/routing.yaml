@@ -1,12 +1,23 @@
 # Thresholds for the A4 adaptive-hybrid router (medrec/router.py) and the
 # review policy of the deterministic validator. Tune here, not in code.
 
-classifier:
-  min_text_chars: 40                # fewer native chars than this -> no usable text layer
-  max_garbage_ratio: 0.03           # share of U+FFFD / private-use / control chars in the text layer
-  max_presentation_form_ratio: 0.20 # Arabic presentation-form share among Arabic chars -> broken RTL extraction
-  scanned_image_coverage: 0.60      # image area / page area above this -> treat as scanned
-  blank_max_ink_ratio: 0.003        # dark-pixel share below this -> blank page
+# Text-layer check per PDF page (medrec/textlayer.py). ONE implementation shared by the part-1 A4
+# router, the Feature 0 ingestion router and scripts/datasets/check_text_layer.py (D44/D45).
+# A page is used as native text only if every check passes; otherwise the first failing
+# check becomes the route reason and the page goes to vision.
+text_layer:
+  min_text_chars: 50                # non-space chars; at or below -> no_text_layer (spec: > 50)
+  min_letter_digit_ratio: 0.50      # letters+digits / non-space chars below this -> low_letter_digit_ratio
+  max_cid_codes: 0                  # literal "(cid:NN)" sequences (unmapped glyphs from a bad converter)
+  max_garbage_ratio: 0.01           # U+FFFD, private-use, control chars and cp1252 mojibake pairs (Ø§, Ã©)
+  max_presentation_form_ratio: 0.20 # Arabic presentation-form share among Arabic letters -> glyphs, not letters
+  reversed_min_evidence: 3          # reversed-word markers needed before the reversal check can fire
+  reversed_min_share: 0.20          # reversed / (forward + reversed) markers at or above this -> reversed
+  arabic_min_tokens: 10             # Arabic words needed before the fragmentation check can fire
+  max_single_letter_arabic_ratio: 0.10  # share of 1-letter Arabic tokens (except و); clean text ~0, broken >= 0.23
+  arabic_indic_digits_route_to_vision: true  # D45: reversed digit runs look valid -> silent errors
+  scanned_image_coverage: 0.60      # text over an image covering this share of the page = OCR layer on a scan
+  blank_max_ink_ratio: 0.003        # dark-pixel share (rendered at 30 DPI) below this, no text -> blank
 
 photo:
   blur_laplacian_var_min: 60.0      # variance of Laplacian below this -> blurry
