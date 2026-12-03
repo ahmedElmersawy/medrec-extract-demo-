@@ -49,3 +49,6 @@ reports/dashboard.html
 # Real documents for testing (real patient details / eval-only licences): never committed, README only
 real_data_for_test/*
 !real_data_for_test/README.md
+
+# tested files + results PDF (eval-only documents, local only)
+photos test by claude/
