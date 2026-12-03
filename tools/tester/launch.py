@@ -28,7 +28,7 @@ def main() -> int:
                 break
             except OSError:
                 time.sleep(0.5)
-        print("\n  Tester page:  http://localhost:8080\n  Results:      my_test_results/\n")
+        print("\n  Tester page:  http://localhost:8080\n  Results:      json_results/\n")
         if not os.environ.get("NO_BROWSER"):
             webbrowser.open("http://localhost:8080")
         uvicorn.run("tools.tester.app:app", host="127.0.0.1", port=8080, log_level="warning")

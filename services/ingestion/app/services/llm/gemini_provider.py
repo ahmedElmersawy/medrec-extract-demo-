@@ -16,7 +16,7 @@ from app.services.llm.base import (
     CallContext,
     ImageInput,
     LLMCallResult,
-    LLMExtraction,
+    parse_extraction,
     LLMProvider,
     TextInput,
     Usage,
@@ -45,17 +45,18 @@ class GeminiProvider(LLMProvider):
                 timeout=int(settings.llm_timeout_seconds * 1000)))
         self.client = client
 
-    def _config(self) -> Any:
+    def _config(self, profile: str = "v1.1") -> Any:
         return self.types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT, response_mime_type="application/json",
-            response_json_schema=extraction_schema(), max_output_tokens=self.settings.llm_max_output_tokens)
+            response_json_schema=extraction_schema(profile), max_output_tokens=self.settings.llm_max_output_tokens)
 
-    def _generate(self, model: str, contents: list) -> Any:
+    def _generate(self, model: str, contents: list, profile: str = "v1.1") -> Any:
         """One request, retried with exponential backoff on rate limits and temporary server errors
         (429/500/502/503/504), like the Anthropic SDK does; other errors fail at once."""
         for attempt in range(self.settings.llm_max_retries + 1):
             try:
-                return self.client.models.generate_content(model=model, contents=contents, config=self._config())
+                return self.client.models.generate_content(model=model, contents=contents,
+                                                           config=self._config(profile))
             except Exception as e:  # map by class name/code: no hard dependency on the SDK's error module
                 name = type(e).__name__
                 status = getattr(e, "code", None)
@@ -67,12 +68,12 @@ class GeminiProvider(LLMProvider):
                 raise ServiceError(code, f"Model provider error{f' (HTTP {status})' if status else ''}.") from e
         raise AssertionError("unreachable")
 
-    def _call(self, model: str, contents: list) -> LLMCallResult:
+    def _call(self, model: str, contents: list, profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
         usage = Usage(model=model)
         retried = False
         for attempt in (1, 2):
-            resp = self._generate(model, contents)
+            resp = self._generate(model, contents, profile)
             um = getattr(resp, "usage_metadata", None)
             if um is not None:
                 usage.input_tokens += um.prompt_token_count or 0
@@ -86,7 +87,7 @@ class GeminiProvider(LLMProvider):
             try:
                 if "MAX_TOKENS" in reason:
                     raise ValueError("truncated")
-                ext = LLMExtraction.model_validate(json.loads(resp.text or ""))
+                ext = parse_extraction(json.loads(resp.text or ""), profile)
                 return LLMCallResult(ext, usage, retried, (time.perf_counter() - t0) * 1000)
             except (ValueError, ValidationError) as e:
                 if attempt == 2:
@@ -95,7 +96,7 @@ class GeminiProvider(LLMProvider):
         raise AssertionError("unreachable")
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:
-        return self._call(self.text_model, [text_user_message(inp)])
+        return self._call(self.text_model, [text_user_message(inp)], ctx.profile)
 
     def extract_from_images(self, inp: ImageInput, ctx: CallContext) -> LLMCallResult:
         parts: list = []
@@ -103,4 +104,4 @@ class GeminiProvider(LLMProvider):
             parts.append(f"Page {page}:")
             parts.append(self.types.Part.from_bytes(data=data, mime_type=media_type))
         parts.append(image_instruction(inp, ctx.include_raw_text))
-        return self._call(self.vision_model, parts)
+        return self._call(self.vision_model, parts, ctx.profile)

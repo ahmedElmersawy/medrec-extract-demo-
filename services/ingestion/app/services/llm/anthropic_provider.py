@@ -17,7 +17,7 @@ from app.services.llm.base import (
     CallContext,
     ImageInput,
     LLMCallResult,
-    LLMExtraction,
+    parse_extraction,
     LLMProvider,
     TextInput,
     Usage,
@@ -44,13 +44,13 @@ class AnthropicProvider(LLMProvider):
                                                     max_retries=settings.llm_max_retries)
 
     # ------------------------------------------------------------------ request
-    def _params(self, model: str, content: list[dict], effort: str) -> dict[str, Any]:
+    def _params(self, model: str, content: list[dict], effort: str, profile: str = "v1.1") -> dict[str, Any]:
         return {
             "model": model,
             "max_tokens": self.settings.llm_max_output_tokens,
             "system": SYSTEM_PROMPT,
             "messages": [{"role": "user", "content": content}],
-            "output_config": {"format": {"type": "json_schema", "schema": extraction_schema()}, "effort": effort},
+            "output_config": {"format": {"type": "json_schema", "schema": extraction_schema(profile)}, "effort": effort},
         }
 
     def _send(self, params: dict[str, Any]) -> Any:
@@ -69,20 +69,20 @@ class AnthropicProvider(LLMProvider):
             raise ServiceError("provider_error", f"Model provider error (HTTP {e.status_code}).") from e
 
     @staticmethod
-    def _parse(msg: Any) -> LLMExtraction:
+    def _parse(msg: Any, profile: str = "v1.1"):  # noqa: ANN205
         if msg.stop_reason == "refusal":
             raise ServiceError("provider_error", "The model declined to process this document.")
         if msg.stop_reason == "max_tokens":
             raise InvalidOutput("output truncated at max_tokens")
         text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
         try:
-            return LLMExtraction.model_validate(json.loads(text))
+            return parse_extraction(json.loads(text), profile)
         except (json.JSONDecodeError, ValidationError) as e:
             raise InvalidOutput(type(e).__name__) from e
 
-    def _call(self, model: str, content: list[dict], effort: str) -> LLMCallResult:
+    def _call(self, model: str, content: list[dict], effort: str, profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
-        params = self._params(model, content, effort)
+        params = self._params(model, content, effort, profile)
         usage = Usage(model=model)
         retried = False
         for attempt in (1, 2):
@@ -94,7 +94,7 @@ class AnthropicProvider(LLMProvider):
             usage.cache_read_tokens += getattr(u, "cache_read_input_tokens", 0) or 0
             usage.cache_write_tokens += getattr(u, "cache_creation_input_tokens", 0) or 0
             try:
-                ext = self._parse(msg)
+                ext = self._parse(msg, profile)
                 return LLMCallResult(ext, usage, retried, (time.perf_counter() - t0) * 1000)
             except InvalidOutput as e:
                 if attempt == 2:
@@ -105,7 +105,7 @@ class AnthropicProvider(LLMProvider):
     # ------------------------------------------------------------------ API
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:
         content = [{"type": "text", "text": text_user_message(inp)}]
-        return self._call(self.text_model, content, self.settings.text_effort)
+        return self._call(self.text_model, content, self.settings.text_effort, ctx.profile)
 
     def extract_from_images(self, inp: ImageInput, ctx: CallContext) -> LLMCallResult:
         content: list[dict] = []
@@ -114,4 +114,4 @@ class AnthropicProvider(LLMProvider):
             content.append({"type": "image", "source": {"type": "base64", "media_type": media_type,
                                                          "data": base64.standard_b64encode(data).decode()}})
         content.append({"type": "text", "text": image_instruction(inp, ctx.include_raw_text)})
-        return self._call(self.vision_model, content, self.settings.vision_effort)
+        return self._call(self.vision_model, content, self.settings.vision_effort, ctx.profile)

@@ -2,7 +2,7 @@
 
     uv run python -m tools.try_document path/to/photo.jpg other.pdf ...
 
-Start the service first (`make service`). Results go to data/runs/manual/<file name>.json (git-ignored).
+Start the service first (`make service`). Results go to json_results/<same name as your file>.json.
 The service itself keeps nothing; this helper saves the RESPONSE on your machine so you can read it.
 Only send documents you are allowed to send to the model provider (no real patient documents unless
 consented and de-identified).
@@ -18,7 +18,7 @@ import httpx
 
 REPO = Path(__file__).resolve().parent.parent
 ENV = REPO / "services" / "ingestion" / ".env"
-OUT = REPO / "data" / "runs" / "manual"
+OUT = REPO / "json_results"
 URL = "http://127.0.0.1:8000/api/v1/ai/ingest-upload"
 
 
@@ -42,11 +42,10 @@ def main(paths: list[str]) -> int:
         except httpx.ConnectError:
             sys.exit("The service is not running: start it with `make service` (or ask Claude to start it).")
         body = r.json()
-        out = OUT / f"{p.name}.json"
+        out = OUT / f"{p.stem}.json"
         out.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
         if body.get("status") == "success":
-            print(f"{p.name}: {body['document_type']} · {len(body['labs'])} labs · {len(body['medications'])} "
-                  f"medications · review: {body['needs_review']} {body['review_reasons']}")
+            print(f"{p.name}: {body['document_type']} · {len(body['labs'])} labs · {len(body['medications'])} medications")
         else:
             print(f"{p.name}: ERROR {r.status_code} {body.get('error_code')}: {body.get('message')}")
         print(f"   saved -> {out.relative_to(REPO)}")

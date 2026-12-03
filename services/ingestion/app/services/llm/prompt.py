@@ -6,7 +6,7 @@ import copy
 import json
 from functools import lru_cache
 
-from app.services.llm.base import ImageInput, LLMExtraction, TextInput
+from app.services.llm.base import ImageInput, LLMExtraction, LLMExtractionV1, TextInput
 
 SYSTEM_PROMPT = """You extract structured data from ONE medical document (lab report, prescription, \
 radiology report, discharge summary or other). The document may be Arabic, English or both.
@@ -60,12 +60,13 @@ def _strict(node: object) -> object:
 
 
 @lru_cache
-def extraction_schema() -> dict:
-    return _strict(copy.deepcopy(LLMExtraction.model_json_schema()))  # type: ignore[return-value]
+def extraction_schema(profile: str = "v1.1") -> dict:
+    model = LLMExtractionV1 if profile == "v1" else LLMExtraction
+    return _strict(copy.deepcopy(model.model_json_schema()))  # type: ignore[return-value]
 
 
-def schema_json() -> str:
-    return json.dumps(extraction_schema(), sort_keys=True)
+def schema_json(profile: str = "v1.1") -> str:
+    return json.dumps(extraction_schema(profile), sort_keys=True)
 
 
 def text_user_message(inp: TextInput) -> str:

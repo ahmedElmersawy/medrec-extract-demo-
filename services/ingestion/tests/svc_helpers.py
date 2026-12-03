@@ -14,7 +14,9 @@ KEY = "test-internal-key-123"
 
 
 def make_settings(fixtures_dir: Path | None = None, **kw: object) -> Settings:
-    base: dict[str, object] = {"internal_api_key": KEY, "llm_provider": "anthropic", "mock_fixtures_dir": fixtures_dir}
+    # Most service tests check the bigger JSON; the v1 (spec) profile has its own tests (test_svc_profiles.py).
+    base: dict[str, object] = {"internal_api_key": KEY, "llm_provider": "anthropic", "mock_fixtures_dir": fixtures_dir,
+                               "response_profile": "v1.1"}
     base.update(kw)
     return Settings(_env_file=None, **base)  # type: ignore[arg-type]
 

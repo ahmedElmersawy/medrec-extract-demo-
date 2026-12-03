@@ -4,7 +4,7 @@
     open http://localhost:8080
 
 The page sends each file to this small app, which forwards it to the ingestion service with the internal key
-(the key never reaches the browser) and saves the JSON answer to my_test_results/. The service itself still
+(the key never reaches the browser) and saves the JSON answer to json_results/<same name as your file>.json. The service itself still
 keeps nothing on disk. Local use only: it listens on 127.0.0.1.
 """
 
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -21,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 REPO = Path(__file__).resolve().parents[2]
 ENV = REPO / "services" / "ingestion" / ".env"
-RESULTS = REPO / "my_test_results"
+RESULTS = REPO / "json_results"
 SERVICE = "http://127.0.0.1:8000"
 
 app = FastAPI(title="Ingestion tester", docs_url=None, redoc_url=None)
@@ -46,7 +45,7 @@ def status() -> dict:
     except httpx.HTTPError:
         return {"service": "down"}
     return {"service": "up", "provider": h["provider"], "fallback": h["provider_fallback_to_mock"],
-            "text_model": h["text_model"], "vision_model": h["vision_model"], "results_folder": "my_test_results/"}
+            "text_model": h["text_model"], "vision_model": h["vision_model"], "results_folder": "json_results/"}
 
 
 @app.post("/api/test")
@@ -60,15 +59,15 @@ def test(file: UploadFile = File(...)) -> JSONResponse:
         raise HTTPException(502, f"The ingestion service is not reachable ({type(e).__name__}). Is it running?")
     body = r.json()
     RESULTS.mkdir(exist_ok=True)
-    stem = re.sub(r"[^\w.\-]+", "_", name)[:80]
-    out = RESULTS / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}_{stem}.json"
+    stem = re.sub(r"[/:\\]", "_", Path(name).stem) or "upload"  # same name as your file (my_photo.jpg -> my_photo.json)
+    out = RESULTS / f"{stem}.json"  # testing the same file again replaces its JSON
     out.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
-    return JSONResponse({"saved_as": f"my_test_results/{out.name}", "http_status": r.status_code, "result": body})
+    return JSONResponse({"saved_as": f"json_results/{out.name}", "http_status": r.status_code, "result": body})
 
 
 @app.get("/api/results")
 def results() -> list[dict]:
-    files = sorted(RESULTS.glob("*.json"), reverse=True) if RESULTS.exists() else []
+    files = sorted(RESULTS.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True) if RESULTS.exists() else []
     return [{"name": f.name, "bytes": f.stat().st_size} for f in files[:200]]
 
 
@@ -77,5 +76,5 @@ def result(name: str) -> JSONResponse:
     f = RESULTS / Path(name).name
     if f.suffix != ".json" or not f.is_file():
         raise HTTPException(404, "not found")
-    return JSONResponse({"saved_as": f"my_test_results/{f.name}", "http_status": None,
+    return JSONResponse({"saved_as": f"json_results/{f.name}", "http_status": None,
                          "result": json.loads(f.read_text(encoding="utf-8"))})

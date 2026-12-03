@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.schemas import IngestResponse, LabOut, MedicationOut, RouteOut
+from app.schemas import IngestResponse, IngestResponseV1, LabOut, LabOutV1, MedicationOut, MedicationOutV1, RouteOut
 from app.services.result import ExtractionResult
 
 _METHOD = {"docx_text": "docx_text_llm", "pdf_text": "pdf_text_llm", "vision": "vision_llm"}
@@ -40,4 +40,20 @@ def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, 
         needs_review=bool(review_reasons),
         review_reasons=review_reasons,
         warnings=list(r.warnings),
+    )
+
+
+def to_public_v1(r: ExtractionResult, *, include_raw_text: bool) -> IngestResponseV1:
+    """The spec's small JSON. Review still runs internally (the eval harness reads it), but v1 has no
+    needs_review field, so the backend cannot see it (a known v1 limitation)."""
+    raw_text = ("\n\n".join(r.page_texts[p] for p in sorted(r.page_texts)) or None) if include_raw_text else None
+    return IngestResponseV1(
+        extraction_method=extraction_method(r),  # type: ignore[arg-type]
+        document_type=r.document_type,
+        organization=r.organization,
+        report_date=r.report_date_iso,
+        raw_text=raw_text,
+        labs=[LabOutV1(test_name=x.test_name, value=x.value, unit=x.unit, reference_range=x.reference_range)
+              for x in r.labs],
+        medications=[MedicationOutV1(name=x.name, dosage=x.dosage, frequency=x.frequency) for x in r.medications],
     )

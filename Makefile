@@ -70,10 +70,11 @@ SPLIT ?= dev
 DRY_RUN ?=
 YES ?=
 PROVIDER ?= auto
+PROFILE ?=
 
 eval-ingestion:
 	$(UV) run python -m medrec.eval.ingestion --limit-per-dataset $(LIMIT) --split $(SPLIT) --provider $(PROVIDER) \
-		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(ARGS)
+		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(if $(PROFILE),--profile $(PROFILE),) $(ARGS)
 
 # ---- Try your own files: service (port 8000) + tester page (http://localhost:8080); JSON saved to my_test_results/
 try:

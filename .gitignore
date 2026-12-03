@@ -35,5 +35,5 @@ __pycache__/
 .DS_Store
 
 # Tester output (may contain document text)
-my_test_results/*
-!my_test_results/README.md
+json_results/*
+!json_results/README.md

@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     text_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     vision_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     include_raw_text: bool = True
+    response_profile: Literal["v1", "v1.1"] = "v1"  # v1 = the spec's small JSON; v1.1 = the bigger JSON
     mock_fixtures_dir: Path | None = None
 
     # --- limits ---

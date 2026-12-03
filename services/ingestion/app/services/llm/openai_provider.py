@@ -16,7 +16,7 @@ from app.services.llm.base import (
     CallContext,
     ImageInput,
     LLMCallResult,
-    LLMExtraction,
+    parse_extraction,
     LLMProvider,
     TextInput,
     Usage,
@@ -41,12 +41,12 @@ class OpenAIProvider(LLMProvider):
                                    max_retries=settings.llm_max_retries)
         self.client = client
 
-    def _call(self, model: str, content: list[dict]) -> LLMCallResult:
+    def _call(self, model: str, content: list[dict], profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
         usage = Usage(model=model)
         retried = False
         fmt = {"type": "json_schema",
-               "json_schema": {"name": "extraction", "strict": True, "schema": extraction_schema()}}
+               "json_schema": {"name": "extraction", "strict": True, "schema": extraction_schema(profile)}}
         for attempt in (1, 2):
             try:
                 resp = self.client.chat.completions.create(
@@ -66,7 +66,7 @@ class OpenAIProvider(LLMProvider):
             try:
                 if choice.finish_reason == "length":
                     raise ValueError("truncated")
-                ext = LLMExtraction.model_validate(json.loads(choice.message.content or ""))
+                ext = parse_extraction(json.loads(choice.message.content or ""), profile)
                 return LLMCallResult(ext, usage, retried, (time.perf_counter() - t0) * 1000)
             except (ValueError, ValidationError) as e:
                 if attempt == 2:
@@ -75,7 +75,7 @@ class OpenAIProvider(LLMProvider):
         raise AssertionError("unreachable")
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:
-        return self._call(self.text_model, [{"type": "text", "text": text_user_message(inp)}])
+        return self._call(self.text_model, [{"type": "text", "text": text_user_message(inp)}], ctx.profile)
 
     def extract_from_images(self, inp: ImageInput, ctx: CallContext) -> LLMCallResult:
         content: list[dict] = []
@@ -84,4 +84,4 @@ class OpenAIProvider(LLMProvider):
             content.append({"type": "image_url", "image_url": {
                 "url": f"data:{media_type};base64,{base64.standard_b64encode(data).decode()}", "detail": "high"}})
         content.append({"type": "text", "text": image_instruction(inp, ctx.include_raw_text)})
-        return self._call(self.vision_model, content)
+        return self._call(self.vision_model, content, ctx.profile)

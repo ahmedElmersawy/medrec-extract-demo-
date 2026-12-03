@@ -89,10 +89,12 @@ class CachingProvider(LLMProvider):
         self.inner, self.settings = inner, settings
         self.name, self.text_model, self.vision_model = inner.name, inner.text_model, inner.vision_model
         self.hits = 0
+        self.profile = "v1.1"
 
     def _key(self, kind: str, model: str, payload: bytes, raw: bool) -> Path:
         effort = self.settings.text_effort if kind == "text" else self.settings.vision_effort
-        h = hashlib.sha256(f"{self.name}|{model}|{PROMPT_VERSION}|{effort}|{raw}|{kind}|".encode() + payload)
+        h = hashlib.sha256(f"{self.name}|{model}|{PROMPT_VERSION}|{effort}|{raw}|{kind}|{self.profile}|".encode()
+                           + payload)
         return CACHE / f"{h.hexdigest()}.json"
 
     def _cached(self, path: Path, call) -> LLMCallResult:  # noqa: ANN001
@@ -108,11 +110,13 @@ class CachingProvider(LLMProvider):
         return res
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:
+        self.profile = ctx.profile
         payload = json.dumps(inp.pages, ensure_ascii=False).encode()
         return self._cached(self._key("text", self.text_model, payload, False),
                             lambda: self.inner.extract_from_text(inp, ctx))
 
     def extract_from_images(self, inp: ImageInput, ctx: CallContext) -> LLMCallResult:
+        self.profile = ctx.profile
         payload = b"".join(str(p).encode() + hashlib.sha256(b).digest() for p, b, _ in inp.pages)
         return self._cached(self._key("vision", self.vision_model, payload, ctx.include_raw_text),
                             lambda: self.inner.extract_from_images(inp, ctx))
@@ -270,7 +274,8 @@ def print_plan(recs: list[dict], assumptions: dict) -> float:
 
 # ------------------------------------------------------------------------------------------ real / mock run
 
-def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run_dir: Path) -> list[dict]:  # noqa: ANN001
+def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run_dir: Path,  # noqa: ANN001
+        profile: str = "v1.1") -> list[dict]:
     from app.pipeline import run_pipeline
 
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -282,7 +287,8 @@ def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run
             rec: dict = {"doc_id": row["doc_id"], "dataset": row["dataset"]}
             try:
                 resp, internal = run_pipeline(data, settings=settings, provider=provider, choice=choice,
-                                              request_id=row["doc_id"], document_id=row["doc_id"], include_raw_text=None)
+                                              request_id=row["doc_id"], document_id=row["doc_id"], include_raw_text=None,
+                                              profile=profile)
                 rec["response"] = resp.model_dump(mode="json")
                 rec["calls"] = [asdict(c) for c in internal.calls]
                 rec["route_signals"] = [{"page": r.page, **r.signals} for r in internal.routes]
@@ -442,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="auto = LLM_PROVIDER from env (mock if no key); mock-truth = answers from the truth files")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt of a real run")
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--profile", choices=["v1", "v1.1"], help="JSON the model is asked for (default RESPONSE_PROFILE)")
     args = ap.parse_args(argv)
 
     if args.split == "holdout" and not args.allow_holdout:
@@ -498,13 +505,17 @@ def main(argv: list[str] | None = None) -> int:
     provider, choice = build_provider(settings)
     if choice.name != "mock" and not args.no_cache:
         provider = CachingProvider(provider, settings)
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + f"-{mode}"
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + f"-{mode}-{args.profile or settings.response_profile}"
     run_dir = RUNS / run_id
-    recs = run(sel, settings, provider, choice, run_dir)
+    profile = args.profile or settings.response_profile
+    print(f"profile: {profile}")
+    recs = run(sel, settings, provider, choice, run_dir, profile)
     scores = {}
     for row, rec in zip(sel, recs):
         t = load_truth(row)
         if t is not None and row["labeled"] == "verified":
+            if profile == "v1":  # v1 returns no printed flag: score it as not applicable
+                t = dict(t, results=[dict(r, flag_printed=None) for r in t.get("results", [])])
             scores[row["doc_id"]] = score_document(row["doc_id"], t, rec.get("response"), error_code=rec["error_code"])
     (run_dir / "scores.json").write_text(json.dumps({k: asdict(v) | {"silent_error": v.silent_error}
                                                      for k, v in scores.items()}, indent=1))

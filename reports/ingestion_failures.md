@@ -1,4 +1,4 @@
-# Ingestion failures — 20 worst documents (2026-12-03 00:18 UTC)
+# Ingestion failures — 20 worst documents (2026-12-03 17:13 UTC)
 
 **MOCK-TRUTH WIRING CHECK — the provider answered from the truth files. These numbers test the pipeline and the scorer, they are NOT model results.**
 
@@ -6,7 +6,7 @@
 
 silent error: **False** · wrong/invented values: 0 · labs matched 0/0 (+0 extra) · meds matched 0/0 · needs_review: False · error: legacy_doc_unsupported
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_127_negative_negative.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/f0_127_negative_negative.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -34,7 +34,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_127_negativ
 
 silent error: **False** · wrong/invented values: 0 · labs matched 0/0 (+0 extra) · meds matched 0/0 · needs_review: False · error: encrypted_document
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_126_negative_negative.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/f0_126_negative_negative.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -62,7 +62,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_126_negativ
 
 silent error: **False** · wrong/invented values: 0 · labs matched 0/0 (+0 extra) · meds matched 0/0 · needs_review: False · error: too_many_pages
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_129_negative_negative.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/f0_129_negative_negative.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -90,7 +90,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_129_negativ
 
 silent error: **False** · wrong/invented values: 0 · labs matched 0/0 (+0 extra) · meds matched 0/0 · needs_review: False · error: empty_file
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_128_negative_negative.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/f0_128_negative_negative.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -118,7 +118,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/f0_128_negativ
 
 silent error: **False** · wrong/invented values: 0 · labs matched 11/11 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/01_digital_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/01_digital_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -346,7 +346,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/01_digital_en.
 
 silent error: **False** · wrong/invented values: 0 · labs matched 4/4 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/17_photo_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/17_photo_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -462,7 +462,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/17_photo_en.pn
 
 silent error: **False** · wrong/invented values: 0 · labs matched 4/4 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/11_scanned_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/11_scanned_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -576,7 +576,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/11_scanned_en.
 
 silent error: **False** · wrong/invented values: 0 · labs matched 9/9 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/09_digital_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/09_digital_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -771,7 +771,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/09_digital_ar_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 11/11 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/10_scanned_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/10_scanned_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -999,7 +999,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/10_scanned_en.
 
 silent error: **False** · wrong/invented values: 0 · labs matched 6/6 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/08_digital_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/08_digital_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -1146,7 +1146,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/08_digital_ar_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 21/21 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/22_multipage_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/22_multipage_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -1458,7 +1458,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/22_multipage_e
 
 silent error: **False** · wrong/invented values: 0 · labs matched 2/2 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/24_text_heavy_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/24_text_heavy_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -1540,7 +1540,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/24_text_heavy_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 3/3 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/18_photo_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/18_photo_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -1638,7 +1638,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/18_photo_en.pn
 
 silent error: **False** · wrong/invented values: 0 · labs matched 11/11 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/15_photo_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/15_photo_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -1864,7 +1864,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/15_photo_en.pn
 
 silent error: **False** · wrong/invented values: 0 · labs matched 24/24 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/20_multipage_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/20_multipage_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -2176,7 +2176,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/20_multipage_e
 
 silent error: **False** · wrong/invented values: 0 · labs matched 4/4 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/12_scanned_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/12_scanned_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -2290,7 +2290,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/12_scanned_ar_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 6/6 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/07_digital_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/07_digital_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -2437,7 +2437,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/07_digital_ar_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 3/3 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/19_photo_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/19_photo_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -2535,7 +2535,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/19_photo_ar_en
 
 silent error: **False** · wrong/invented values: 0 · labs matched 5/5 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/14_scanned_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/14_scanned_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 
@@ -2665,7 +2665,7 @@ Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/14_scanned_ar_
 
 silent error: **False** · wrong/invented values: 0 · labs matched 11/11 (+0 extra) · meds matched 0/0 · needs_review: True · error: None
 
-Thumbnail: `data/runs/ingestion/20261203-001837-mock-truth/thumbs/06_digital_ar_en.png`
+Thumbnail: `data/runs/ingestion/20261203-171337-mock-truth-v1.1/thumbs/06_digital_ar_en.png`
 
 <details><summary>expected vs actual JSON</summary>
 

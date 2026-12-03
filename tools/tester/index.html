@@ -47,7 +47,7 @@ aside li button:hover{background:#f3f4f8}.empty{color:var(--muted);font-size:13p
   </section>
   <aside>
     <div class="card"><h2>Saved results <button class="btn" id="refresh" type="button">Refresh</button></h2>
-      <div class="st">Folder: <code>my_test_results/</code></div>
+      <div class="st">Folder: <code>json_results/</code> (same name as your file)</div>
       <ul id="list"></ul></div>
   </aside>
 </main>
@@ -83,22 +83,23 @@ function render(name, payload) {
   const h = el("h2"); h.append(el("span", name));
   if (r.status === "success") {
     h.append(el("span", r.document_type, "pill"));
-    h.append(el("span", r.needs_review ? "needs review" : "no review flag", "pill " + (r.needs_review ? "warn" : "ok")));
+    if ("needs_review" in r) h.append(el("span", r.needs_review ? "needs review" : "no review flag", "pill " + (r.needs_review ? "warn" : "ok")));
     card.append(h);
     const m = el("div", null, "meta");
-    [["method", r.extraction_method], ["language", r.language], ["organization", r.organization],
-     ["report date", r.report_date ?? "null"], ["printed date", r.report_date_original], ["pages", r.pages_processed]]
+    [["method", r.extraction_method], ["organization", r.organization], ["report date", r.report_date ?? "null"]]
+      .concat("language" in r ? [["language", r.language], ["printed date", r.report_date_original], ["pages", r.pages_processed]] : [])
       .forEach(([k, v]) => { const s = el("span"); s.append(el("b", k + ": "), document.createTextNode(v ?? "—")); s.dir = "auto"; m.append(s); });
     card.append(m);
     if (r.review_reasons?.length) card.append(el("div", "Review reasons: " + r.review_reasons.join(", "), "st"));
-    card.append(el("h3", `Pages (${r.routes.length})`));
-    card.append(table(["page", "read as", "why"], r.routes.map((x) => [x.page, x.branch, x.reason])));
+    if (r.routes) { card.append(el("h3", `Pages (${r.routes.length})`));
+      card.append(table(["page", "read as", "why"], r.routes.map((x) => [x.page, x.branch, x.reason]))); }
     card.append(el("h3", `Labs (${r.labs.length})`));
-    if (r.labs.length) card.append(table(["test", "value", "unit", "range", "flag", "page"],
-      r.labs.map((x) => [x.test_name, x.value, x.unit, x.reference_range, x.flag, x.page])));
+    if (r.labs.length) card.append(table(["test", "value", "unit", "range"],
+      r.labs.map((x) => [x.test_name, x.value, x.unit, x.reference_range])));
     card.append(el("h3", `Medications (${r.medications.length})`));
-    if (r.medications.length) card.append(table(["name", "dosage", "route", "frequency", "duration", "instructions", "page"],
-      r.medications.map((x) => [x.name, x.dosage, x.route, x.frequency, x.duration, x.instructions, x.page])));
+    if (r.medications.length) card.append(table(["name", "dosage", "frequency"],
+      r.medications.map((x) => [x.name, x.dosage, x.frequency])));
+    if (r.raw_text) { const t = el("details"); t.append(el("summary", "Raw text")); const pre = el("pre", r.raw_text); pre.dir = "auto"; t.append(pre); card.append(t); }
   } else {
     h.append(el("span", `error ${payload.http_status ?? ""} ${r.error_code ?? ""}`, "pill bad"));
     card.append(h, el("div", r.message || r.detail || "", "st"));

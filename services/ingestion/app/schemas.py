@@ -67,6 +67,37 @@ class IngestResponse(_Out):
     warnings: list[str]
 
 
+# ---- MVP v1: exactly the Feature 0 spec's JSON (default profile) ----
+
+class LabOutV1(_Out):
+    test_name: str | None
+    value: str | None = Field(description="Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.")
+    unit: str | None
+    reference_range: str | None
+
+
+class MedicationOutV1(_Out):
+    name: str | None
+    dosage: str | None
+    frequency: str | None = Field(description="As printed, e.g. '1+0+1'.")
+
+
+class IngestResponseV1(_Out):
+    status: Literal["success"] = "success"
+    extraction_method: ExtractionMethod
+    document_type: DocumentType
+    organization: str | None = None
+    report_date: str | None = Field(
+        default=None, description="ISO YYYY-MM-DD only when Gregorian and unambiguous; otherwise null.")
+    raw_text: str | None = None
+    labs: list[LabOutV1]
+    medications: list[MedicationOutV1]
+
+
+IngestResponseV11 = IngestResponse  # the bigger JSON (profile "v1.1")
+Profile = Literal["v1", "v1.1"]
+
+
 class ErrorResponse(_Out):
     status: Literal["error"] = "error"
     error_code: str
@@ -84,6 +115,7 @@ class IngestDocumentRequest(BaseModel):
     user_id: str | None = None
     mime_type: str | None = Field(default=None, description="Informational only; the type is detected from bytes.")
     include_raw_text: bool | None = None
+    profile: Profile | None = Field(default=None, description="Response JSON: 'v1' (spec) or 'v1.1'. Default from RESPONSE_PROFILE.")
     callback_url: str | None = Field(default=None, description="Not supported in MVP v1; must be null.")
 
 

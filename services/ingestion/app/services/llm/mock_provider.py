@@ -17,6 +17,7 @@ from app.services.llm.base import (
     LLMCallResult,
     LLMExtraction,
     LLMProvider,
+    parse_extraction,
     TextInput,
     Usage,
 )
@@ -53,6 +54,13 @@ class MockProvider(LLMProvider):
                 "medications": [x for x in fx.medications if x.page in want],
                 "page_texts": [x for x in fx.page_texts if x.page in want] if ctx.include_raw_text else [],
             })
+        if ctx.profile == "v1":  # behave like a model asked for the small schema: v1.1-only fields are absent
+            ext = parse_extraction(ext.model_dump(include={"document_type", "organization", "report_date_original",
+                                                           "page_texts"}) | {
+                "labs": [{k: x[k] for k in ("test_name", "value", "unit", "reference_range", "page")}
+                         for x in ext.model_dump()["labs"]],
+                "medications": [{k: x[k] for k in ("name", "dosage", "frequency", "page")}
+                                for x in ext.model_dump()["medications"]]}, "v1")
         return LLMCallResult(extraction=ext, usage=Usage(model=model))
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:

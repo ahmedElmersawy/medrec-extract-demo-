@@ -52,6 +52,53 @@ class LLMExtraction(_LLM):
                                           description="Full transcription per page, only when requested.")
 
 
+# ---- v1 profile: the model is asked ONLY for the spec's small JSON fields (+ page, + the printed date,
+# which the service needs to compute report_date). Converted to the full internal LLMExtraction afterwards.
+
+class LLMLabV1(_LLM):
+    test_name: str | None = Field(description="Test name exactly as printed (keep Arabic as Arabic).")
+    value: str | None = Field(description="Result exactly as printed, incl. '<', '>' and Arabic-Indic digits.")
+    unit: str | None
+    reference_range: str | None = Field(description="Reference range exactly as printed.")
+    page: int = Field(ge=1)
+
+
+class LLMMedicationV1(_LLM):
+    name: str | None
+    dosage: str | None = Field(description="Strength/dose as printed, e.g. '200 mg', '2 puffs'.")
+    frequency: str | None = Field(description="As printed, e.g. '1+0+1', '١×٣', 'twice daily'.")
+    page: int = Field(ge=1)
+
+
+class LLMExtractionV1(_LLM):
+    document_type: Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
+    organization: str | None = Field(description="Issuing lab/hospital/clinic as printed (both scripts if bilingual).")
+    report_date_original: str | None = Field(description="Report date exactly as printed (Hijri stays Hijri).")
+    labs: list[LLMLabV1]
+    medications: list[LLMMedicationV1]
+    page_texts: list[LLMPageText] = Field(default_factory=list,
+                                          description="Full transcription per page, only when requested.")
+
+    def to_full(self) -> LLMExtraction:
+        return LLMExtraction(
+            document_type=self.document_type, language=None, organization=self.organization,
+            report_date_original=self.report_date_original, handwriting_present=False,
+            labs=[LLMLab(**x.model_dump(), flag=None) for x in self.labs],
+            medications=[LLMMedication(**x.model_dump(), route=None, duration=None, instructions=None)
+                         for x in self.medications],
+            page_texts=self.page_texts)
+
+
+PROFILES = ("v1", "v1.1")
+
+
+def parse_extraction(data: object, profile: str) -> LLMExtraction:
+    """Validate the model's JSON against the profile's schema and return the full internal object."""
+    if profile == "v1":
+        return LLMExtractionV1.model_validate(data).to_full()
+    return LLMExtraction.model_validate(data)
+
+
 @dataclass
 class Usage:
     model: str
@@ -74,6 +121,7 @@ class CallContext:
     request_id: str
     doc_sha256: str
     include_raw_text: bool
+    profile: str = "v1.1"  # which JSON the model is asked for: "v1" (spec, small) or "v1.1" (full)
 
 
 @dataclass

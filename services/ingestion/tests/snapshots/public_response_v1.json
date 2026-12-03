@@ -1,0 +1,29 @@
+{
+  "document_type": "laboratory_report",
+  "extraction_method": "mixed",
+  "labs": [
+    {
+      "reference_range": "4.0 - 5.6",
+      "test_name": "Hemoglobin A1c",
+      "unit": "%",
+      "value": "7.2"
+    },
+    {
+      "reference_range": null,
+      "test_name": "الهيموجلوبين",
+      "unit": "g/dL",
+      "value": "١٣٫٥"
+    }
+  ],
+  "medications": [
+    {
+      "dosage": "200 mg",
+      "frequency": "1+0+1",
+      "name": "Doxovent"
+    }
+  ],
+  "organization": "مختبر النخيل / Nakheel Lab (fictional)",
+  "raw_text": "page one text\n\npage two text",
+  "report_date": null,
+  "status": "success"
+}
