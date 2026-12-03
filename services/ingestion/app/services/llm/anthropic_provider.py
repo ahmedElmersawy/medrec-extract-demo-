@@ -53,14 +53,19 @@ class AnthropicProvider(LLMProvider):
             "output_config": {"format": {"type": "json_schema", "schema": extraction_schema(profile)}, "effort": effort},
         }
 
-    def _send(self, params: dict[str, Any]) -> Any:
+    def _send(self, params: dict[str, Any]) -> tuple[Any, float | None]:
+        """Returns (final message, time to first streamed event in ms)."""
         use_fallbacks = self.settings.llm_server_fallbacks and params["model"] in FALLBACK_MODELS
         try:
-            if use_fallbacks:
-                with self.client.beta.messages.stream(**params, betas=[FALLBACK_BETA], fallbacks="default") as s:
-                    return s.get_final_message()
-            with self.client.messages.stream(**params) as s:
-                return s.get_final_message()
+            stream = (self.client.beta.messages.stream(**params, betas=[FALLBACK_BETA], fallbacks="default")
+                      if use_fallbacks else self.client.messages.stream(**params))
+            t0 = time.perf_counter()
+            first: float | None = None
+            with stream as s:
+                for _event in s:
+                    if first is None:
+                        first = (time.perf_counter() - t0) * 1000
+                return s.get_final_message(), first
         except anthropic.APITimeoutError as e:
             raise ServiceError("provider_timeout", "The model provider timed out.") from e
         except anthropic.APIConnectionError as e:
@@ -83,10 +88,12 @@ class AnthropicProvider(LLMProvider):
     def _call(self, model: str, content: list[dict], effort: str, profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
         params = self._params(model, content, effort, profile)
-        usage = Usage(model=model)
+        usage = Usage(model=model, model_requested=model)
         retried = False
         for attempt in (1, 2):
-            msg = self._send(params)
+            msg, ttft = self._send(params)
+            usage.ttft_ms = usage.ttft_ms if usage.ttft_ms is not None else ttft
+            usage.stop_reason = getattr(msg, "stop_reason", None)
             u = msg.usage
             usage.model = getattr(msg, "model", model) or model  # the model that actually answered (fallbacks)
             usage.input_tokens += u.input_tokens or 0
@@ -100,6 +107,7 @@ class AnthropicProvider(LLMProvider):
                 if attempt == 2:
                     raise ServiceError("provider_error", "Model output failed validation twice.") from e
                 retried = True
+                usage.retries += 1
         raise AssertionError("unreachable")
 
     # ------------------------------------------------------------------ API

@@ -62,7 +62,10 @@ def test(file: UploadFile = File(...)) -> JSONResponse:
     stem = re.sub(r"[/:\\]", "_", Path(name).stem) or "upload"  # same name as your file (my_photo.jpg -> my_photo.json)
     out = RESULTS / f"{stem}.json"  # testing the same file again replaces its JSON
     out.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
-    return JSONResponse({"saved_as": f"json_results/{out.name}", "http_status": r.status_code, "result": body})
+    review = {"needs_review": r.headers.get("x-needs-review") == "true",
+              "reasons": [x for x in r.headers.get("x-review-reasons", "").split(",") if x]}
+    return JSONResponse({"saved_as": f"json_results/{out.name}", "http_status": r.status_code, "result": body,
+                         "review": review})
 
 
 @app.get("/api/results")

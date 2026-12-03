@@ -12,7 +12,7 @@ header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 2
 h1{font-size:20px;margin:0}.st{font-size:13px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:20px 24px;max-width:1400px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:1fr}}
-.drop{border:2px dashed #b8bfd4;border-radius:12px;background:var(--card);padding:28px;text-align:center;cursor:pointer}
+.drop{display:block;border:2px dashed #b8bfd4;border-radius:12px;background:var(--card);padding:28px;text-align:center;cursor:pointer}
 .drop.over{border-color:var(--accent);background:#eef0ff}.drop b{font-size:17px}
 .note{font-size:13px;color:var(--warn);margin:10px 0 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}th,
 th{background:#f3f4f8;font-weight:600}h3{font-size:14px;margin:12px 0 2px}
 details{margin-top:8px}summary{cursor:pointer;color:var(--accent);font-size:14px}
 pre{background:#0f1220;color:#e6e8f2;padding:12px;border-radius:8px;overflow:auto;max-height:480px;font-size:12.5px}
-.saved{font-size:13px;color:var(--ok)}.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.saved{font-size:13px;color:var(--ok)}.warnbox{background:#fde5e3;color:var(--bad);border-radius:8px;padding:8px 12px;margin:6px 0 4px;font-size:14px}.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 aside .card{margin-top:0}aside ul{list-style:none;padding:0;margin:6px 0 0;max-height:70vh;overflow:auto}
 aside li button{width:100%;text-align:start;border:0;background:none;padding:6px 4px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 aside li button:hover{background:#f3f4f8}.empty{color:var(--muted);font-size:13px}
@@ -83,8 +83,10 @@ function render(name, payload) {
   const h = el("h2"); h.append(el("span", name));
   if (r.status === "success") {
     h.append(el("span", r.document_type, "pill"));
-    if ("needs_review" in r) h.append(el("span", r.needs_review ? "needs review" : "no review flag", "pill " + (r.needs_review ? "warn" : "ok")));
+    const rv = payload.review || ("needs_review" in r ? { needs_review: r.needs_review, reasons: r.review_reasons } : null);
+    if (rv) h.append(el("span", rv.needs_review ? "needs review" : "no review flag", "pill " + (rv.needs_review ? "bad" : "ok")));
     card.append(h);
+    if (rv && rv.needs_review) card.append(el("div", "Do not trust this result without checking it: " + rv.reasons.join(", "), "warnbox"));
     const m = el("div", null, "meta");
     [["method", r.extraction_method], ["organization", r.organization], ["report date", r.report_date ?? "null"]]
       .concat("language" in r ? [["language", r.language], ["printed date", r.report_date_original], ["pages", r.pages_processed]] : [])

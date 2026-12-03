@@ -55,6 +55,7 @@ class GeminiProvider(LLMProvider):
         (429/500/502/503/504), like the Anthropic SDK does; other errors fail at once."""
         for attempt in range(self.settings.llm_max_retries + 1):
             try:
+                self._transient_retries = attempt
                 return self.client.models.generate_content(model=model, contents=contents,
                                                            config=self._config(profile))
             except Exception as e:  # map by class name/code: no hard dependency on the SDK's error module
@@ -70,18 +71,22 @@ class GeminiProvider(LLMProvider):
 
     def _call(self, model: str, contents: list, profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
-        usage = Usage(model=model)
+        usage = Usage(model=model, model_requested=model, thinking_tokens=0)
         retried = False
         for attempt in (1, 2):
             resp = self._generate(model, contents, profile)
+            usage.retries += getattr(self, "_transient_retries", 0)
             um = getattr(resp, "usage_metadata", None)
             if um is not None:
                 usage.input_tokens += um.prompt_token_count or 0
-                usage.output_tokens += (um.candidates_token_count or 0) + (getattr(um, "thoughts_token_count", 0) or 0)
+                thoughts = getattr(um, "thoughts_token_count", 0) or 0
+                usage.thinking_tokens = (usage.thinking_tokens or 0) + thoughts
+                usage.output_tokens += (um.candidates_token_count or 0) + thoughts
                 usage.cache_read_tokens += getattr(um, "cached_content_token_count", 0) or 0
             usage.model = getattr(resp, "model_version", None) or model
             cand = (resp.candidates or [None])[0]
             reason = str(getattr(cand, "finish_reason", "") or "")
+            usage.stop_reason = reason.rsplit(".", 1)[-1] or None
             if any(x in reason for x in ("SAFETY", "PROHIBITED", "BLOCKLIST", "RECITATION")):
                 raise ServiceError("provider_error", "The model declined to process this document.")
             try:
@@ -93,6 +98,7 @@ class GeminiProvider(LLMProvider):
                 if attempt == 2:
                     raise ServiceError("provider_error", "Model output failed validation twice.") from e
                 retried = True
+                usage.retries += 1
         raise AssertionError("unreachable")
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:

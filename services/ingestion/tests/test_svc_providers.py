@@ -31,6 +31,19 @@ def msg(text: str = GOOD, stop: str = "end_turn", model: str = "claude-haiku-5-5
                                                  cache_creation_input_tokens=0))
 
 
+class _FakeStream:
+    """Iterable like the SDK's stream (one event), then get_final_message()."""
+
+    def __init__(self, msg):
+        self.msg = msg
+
+    def __iter__(self):
+        return iter([SimpleNamespace(type="message_start")])
+
+    def get_final_message(self):
+        return self.msg
+
+
 class FakeAnthropic:
     def __init__(self, replies):
         self.replies = list(replies)
@@ -45,7 +58,7 @@ class FakeAnthropic:
             r = self.replies.pop(0)
             if isinstance(r, Exception):
                 raise r
-            yield SimpleNamespace(get_final_message=lambda: r)
+            yield _FakeStream(r)
         return stream
 
 
@@ -79,6 +92,7 @@ def test_text_call_shape_and_usage():
     user = call["messages"][0]["content"][0]["text"]
     assert '<page number="1">' in user and "Leave page_texts empty" in user
     assert (res.usage.input_tokens, res.usage.output_tokens, res.retried) == (1000, 200, False)
+    assert res.usage.ttft_ms is not None and res.usage.stop_reason == "end_turn" and res.usage.model_requested == "claude-haiku-5-5"
     assert [x.value for x in res.extraction.labs] == ["13.5", "13.8", "<0.5"]
 
 

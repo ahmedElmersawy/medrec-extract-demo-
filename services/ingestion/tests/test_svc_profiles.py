@@ -78,3 +78,10 @@ def test_v1_model_output_converts_to_internal():
     full = parse_extraction(v1, "v1")
     assert isinstance(full, LLMExtraction) and full.medications[0].route is None
     assert LLMExtractionV1.model_validate(v1).to_full() == full
+
+
+def test_v1_review_status_travels_in_headers(fixtures_dir):
+    c = TestClient(create_app(make_settings(fixtures_dir, response_profile="v1")))
+    r = upload(c, d.image("jpeg"))  # unknown file -> mock: document_type other -> review
+    assert set(r.json()) == V1_KEYS
+    assert r.headers["x-needs-review"] == "true" and "document_type_other" in r.headers["x-review-reasons"]

@@ -43,7 +43,7 @@ class OpenAIProvider(LLMProvider):
 
     def _call(self, model: str, content: list[dict], profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
-        usage = Usage(model=model)
+        usage = Usage(model=model, model_requested=model)
         retried = False
         fmt = {"type": "json_schema",
                "json_schema": {"name": "extraction", "strict": True, "schema": extraction_schema(profile)}}
@@ -60,7 +60,11 @@ class OpenAIProvider(LLMProvider):
             if resp.usage:
                 usage.input_tokens += resp.usage.prompt_tokens or 0
                 usage.output_tokens += resp.usage.completion_tokens or 0
+                details = getattr(resp.usage, "completion_tokens_details", None)
+                if details is not None and getattr(details, "reasoning_tokens", None) is not None:
+                    usage.thinking_tokens = (usage.thinking_tokens or 0) + details.reasoning_tokens
             choice = resp.choices[0]
+            usage.stop_reason = getattr(choice, "finish_reason", None)
             if getattr(choice.message, "refusal", None):
                 raise ServiceError("provider_error", "The model declined to process this document.")
             try:
@@ -72,6 +76,7 @@ class OpenAIProvider(LLMProvider):
                 if attempt == 2:
                     raise ServiceError("provider_error", "Model output failed validation twice.") from e
                 retried = True
+                usage.retries += 1
         raise AssertionError("unreachable")
 
     def extract_from_text(self, inp: TextInput, ctx: CallContext) -> LLMCallResult:

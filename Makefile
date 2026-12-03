@@ -1,16 +1,12 @@
 SEED ?= 42
-APPROACH ?= all
-OCR ?= paddle
-VISION ?= claude-sonnet-5-5
-RUN ?=
 ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets eval-ingestion try
+.PHONY: setup dataset test check-keys service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
-	$(UV) sync --extra dataset --extra app --extra eval --extra ocr-paddle --extra service --extra datasets
+	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
 	$(UV) run playwright install chromium
 	$(UV) run python -m medrec.cli check-keys
 
@@ -20,14 +16,8 @@ check-keys:
 dataset:
 	$(UV) run python -m dataset.generate --seed $(SEED)
 
-run:
-	$(UV) run python -m medrec.cli run --approach $(APPROACH) --ocr $(OCR) --vision $(VISION) $(ARGS)
 
-eval:
-	$(UV) run python -m medrec.cli eval $(if $(RUN),--run $(RUN),--latest)
 
-app:
-	$(UV) run streamlit run app/streamlit_app.py
 
 test:
 	$(UV) run pytest
@@ -67,15 +57,24 @@ datasets:
 DATASETS ?=
 LIMIT ?= 20
 SPLIT ?= dev
-DRY_RUN ?=
-YES ?=
+DRY_YES ?=
 PROVIDER ?= auto
 PROFILE ?=
+SUBSET ?=
 
 eval-ingestion:
 	$(UV) run python -m medrec.eval.ingestion --limit-per-dataset $(LIMIT) --split $(SPLIT) --provider $(PROVIDER) \
-		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(if $(PROFILE),--profile $(PROFILE),) $(ARGS)
+		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(if $(PROFILE),--profile $(PROFILE),) $(if $(SUBSET),--subset,) $(ARGS)
 
 # ---- Try your own files: service (port 8000) + tester page (http://localhost:8080); JSON saved to my_test_results/
 try:
 	$(UV) run python -m tools.tester.launch
+
+# Stratified ~120-document test subset (dev split only): data/test_subset/
+subset:
+	$(UV) run python scripts/datasets/build_subset.py
+
+# Charts + dashboard by file type from a run's trace (no RUN = latest run)
+RUN ?=
+report:
+	$(UV) run python -m tools.report $(RUN)

@@ -9,7 +9,7 @@ import pytest
 
 from dataset.spec import PANELS, Style, make_row
 from medrec.parsing import compute_flag, normalize_digits, parse_ref_range, parse_value
-from medrec.storage import sha256_file
+from dataset.generate import sha256 as sha256_file
 
 SYN = Path(__file__).resolve().parent.parent / "data" / "synthetic"
 TRUTHS = sorted(SYN.glob("*.truth.json"))

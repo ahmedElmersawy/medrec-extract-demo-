@@ -39,7 +39,8 @@ from app.errors import ServiceError  # noqa: E402
 from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMExtraction, LLMProvider, TextInput, Usage  # noqa: E402,E501
 
 MANIFEST = REPO_ROOT / "data" / "manifest.csv"
-RUNS = REPO_ROOT / "data" / "runs" / "ingestion"
+RUNS = REPO_ROOT / "data" / "runs"
+SUBSET = REPO_ROOT / "data" / "test_subset" / "subset_manifest.csv"
 CACHE = REPO_ROOT / "data" / "cache" / "ingestion"
 HELD = {"egypt_labs", "arabic_rx"}  # patient-data check pending (D54/D93)
 REDISTRIBUTABLE = {"synthetic", "synthetic_f0", "clinocr"}  # may appear with content in committed reports (D52)
@@ -152,6 +153,17 @@ def mock_truth_fixtures(rows: list[dict]) -> Path:
 def load_manifest() -> list[dict]:
     with MANIFEST.open(encoding="utf-8") as f:
         return list(csv.DictReader(f))
+
+
+def subset_rows() -> list[dict]:
+    """The stratified test subset (make subset): every row runs; held datasets still follow the hold rules."""
+    with SUBSET.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["split"] = "dev"
+        r["notes"] = r.get("case", "")
+        r["group_id"] = r["doc_id"]
+    return rows
 
 
 def private_rows() -> list[dict]:
@@ -284,7 +296,8 @@ def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run
         for row in rows:
             data = (REPO_ROOT / row["path"]).read_bytes()
             t0 = time.perf_counter()
-            rec: dict = {"doc_id": row["doc_id"], "dataset": row["dataset"]}
+            rec: dict = {"doc_id": row["doc_id"], "dataset": row["dataset"], "timings_ms": {}, "page_images": [],
+                         "http_status": 200, "provider": getattr(provider, "name", "")}
             try:
                 resp, internal = run_pipeline(data, settings=settings, provider=provider, choice=choice,
                                               request_id=row["doc_id"], document_id=row["doc_id"], include_raw_text=None,
@@ -292,9 +305,11 @@ def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run
                 rec["response"] = resp.model_dump(mode="json")
                 rec["calls"] = [asdict(c) for c in internal.calls]
                 rec["route_signals"] = [{"page": r.page, **r.signals} for r in internal.routes]
+                rec["timings_ms"], rec["page_images"] = internal.timings_ms, internal.page_images
                 rec["error_code"] = None
             except ServiceError as e:
                 rec["response"], rec["calls"], rec["error_code"] = None, [], e.error_code
+                rec["http_status"] = e.http_status
             rec["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             rec["pages"] = len(rec["response"]["routes"]) if rec["response"] else 0
             cost = 0.0
@@ -311,6 +326,50 @@ def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run
             print(f"  {row['doc_id'][:44]:44s} {'ERR ' + rec['error_code'] if rec['error_code'] else 'ok':28s} "
                   f"{rec['latency_ms']:8.0f} ms  ${rec['cost_usd']:.4f}")
     return out
+
+
+def write_trace(run_dir: Path, run_id: str, rows: list[dict], recs: list[dict], scores: dict) -> None:
+    """trace.jsonl (one row per document) + calls.jsonl (one row per LLM call). IDs, numbers and codes only:
+    no document text and no extracted values. Token counts are the providers' real usage fields."""
+    with (run_dir / "trace.jsonl").open("w", encoding="utf-8") as tf, \
+            (run_dir / "calls.jsonl").open("w", encoding="utf-8") as cf:
+        for row, rec in zip(rows, recs):
+            resp = rec.get("response") or {}
+            calls = rec.get("calls", [])
+            s = scores.get(row["doc_id"])
+            tf.write(json.dumps({
+                "run_id": run_id, "doc_id": row["doc_id"], "dataset": row["dataset"],
+                "source_format": row["source_format"], "language": row["language"], "doc_type": row["doc_type"],
+                "handwritten": row["handwritten"], "held": row.get("held", "n"), "case": row.get("notes", ""),
+                "file_bytes": (REPO_ROOT / row["path"]).stat().st_size, "pages": rec["pages"],
+                "page_images": rec["page_images"], "image_bytes_sent": sum(p["image_bytes"] for p in rec["page_images"]),
+                "routes": [{"page": r["page"], "branch": r["branch"], "reason": r["reason"]} for r in resp.get("routes", [])],
+                "timings_ms": rec["timings_ms"], "latency_ms": rec["latency_ms"],
+                "llm_calls": len(calls), "retries": sum(c.get("retries", 0) for c in calls),
+                "models_requested": sorted({c.get("model_requested") or c["model"] for c in calls}),
+                "models_answered": sorted({c["model"] for c in calls}),
+                "tokens": {"input": sum(c["input_tokens"] for c in calls), "output": sum(c["output_tokens"] for c in calls),
+                           "cache_read": sum(c["cache_read_tokens"] for c in calls),
+                           "cache_write": sum(c["cache_write_tokens"] for c in calls),
+                           "thinking": (sum(c["thinking_tokens"] for c in calls if c.get("thinking_tokens") is not None)
+                                        if any(c.get("thinking_tokens") is not None for c in calls) else None)},
+                "image_tokens": None,  # not reported separately by the providers' usage fields
+                "cost_usd": rec["cost_usd"], "unpriced_models": rec["unpriced_models"],
+                "http_status": rec["http_status"], "error_code": rec["error_code"], "valid_json": bool(resp),
+                "needs_review": resp.get("needs_review"), "review_reasons": resp.get("review_reasons", []),
+                "scored": s is not None,
+                "scores": (asdict(s) | {"silent_error": s.silent_error}) if s is not None else None,
+            }, ensure_ascii=False) + "\n")
+            for i, c in enumerate(calls):
+                cf.write(json.dumps({
+                    "run_id": run_id, "doc_id": row["doc_id"], "call": i, "provider": rec.get("provider"),
+                    "branch": c["branch"], "model_requested": c.get("model_requested") or c["model"],
+                    "model": c["model"], "batch_pages": c["pages"], "input_tokens": c["input_tokens"],
+                    "output_tokens": c["output_tokens"], "cache_read_tokens": c["cache_read_tokens"],
+                    "cache_write_tokens": c["cache_write_tokens"], "thinking_tokens": c.get("thinking_tokens"),
+                    "latency_ms": round(c["latency_ms"], 1), "ttft_ms": c.get("ttft_ms"),
+                    "retries": c.get("retries", 0), "stop_reason": c.get("stop_reason"),
+                }) + "\n")
 
 
 def pct(n: float, d: float) -> str:
@@ -449,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--yes", action="store_true", help="skip the confirmation prompt of a real run")
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--profile", choices=["v1", "v1.1"], help="JSON the model is asked for (default RESPONSE_PROFILE)")
+    ap.add_argument("--subset", action="store_true", help="run the stratified test subset (data/test_subset/)")
     args = ap.parse_args(argv)
 
     if args.split == "holdout" and not args.allow_holdout:
@@ -456,7 +516,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     settings = Settings()
     datasets = parse_datasets(args.datasets)
-    rows = load_manifest() + (private_rows() if "private" in datasets else [])
+    if args.subset:
+        if not SUBSET.exists():
+            print("No subset yet: run `make subset` first.")
+            return 1
+        rows = subset_rows()
+        if not args.datasets:
+            datasets = sorted({r["dataset"] for r in rows})
+    else:
+        rows = load_manifest() + (private_rows() if "private" in datasets else [])
     from app.services.llm import build_provider, resolve_provider
 
     choice = resolve_provider(settings)
@@ -472,7 +540,8 @@ def main(argv: list[str] | None = None) -> int:
         if "private" in datasets and not allow_private:
             print("[hold] private: ALLOW_PRIVATE_DATA is not set; data/private is never sent to a provider")
             datasets = [d for d in datasets if d != "private"]
-    sel = select(rows, datasets, args.limit_per_dataset, args.split)
+    sel = [r for r in rows if r["dataset"] in datasets] if args.subset else \
+        select(rows, datasets, args.limit_per_dataset, args.split)
     if not sel:
         print("nothing selected")
         return 1
@@ -520,6 +589,8 @@ def main(argv: list[str] | None = None) -> int:
     (run_dir / "scores.json").write_text(json.dumps({k: asdict(v) | {"silent_error": v.silent_error}
                                                      for k, v in scores.items()}, indent=1))
     write_reports(sel, recs, scores, run_dir, mode)
+    write_trace(run_dir, run_id, sel, recs, scores)
+    print(f"trace: {(run_dir / 'trace.jsonl').relative_to(REPO_ROOT)} · calls: {(run_dir / 'calls.jsonl').relative_to(REPO_ROOT)}")
     unpriced = sorted({m for r in recs for m in r["unpriced_models"]})
     print(f"\nwrote {run_dir.relative_to(REPO_ROOT)}/ and reports/ingestion_results.md, reports/ingestion_failures.md")
     if unpriced:

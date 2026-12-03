@@ -2,17 +2,20 @@
 
 > **Demo with synthetic data. Not for clinical use.** No HIPAA or PDPL compliance is claimed.
 
-This repository holds two pieces of work:
+**The product is Feature 0: the [AI Document Ingestion Microservice](services/ingestion/README.md)**. It takes
+any medical file (PDF, scan, phone photo, iPhone HEIC, Word; Arabic or English) and returns a small, flat JSON.
 
 | Part | What | Status |
 |---|---|---|
-| **Part 1** | Comparison harness for four lab-extraction approaches (native text, vision, OCR, adaptive hybrid) | Milestones 1–2 done (schema, validator, 25-document synthetic set); approaches and eval to follow |
-| **Feature 0** | [AI Document Ingestion Microservice](services/ingestion/README.md): FastAPI, any medical file → flat JSON | Milestones 1–6 done; **waiting for API keys** for the real evaluation (M7) |
+| **Feature 0** | Ingestion service + datasets + evaluation harness | Built and tested; real-model evaluation in progress |
+| **Part 1** | Four-way comparison of extraction approaches (native text, vision, OCR, adaptive hybrid) | **Paused.** Its shared core (parsing, catalog, text-layer check, costs, eval, synthetic generator) is used by Feature 0. Feature 0's per-page router already does an adaptive route close to part-1 "A4", so the full four-way comparison is optional later work. Part-1-only code is in `docs/archive/part1_code/`. |
+
+**Try your own files:** `make try`, then open http://localhost:8080. Each JSON is saved to `json_results/<same name as your file>.json`.
 
 Start here:
 - [`services/ingestion/README.md`](services/ingestion/README.md): run the service, the endpoints, env vars,
   limits, limitations.
-- [`DECISIONS.md`](DECISIONS.md): every choice, with the reason (D1–D108).
+- [`DECISIONS.md`](DECISIONS.md): every choice, with the reason.
 - [`reports/`](reports/): dataset gap search, coverage matrix, patient-data check, text-layer results,
   labelling queue, evaluation reports.
 - [`test_results/`](test_results/): visual evidence per milestone (`m2`, `f0_m2` … `f0_m6`).

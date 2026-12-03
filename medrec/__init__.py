@@ -1,4 +1,4 @@
-"""Medical Records.ai extraction demo: four lab-data extraction approaches + evaluation harness.
+"""Shared core of the Medical Records extraction demo: parsing, catalog, text-layer check, costs, eval.
 
 Demo with synthetic data. Not for clinical use.
 """

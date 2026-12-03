@@ -101,11 +101,16 @@ def parse_extraction(data: object, profile: str) -> LLMExtraction:
 
 @dataclass
 class Usage:
-    model: str
+    model: str  # the model that actually answered
     input_tokens: int = 0
-    output_tokens: int = 0
+    output_tokens: int = 0  # includes thinking tokens where the provider bills them as output
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    thinking_tokens: int | None = None  # only where the provider reports it separately (Gemini, OpenAI)
+    stop_reason: str | None = None
+    retries: int = 0  # validation retries + provider retries we perform ourselves
+    ttft_ms: float | None = None  # time to first streamed event (Anthropic); None where not streamed
+    model_requested: str = ""
 
 
 @dataclass

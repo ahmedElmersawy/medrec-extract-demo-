@@ -51,6 +51,11 @@ class CallStats:
     cache_write_tokens: int = 0
     latency_ms: float = 0.0
     retried: bool = False
+    model_requested: str = ""
+    thinking_tokens: int | None = None
+    stop_reason: str | None = None
+    retries: int = 0
+    ttft_ms: float | None = None
 
 
 @dataclass
@@ -71,6 +76,8 @@ class ExtractionResult:
     provider: str = ""
     review_reasons: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    timings_ms: dict[str, float] = field(default_factory=dict)  # per processing stage
+    page_images: list[dict] = field(default_factory=list)  # {page, width_px, height_px, dpi, image_bytes}
 
     @property
     def retried(self) -> bool:

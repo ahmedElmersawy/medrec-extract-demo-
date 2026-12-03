@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 DocumentType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
 ExtractionMethod = Literal["docx_text_llm", "pdf_text_llm", "vision_llm", "mixed"]
@@ -92,6 +92,8 @@ class IngestResponseV1(_Out):
     raw_text: str | None = None
     labs: list[LabOutV1]
     medications: list[MedicationOutV1]
+    # Not part of the JSON: the internal review result, sent as X-Needs-Review / X-Review-Reasons headers.
+    _review: tuple[bool, list[str]] = PrivateAttr(default=(False, []))
 
 
 IngestResponseV11 = IngestResponse  # the bigger JSON (profile "v1.1")
