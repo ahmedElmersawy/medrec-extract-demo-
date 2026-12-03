@@ -362,6 +362,28 @@ def capture_f0_m5(out: Path) -> list[tuple[str, str]]:
     ]
 
 
+def capture_f0_m6(out: Path) -> list[tuple[str, str]]:
+    """Feature 0 M6: dry-run plan + estimate for the default real run, and the mock-truth wiring check."""
+    import os
+
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")}
+    dry = subprocess.run([sys.executable, "-m", "medrec.eval.ingestion", "--dry-run"], cwd=REPO, env=env,
+                         capture_output=True, text=True)
+    (out / "dry_run.txt").write_text(dry.stdout.replace(str(REPO), "<repo>"), encoding="utf-8")
+    subprocess.run([sys.executable, "-m", "medrec.eval.ingestion", "--provider", "mock-truth"], cwd=REPO, env=env,
+                   capture_output=True, text=True, check=True)
+    shutil.copy(REPO / "reports" / "ingestion_results.md", out / "mock_truth_results.md")
+    shutil.copy(REPO / "reports" / "ingestion_failures.md", out / "mock_truth_failures.md")
+    return [
+        ("dry_run.txt", "`make eval-ingestion DRY_RUN=1` with no keys: per-page routes summarised per dataset and the "
+                        "ESTIMATED cost of the default real run (held datasets excluded). No API calls."),
+        ("mock_truth_results.md", "Wiring check: the mock provider answered from the truth files, so every field "
+                                  "should score 100 %. NOT model results."),
+        ("mock_truth_failures.md", "The failures report format (expected vs actual JSON + thumbnail path), from the "
+                                   "wiring check."),
+    ]
+
+
 def run_pytest(out: Path) -> str:
     res = subprocess.run([sys.executable, "-m", "pytest", "-v", "-p", "no:warnings"], cwd=REPO,
                          capture_output=True, text=True)
@@ -372,13 +394,13 @@ def run_pytest(out: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3", "f0_m4", "f0_m5"])
+    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3", "f0_m4", "f0_m5", "f0_m6"])
     args = ap.parse_args(argv)
     out = OUT_ROOT / args.milestone
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3, "f0_m4": capture_f0_m2, "f0_m5": capture_f0_m5}[args.milestone](out)
+    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3, "f0_m4": capture_f0_m2, "f0_m5": capture_f0_m5, "f0_m6": capture_f0_m6}[args.milestone](out)
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",

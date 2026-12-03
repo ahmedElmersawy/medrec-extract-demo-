@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repo>
+configfile: pyproject.toml
+testpaths: tests, services/ingestion/tests
+plugins: cov-7.1.0, anyio-4.16.0, respx-0.23.1
+collected 381 items
+
+tests/test_catalog.py .........................                          [  6%]
+tests/test_dataset.py .............................                      [ 14%]
+tests/test_dataset_f0.py ......                                          [ 15%]
+tests/test_eval_ingestion.py ........                                    [ 17%]
+tests/test_fetch_external.py .....                                       [ 19%]
+tests/test_parsing.py .................................................. [ 32%]
+..........................................                               [ 43%]
+tests/test_schema_storage.py .....                                       [ 44%]
+tests/test_textlayer.py .......................................          [ 54%]
+tests/test_to_heic.py .....                                              [ 56%]
+tests/test_validate.py ..................                                [ 60%]
+services/ingestion/tests/test_svc_app.py ........                        [ 62%]
+services/ingestion/tests/test_svc_dates.py .............                 [ 66%]
+services/ingestion/tests/test_svc_docx.py .....                          [ 67%]
+services/ingestion/tests/test_svc_fetch.py ..........................    [ 74%]
+services/ingestion/tests/test_svc_filetype.py ....................       [ 79%]
+services/ingestion/tests/test_svc_image_prep.py ............             [ 82%]
+services/ingestion/tests/test_svc_mapper.py ....                         [ 83%]
+services/ingestion/tests/test_svc_providers.py ............              [ 87%]
+services/ingestion/tests/test_svc_review.py ...............              [ 91%]
+services/ingestion/tests/test_svc_router.py ................             [ 95%]
+services/ingestion/tests/test_svc_security.py .......                    [ 97%]
+services/ingestion/tests/test_svc_upload.py ...........                  [100%]
+
+============================= 381 passed in 5.49s ==============================

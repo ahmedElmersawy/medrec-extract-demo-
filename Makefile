@@ -7,7 +7,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets
+.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets eval-ingestion
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra ocr-paddle --extra service --extra datasets
@@ -62,3 +62,15 @@ datasets:
 	$(UV) run python scripts/datasets/patient_data_check.py
 	$(UV) run python -m dataset.f0.produce
 	$(UV) run python scripts/datasets/build_manifest.py
+
+# ---- Feature 0 evaluation (options as variables: make's own --dry-run would not reach the script, D34) ----
+DATASETS ?=
+LIMIT ?= 20
+SPLIT ?= dev
+DRY_RUN ?=
+YES ?=
+PROVIDER ?= auto
+
+eval-ingestion:
+	$(UV) run python -m medrec.eval.ingestion --limit-per-dataset $(LIMIT) --split $(SPLIT) --provider $(PROVIDER) \
+		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(ARGS)

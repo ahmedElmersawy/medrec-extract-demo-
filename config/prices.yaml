@@ -6,33 +6,41 @@
 currency: USD
 
 llm:
+  # Re-checked 2026-12-02 against the "Model pricing" table of the source URL (values quoted as stated there).
+  # Image input: ceil(width/28) x ceil(height/28) visual tokens per image
+  # (https://platform.claude.com/docs/en/build-with-claude/vision). A model NOT listed here (e.g. a server-side
+  # fallback model) is reported as "unpriced", never guessed.
   claude-haiku-5-5:
     input_per_mtok: 0.10
     output_per_mtok: 0.50
-    # Prompts > 100K tokens are billed at a higher tier; we never send prompts that large.
+    cache_write_5m_per_mtok: 0.125
+    cache_read_per_mtok: 0.01
+    # Prompts > 100K tokens (all input tokens incl. cache) are billed at a higher tier, per request.
     long_context_threshold_tokens: 100000
     long_context_input_per_mtok: 0.50
     long_context_output_per_mtok: 2.50
     unit: USD per million tokens
-    date_checked: "2026-12-01"
+    date_checked: "2026-12-02"
     source_url: https://platform.claude.com/docs/en/about-claude/pricing
-    verified: false
+    verified: true
   claude-sonnet-5-5:
     input_per_mtok: 2.00
     output_per_mtok: 10.00
+    cache_write_5m_per_mtok: 2.50
     cache_read_per_mtok: 0.10
     unit: USD per million tokens
-    date_checked: "2026-12-01"
+    date_checked: "2026-12-02"
     source_url: https://platform.claude.com/docs/en/about-claude/pricing
-    verified: false
+    verified: true
   claude-opus-5-5:
     input_per_mtok: 4.00
     output_per_mtok: 20.00
+    cache_write_5m_per_mtok: 5.00
     cache_read_per_mtok: 0.20
     unit: USD per million tokens
-    date_checked: "2026-12-01"
+    date_checked: "2026-12-02"
     source_url: https://platform.claude.com/docs/en/about-claude/pricing
-    verified: false
+    verified: true
 
 ocr:
   azure_read:

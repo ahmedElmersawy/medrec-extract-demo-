@@ -243,6 +243,19 @@ def write_negative(i: int, out_dir: Path, rng: random.Random) -> tuple[Path, dic
 
 # ------------------------------------------------------------------------------------------ main
 
+def _expected_from_printed(raw: str | None, iso: str | None) -> str | None:
+    """D41 expectation from the printed format: ymd / month name -> ISO; dd/mm with day <= 12 -> null."""
+    import re
+
+    if not raw:
+        return None
+    s = raw.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s) or re.search(r"[A-Za-z]{3}", s):
+        return iso
+    m = re.fullmatch(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})", s)
+    return iso if m and int(m[1]) > 12 else None
+
+
 def truth_of(d: B.FDoc, *, file: Path, source_format: str, group_id: str, page_count: int,
              expected: dict | None = None) -> dict:
     return {
@@ -294,6 +307,10 @@ def produce(seed: int, out: Path = OUT) -> list[dict]:
                         continue
                 else:
                     d = build(kind, doc_id, rng, i)
+                if fmt in ("photo", "heic") and len(d.pages) > 1:  # a photo shows ONE page: keep its content only
+                    d.pages = d.pages[:1]
+                    d.labs = [r for r in d.labs if r["page"] == 1]
+                    d.meds = [m for m in d.meds if m["page"] == 1]
                 pdf = Path(tmp) / f"{doc_id}.pdf"
                 if fmt not in ("docx", "broken_pdf"):
                     render_checked(browser, render_html(env, d, rng), Path(tmp) / f"{doc_id}.html", pdf)
@@ -335,6 +352,9 @@ def produce(seed: int, out: Path = OUT) -> list[dict]:
                 elif fmt == "broken_pdf":
                     f = out / f"{doc_id}.pdf"
                     write_broken_pdf(d, f, "presentation_forms" if i < 3 else "word_order")
+                    pages = 1
+                    for r in d.labs:  # everything is drawn on the single page
+                        r["page"] = 1
                     expected = {"branches": ["vision"], "reasons_any_of": ["presentation_forms", "reversed_word_order"]}
                     d.traps.append("broken_text_layer")
                 else:
@@ -372,7 +392,9 @@ def produce(seed: int, out: Path = OUT) -> list[dict]:
                         "language": "mixed" if t["_part1"]["lang"] == "ar_en" else "en", "hijri": False,
                         "handwritten": False, "page_count": 1, "organization": t["_part1"]["lab_name"],
                         "report_date_original": t["_part1"]["report_date_raw"], "report_date": t["_part1"]["report_date"],
-                        "report_date_expected": None, "results": t["_part1"]["results"], "medications": [], "traps": []}
+                        "report_date_expected": _expected_from_printed(t["_part1"]["report_date_raw"],
+                                                                   t["_part1"]["report_date"]),
+                    "results": t["_part1"]["results"], "medications": [], "traps": []}
             else:
                 base = {k2: v for k2, v in t.items()}
                 base["document_id"] = doc_id

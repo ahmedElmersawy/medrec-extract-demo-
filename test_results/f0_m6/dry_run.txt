@@ -1,0 +1,27 @@
+[hold] arabic_rx: excluded from real runs until its patient-data check is cleared (add it to CLEARED_DATASETS)
+[hold] egypt_labs: excluded from real runs until its patient-data check is cleared (add it to CLEARED_DATASETS)
+[hold] private: ALLOW_PRIVATE_DATA is not set; data/private is never sent to a provider
+193 documents selected (dev split): synthetic 17, synthetic_f0 140, clinocr 20, clinocr_templates 14, crelio_ar_sample 1, sa_moh_lung_protocol_neg 1
+
+Planned routes and ESTIMATED cost (models: text claude-haiku-5-5, vision claude-sonnet-5-5):
+
+dataset                       docs  pages  text vision  skip  calls reject  est. USD
+clinocr                         20     20     0     20     0     20      0      0.82
+clinocr_templates               14     14    14      0     0     14      0      0.01
+crelio_ar_sample                 1     24     0     24     0      6      0      0.42
+sa_moh_lung_protocol_neg         1     12     0     12     0      3      0      0.30
+synthetic                       17     20     4     15     1     17      0      0.52
+synthetic_f0                   140    199    51    148     0    141      4      4.75
+TOTAL                          193    289                       201             6.83
+
+Estimate assumptions (measured cost replaces this after a real run):
+  - system+schema tokens: 1596
+  - text model: claude-haiku-5-5
+  - vision model: claude-sonnet-5-5
+  - output per item: 40 tokens
+  - raw_text per vision page: 650 tokens
+  - thinking per call: text 400 / vision 1500 tokens
+  - retry overhead: +5 %
+  - image tokens: ceil(w/28)*ceil(h/28) at the capped render size
+
+Dry run: no API calls made. Estimated total $6.83.

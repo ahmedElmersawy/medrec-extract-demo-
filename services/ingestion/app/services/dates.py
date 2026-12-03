@@ -11,8 +11,8 @@ def iso_report_date(original: str | None, *, day_first: bool) -> tuple[str | Non
     if not original or not original.strip():
         return None, None
     p = parse_date(original)
-    hijri = any(r.startswith("hijri") for r in p.rules) or "هـ" in original or p.error == "hijri_conversion_failed"
-    if hijri:
+    hijri = any(r.startswith("hijri") for r in p.rules) or p.error == "hijri_conversion_failed"
+    if hijri or (p.iso is None and "هـ" in original):
         return None, "report_date_hijri_not_converted"
     if p.iso is None:
         return None, "report_date_unparsed"
