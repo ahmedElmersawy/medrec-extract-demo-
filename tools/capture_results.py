@@ -206,7 +206,8 @@ def capture_f0_m3(out: Path) -> list[tuple[str, str]]:
 
     cases = [
         ("clean English", [("text", F.EN_LINES, "en")]),
-        ("clean Arabic", [("text", F.AR_LINES, "ar")]),
+        ("clean Arabic (prose)", [("text", F.AR_PLAIN, "ar")]),
+        ("Arabic table rows (any writer)", [("text", F.AR_LINES, "ar")]),
         ("Arabic, reversed (visual order)", [("text", F.reversed_lines(F.AR_LINES), "ar")]),
         ("Arabic, fragmented (Chromium-style)", [("text", F.fragmented_lines(F.AR_LINES), "ar")]),
         ("Arabic, presentation-form glyphs", [("ar_shaped", F.AR_LINES)]),
@@ -270,6 +271,97 @@ def capture_f0_m3(out: Path) -> list[tuple[str, str]]:
     ]
 
 
+def _thumb(path: Path, width: int = 230) -> np.ndarray:
+    """First page of a pdf / jpg / heic / docx as a BGR thumbnail (docx: its text, typed onto a card)."""
+    from PIL import Image, ImageDraw
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+    s = path.suffix.lower()
+    if s == ".pdf":
+        doc = pymupdf.open(path)
+        if doc.needs_pass or doc.page_count == 0:
+            im = Image.new("RGB", (595, 842), "#eee")
+            ImageDraw.Draw(im).text((40, 400), "encrypted / empty", fill="black")
+        else:
+            pix = doc[0].get_pixmap(dpi=40, alpha=False)
+            im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    elif s == ".docx":
+        sys.path.insert(0, str(REPO / "services" / "ingestion"))
+        from app.services.docx_reader import read_docx
+
+        im = Image.new("RGB", (595, 842), "white")
+        txt = read_docx(path.read_bytes()).text
+        ImageDraw.Draw(im).multiline_text((30, 30), "[DOCX]\n" + "\n".join(
+            line[:70] for line in txt.splitlines()[:40] if line.isascii()), fill="black", spacing=6)
+    elif path.stat().st_size == 0 or s not in (".jpg", ".jpeg", ".png", ".heic"):
+        im = Image.new("RGB", (595, 842), "#eee")
+        ImageDraw.Draw(im).text((40, 400), f"{s} ({path.stat().st_size} bytes)", fill="black")
+    else:
+        from PIL import ImageOps
+
+        im = Image.open(path)
+        im = (im if s == ".heic" else ImageOps.exif_transpose(im)).convert("RGB")
+    im.thumbnail((width, int(width * 1.45)))
+    return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+
+
+def _sheet(items: list[tuple[str, Path]], out: Path, cols: int = 5, width: int = 230) -> None:
+    tiles = []
+    for label, p in items:
+        t = _thumb(p, width)
+        canvas = np.full((int(width * 1.45) + 34, width + 10, 3), 255, np.uint8)
+        canvas[5:5 + t.shape[0], 5:5 + t.shape[1]] = t
+        cv2.putText(canvas, label[:34], (5, canvas.shape[0] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (30, 30, 30), 1,
+                    cv2.LINE_AA)
+        tiles.append(canvas)
+    rows = [np.hstack(tiles[i:i + cols] + [np.full_like(tiles[0], 255)] * (cols - len(tiles[i:i + cols])))
+            for i in range(0, len(tiles), cols)]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85] if out.suffix == ".jpg" else [])
+
+
+def capture_f0_m5(out: Path) -> list[tuple[str, str]]:
+    """Feature 0 M5: contact sheets (redistributable data only), coverage, text-layer, patient-data counts."""
+    import csv as _csv
+    import random as _random
+
+    man = list(_csv.DictReader((REPO / "data" / "manifest.csv").open(encoding="utf-8")))
+    by_ds: dict[str, list[dict]] = {}
+    for r in man:
+        by_ds.setdefault(r["dataset"], []).append(r)
+    rng = _random.Random(20261202)
+    committed = {"synthetic", "synthetic_f0", "clinocr"}  # D52: synthetic or redistributable (MIT) only
+    items = []
+    for ds in sorted(by_ds):
+        if ds in committed:
+            for r in rng.sample(by_ds[ds], min(3, len(by_ds[ds]))):
+                items.append((f"{ds}: {r['doc_type']}/{r['source_format']}", REPO / r["path"]))
+    _sheet(items, out / "contact_sheet_3_per_dataset.jpg", cols=3)
+    kinds: dict[tuple[str, str], dict] = {}
+    for r in by_ds.get("synthetic_f0", []):
+        kinds.setdefault((r["doc_type"], r["source_format"]), r)
+    _sheet([(f"{k[0]}/{k[1]}", REPO / r["path"]) for k, r in sorted(kinds.items())],
+           out / "contact_sheet_f0_types_formats.jpg", cols=6)
+    # local-only sheets for data that must not be committed (never opened by the assistant)
+    local = REPO / "data" / "external" / "_contact_sheets"
+    for ds in sorted(set(by_ds) - committed):
+        _sheet([(r["doc_id"], REPO / r["path"]) for r in rng.sample(by_ds[ds], min(3, len(by_ds[ds])))],
+               local / f"{ds}.jpg", cols=3)
+    for name in ("dataset_coverage.md", "patient_data_check.md", "labeling_queue.md", "text_layer_external.csv"):
+        shutil.copy(REPO / "reports" / name, out / name)
+    return [
+        ("contact_sheet_3_per_dataset.jpg", "3 random documents from each dataset that may be committed (part-1 "
+                                            "synthetic, Feature 0 synthetic, ClinOCR-Bench MIT). Real or eval-only "
+                                            "sets get local-only sheets in `data/external/_contact_sheets/` (D52)."),
+        ("contact_sheet_f0_types_formats.jpg", "One Feature 0 synthetic document per doc_type × source_format."),
+        ("dataset_coverage.md", "Counts per dataset/split/label status and the coverage matrix (thin cells flagged)."),
+        ("patient_data_check.md", "Local-OCR patient-identifier counts (no text kept)."),
+        ("labeling_queue.md", "The seeded 40-report egypt_labs labelling queue (stubs: todo)."),
+        ("text_layer_external.csv", "Per-page text-layer verdicts for external + part-1 synthetic PDFs."),
+    ]
+
+
 def run_pytest(out: Path) -> str:
     res = subprocess.run([sys.executable, "-m", "pytest", "-v", "-p", "no:warnings"], cwd=REPO,
                          capture_output=True, text=True)
@@ -280,13 +372,13 @@ def run_pytest(out: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3", "f0_m4"])
+    ap.add_argument("--milestone", required=True, choices=["m2", "f0_m2", "f0_m3", "f0_m4", "f0_m5"])
     args = ap.parse_args(argv)
     out = OUT_ROOT / args.milestone
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3, "f0_m4": capture_f0_m2}[args.milestone](out)
+    index = {"m2": capture_m2, "f0_m2": capture_f0_m2, "f0_m3": capture_f0_m3, "f0_m4": capture_f0_m2, "f0_m5": capture_f0_m5}[args.milestone](out)
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",

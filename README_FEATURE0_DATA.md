@@ -15,15 +15,17 @@ scripts/datasets/inspect_truth.py     reports which answer-key files/columns a d
 scripts/datasets/make_labeling_queue.py  seeded, stratified 40-report queue + truth stubs
 ```
 
-Run order in the repo:
+Run order in the repo (paths standardised on `data/external/<id>/raw/`; all of it is `make datasets`):
 
 ```bash
-python scripts/datasets/fetch_external.py
-python scripts/datasets/check_text_layer.py data/external/*/*.pdf --csv reports/text_layer.csv
-python scripts/datasets/inspect_truth.py data/egypt_labs data/arabic_rx data/clinocr
-python scripts/datasets/make_labeling_queue.py --src data/egypt_labs
-pip install pillow-heif && python scripts/datasets/to_heic.py --src data/egypt_labs --dst data/synthetic/heic --n 40
-# then merge manifest_additions.csv / manifest_external.csv into manifest.csv and re-run the coverage matrix
+uv sync --extra datasets
+uv run python scripts/datasets/fetch_external.py                       # core + gap items (skips what needs credentials)
+uv run python scripts/datasets/check_text_layer.py data/external/*/raw/*.pdf --pages --csv reports/text_layer_external.csv
+uv run python scripts/datasets/inspect_truth.py data/external/egypt_labs/raw data/external/clinocr/raw
+uv run python scripts/datasets/make_labeling_queue.py --src data/external/egypt_labs/raw
+uv run python scripts/datasets/patient_data_check.py                   # local OCR, counts only
+uv run python -m dataset.f0.produce                                     # Feature 0 synthetic set (+40 HEIC)
+uv run python scripts/datasets/build_manifest.py                       # data/manifest.csv + reports/dataset_coverage.md
 ```
 
-Make sure `data/external/` is in `.gitignore`.
+`data/external/` is git-ignored except `LICENCES.md` and `manifest_additions.csv`.

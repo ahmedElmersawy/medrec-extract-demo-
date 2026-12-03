@@ -1,0 +1,24 @@
+{
+  "document_id": "p001",
+  "file": "p001.pdf",
+  "status": "todo",
+  "scored_fields": ["document_type", "language", "report_date", "organization", "labs", "medications"],
+  "document_type": "laboratory_report",
+  "language": "ar",
+  "source_format": "scanned_pdf",
+  "hijri": false,
+  "handwritten": false,
+  "page_count": 1,
+  "organization": "as printed",
+  "report_date_original": "as printed, e.g. ١٥/٠٩/١٤٤٧هـ",
+  "report_date_expected": null,
+  "results": [
+    {"test_name_raw": "as printed", "value_raw": "as printed, e.g. ١٣٫٥ or <0.5", "unit_raw": "g/dL",
+     "ref_range_raw": "as printed", "flag_printed": null, "page": 1}
+  ],
+  "medications": [
+    {"name": "as printed", "dosage": "500 mg", "route": null, "frequency": "1+0+1", "duration": "for 7 days",
+     "instructions": null, "page": 1}
+  ],
+  "notes": "report_date_expected = the ISO date only if the printed date is Gregorian and unambiguous, else null"
+}

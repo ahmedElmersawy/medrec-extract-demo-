@@ -7,18 +7,21 @@
 data/private/*
 !data/private/LABELING.md
 !data/private/truth.example.json
+!data/private/README.md
+!data/private/truth_template.json
 
 # Downloaded external datasets: never committed (licences + manifests are)
 data/external/*
 !data/external/LICENCES.md
 !data/external/manifest_additions.csv
-!data/external/manifest_external.csv
 # Truth stubs for real (external/private) documents hold values copied from real reports
 data/truth/
 
 # Generated data (reproducible from `make dataset SEED=...`)
 data/synthetic/*
 !data/synthetic/.gitkeep
+data/synthetic_f0/
+data/manifest_full.csv
 data/originals/
 data/runs/
 data/cache/

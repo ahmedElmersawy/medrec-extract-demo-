@@ -17,12 +17,14 @@ def routes_of(spec):
 
 @pytest.mark.parametrize("spec,expected", [
     ([("text", F.EN_LINES, "en")], [(1, "pdf_text", "text_layer_ok")]),
-    ([("text", F.AR_LINES, "ar")], [(1, "pdf_text", "text_layer_ok")]),
+    ([("text", F.AR_PLAIN, "ar")], [(1, "pdf_text", "text_layer_ok")]),
+    ([("text", F.AR_LINES, "ar")], [(1, "vision", "reversed_word_order")]),  # mixed rows extract visually
     ([("scan",)], [(1, "vision", "no_text_layer")]),
     ([("text", F.reversed_lines(F.AR_LINES), "ar")], [(1, "vision", "reversed_arabic_words")]),
     ([("ar_shaped", F.AR_LINES)], [(1, "vision", "presentation_forms")]),
     ([("text", F.with_arabic_indic_digits(F.AR_LINES), "ar")], [(1, "vision", "arabic_indic_digits_in_text_layer")]),
     ([("ocr_scan", F.EN_LINES)], [(1, "vision", "ocr_text_layer_on_scan")]),
+    ([("text", F.word_order_reversed_lines(F.AR_LINES + F.AR_PROSE), "ar")], [(1, "vision", "reversed_word_order")]),
     ([("text", F.EN_LINES, "en"), ("scan",), ("text", F.reversed_lines(F.AR_LINES), "ar"), ("blank",)],
      [(1, "pdf_text", "text_layer_ok"), (2, "vision", "no_text_layer"), (3, "vision", "reversed_arabic_words"),
       (4, "skipped", "blank_page")]),
@@ -32,7 +34,7 @@ def test_route_pdf(spec, expected):
 
 
 def test_route_signals_are_numbers_only():
-    with pymupdf.open(stream=F.build_pdf([("text", F.AR_LINES, "ar")]), filetype="pdf") as doc:
+    with pymupdf.open(stream=F.build_pdf([("text", F.AR_PLAIN, "ar")]), filetype="pdf") as doc:
         sig = route_pdf(doc)[0].signals
     assert sig and all(isinstance(v, (int, float)) for v in sig.values())
 

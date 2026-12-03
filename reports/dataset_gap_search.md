@@ -119,19 +119,18 @@ The local files are not in this workspace, so this comes from the public pages o
 | `arabic_rx`: Kaggle `nooralzoghby/…` | **unknown** (licence field not visible in what I could read) | 571 handwritten/printed bilingual prescriptions "with structured annotations". The dataset is still being expanded. | Annotations exist; field list unknown. Inspect locally and **pin the version**. |
 | `clinocr`: ClinOCR-Bench | dataset licence **unknown**; the arXiv paper is CC BY-NC-SA 4.0 (that covers the paper, not the data) | 384 PHI-free scanned images in 6 subsets (Normal, Handwriting, Poor Quality, Rotation, Tables, Mix-artifacts) | Ground-truth format not stated on arXiv; the GitHub repo was not readable here |
 
-### Field mapping (fill in after `scripts/datasets/inspect_truth.py` runs locally)
+### Field mapping (filled 2026-12-02 from `scripts/datasets/inspect_truth.py` on the downloaded files)
 
-| Field | egypt_labs | arabic_rx | clinocr |
+| Field | egypt_labs (260 JPG, Train/Test) | arabic_rx | clinocr (384 rows, 6 subsets × train/test parquet) |
 |---|---|---|---|
-| test_name | derivable (printed, needs labelling) | n/a | check |
-| value | derivable | n/a | check |
-| unit | derivable | n/a | check |
-| reference_range | derivable | n/a | check |
-| flag | derivable (H/L marks where printed; else compute from range) | n/a | check |
-| report_date | derivable | check | check |
-| organization | derivable (the 24 lab names are listed on the page) | check | check |
-| medications[].name | n/a | check (likely available) | check |
-| medications[].dosage / frequency / duration / route | n/a | check | check |
+| test_name / value / unit / reference_range | derivable (printed; **no label files** found) → 40-report queue, `todo` | not downloaded (Kaggle credentials) | **none** (no field labels) |
+| flag | derivable where printed | not downloaded | none |
+| report_date / organization | derivable | not downloaded | none (in the transcript only) |
+| medications[].* | n/a | not downloaded (`all_clean_prescription.csv` expected) | none |
+| full text | none | not downloaded | **`ground_truth`** column: verbatim transcription per image → scores `raw_text` (CER) |
+| document_type | lab (all) | prescription | not given; templates classified by keyword (draft) |
+| grouping for the split | per file | per prescription | **`template`** (16 templates; template-aware split: `group_id = clinocr_t<n>`) |
+| PHI-like column names | — | — | none (columns: doc_id, image, ground_truth, subset, template, sample, homo_id, hetero_id) |
 
 `derivable` means the value is visible on the document but no machine-readable key exists yet. It counts only once it has been human-verified.
 

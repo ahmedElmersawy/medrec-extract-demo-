@@ -7,10 +7,10 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker
+.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets
 
 setup:
-	$(UV) sync --extra dataset --extra app --extra eval --extra ocr-paddle --extra service
+	$(UV) sync --extra dataset --extra app --extra eval --extra ocr-paddle --extra service --extra datasets
 	$(UV) run playwright install chromium
 	$(UV) run python -m medrec.cli check-keys
 
@@ -49,3 +49,16 @@ service-requirements:  ## re-pin services/ingestion/requirements*.txt to the ver
 
 service-docker:
 	cd services/ingestion && docker compose up --build
+
+# ---- Feature 0 datasets (skips anything that needs missing credentials; never fails on it) ----
+DATASETS_FETCH ?= core,gap
+
+datasets:
+	$(UV) run python -m dataset.generate --seed $(SEED)
+	$(UV) run python scripts/datasets/fetch_external.py --datasets $(DATASETS_FETCH)
+	$(UV) run python scripts/datasets/check_text_layer.py $(wildcard data/external/*/raw/*.pdf) data/synthetic/*.pdf --pages --csv reports/text_layer_external.csv
+	$(UV) run python scripts/datasets/inspect_truth.py data/external/egypt_labs/raw data/external/clinocr/raw data/external/clinocr_templates/raw
+	$(UV) run python scripts/datasets/make_labeling_queue.py --src data/external/egypt_labs/raw
+	$(UV) run python scripts/datasets/patient_data_check.py
+	$(UV) run python -m dataset.f0.produce
+	$(UV) run python scripts/datasets/build_manifest.py

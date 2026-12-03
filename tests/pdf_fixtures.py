@@ -20,6 +20,7 @@ import unicodedata
 import pymupdf
 from PIL import Image, ImageDraw
 
+from dataset.f0.pdfwriters import logical_cmap as _logical_cmap
 from medrec import REPO_ROOT
 
 AR_FONT = REPO_ROOT / "dataset" / "fonts" / "NotoSansArabic.ttf"
@@ -51,6 +52,36 @@ def reversed_lines(lines: list[str]) -> list[str]:
     return [line[::-1] for line in lines]
 
 
+# Pure-Arabic lines (no Latin/digit tokens): the only Arabic content PyMuPDF extracts in logical order.
+AR_PLAIN = [
+    "تقرير المختبر التجريبي",
+    "اسم المريض مريض تجريبي",
+    "التحليل والنتيجة والوحدة والمعدل الطبيعي",
+    "الهيموجلوبين ضمن المعدل الطبيعي",
+    "كريات الدم البيضاء ضمن المعدل",
+    "الصفائح الدموية طبيعية",
+    "ملاحظة العينة سليمة والنتيجة نهائية",
+]
+
+AR_PROSE = [
+    "يجب على المريض الصيام لمدة ثماني ساعات قبل الفحص، مع شرب الماء فقط.",
+    "النتائج: ضمن المعدل الطبيعي، ولا توجد ملاحظات إضافية.",
+    "ملاحظة: يرجى مراجعة الطبيب المعالج، وإحضار التقرير السابق.",
+]
+
+
+def word_order_reversed_lines(lines: list[str]) -> list[str]:
+    """Visual order at WORD level (as in a real vendor PDF): the line is stored right-to-left but each
+    Arabic word is spelled forward, so punctuation lands before words and digit runs read backwards."""
+    return [re.sub(r"[\u0621-\u064A]+", lambda m: m.group()[::-1], line[::-1]) for line in lines]
+
+
+def broken_ligature_lines(lines: list[str]) -> list[str]:
+    """Bad glyph maps: ي->ى inside words and لأ/لإ ligatures decomposed in the wrong order."""
+    return [line.replace("على", "عىل").replace("إلى", "إىل").replace("الإ", "اإل").replace("الأ", "األ")
+            for line in lines]
+
+
 def fragmented_lines(lines: list[str]) -> list[str]:
     """Chromium-style broken layer: Arabic words split into single letters."""
     return [" ".join(ch for ch in line if not ch.isspace()) for line in lines]
@@ -73,31 +104,6 @@ def presentation_form_lines(lines: list[str]) -> list[str]:
 def with_arabic_indic_digits(lines: list[str]) -> list[str]:
     table = str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫")
     return [line.translate(table) for line in lines]
-
-
-def _logical_cmap(stream: bytes) -> bytes:
-    """Rewrite a ToUnicode CMap so shaped Arabic glyphs map to base letters (NFKC), as a correct
-    PDF producer writes it. Used to build a *clean* Arabic text layer: every PyMuPDF writer
-    otherwise stores presentation forms (itself a real-world broken-layer case)."""
-    txt = stream.decode("latin-1")
-    mapping: dict[int, str] = {}
-    for block in re.findall(r"beginbfrange(.*?)endbfrange", txt, re.S):
-        for a, b, c in re.findall(r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>", block):
-            for i in range(int(b, 16) - int(a, 16) + 1):
-                mapping[int(a, 16) + i] = chr(int(c, 16) + i)
-    for block in re.findall(r"beginbfchar(.*?)endbfchar", txt, re.S):
-        for a, c in re.findall(r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>", block):
-            mapping[int(a, 16)] = bytes.fromhex(c).decode("utf-16-be", errors="replace")
-    head = txt[: min(i for i in (txt.find("beginbfrange"), txt.find("beginbfchar")) if i >= 0)]
-    head = head[: head.rfind("\n") + 1]
-    items = sorted(mapping.items())
-    body = []
-    for i in range(0, len(items), 100):
-        chunk = items[i:i + 100]
-        body.append(f"{len(chunk)} beginbfchar")
-        body += [f"<{code:04x}> <{unicodedata.normalize('NFKC', dst).encode('utf-16-be').hex()}>" for code, dst in chunk]
-        body.append("endbfchar")
-    return (head + "\n".join(body) + "\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n").encode()
 
 
 def _arabic_page(page: pymupdf.Page, lines: list[str]) -> None:

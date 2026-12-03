@@ -40,6 +40,10 @@ def _script():
     ("\n".join(F.reversed_lines(F.AR_LINES)), "reversed_arabic_words"),
     ("\n".join(F.fragmented_lines(F.AR_LINES)), "fragmented_arabic_words"),
     ("\n".join(F.with_arabic_indic_digits(F.AR_LINES)), "arabic_indic_digits_in_text_layer"),
+    ("\n".join(F.AR_LINES + F.AR_PROSE), "text_layer_ok"),
+    ("\n".join(F.word_order_reversed_lines(F.AR_LINES + F.AR_PROSE)), "reversed_word_order"),
+    ("\n".join(F.broken_ligature_lines(F.AR_LINES + F.AR_PROSE + ["إلى المختبر على الفور", "على الطبيب",
+                                                                    "الإجراءات الأولى"])), "broken_arabic_ligatures"),
 ])
 def test_analyze_text(text, reason):
     assert analyze_text(text).reason == reason
@@ -70,7 +74,10 @@ def test_yaml_config_matches_dataclass():
 
 PAGE_CASES = {
     "clean_en": ([("text", F.EN_LINES, "en")], "text", "text_layer_ok"),
-    "clean_ar": ([("text", F.AR_LINES, "ar")], "text", "text_layer_ok"),
+    "clean_ar": ([("text", F.AR_PLAIN, "ar")], "text", "text_layer_ok"),
+    # Mixed Arabic/number rows: PyMuPDF extracts them in VISUAL order even from a well-formed page
+    # ("13.0 - 17.0" / "13.5" interleave), so they must not take the text branch (D90).
+    "arabic_table_rows": ([("text", F.AR_LINES, "ar")], "vision", "reversed_word_order"),
     "reversed_ar": ([("text", F.reversed_lines(F.AR_LINES), "ar")], "vision", "reversed_arabic_words"),
     "fragmented_ar": ([("text", F.fragmented_lines(F.AR_LINES), "ar")], "vision", "fragmented_arabic_words"),
     "presentation_ar": ([("ar_shaped", F.AR_LINES)], "vision", "presentation_forms"),
@@ -91,15 +98,15 @@ def test_classify_page(name):
 
 
 def test_clean_arabic_fixture_really_is_logical_text():
-    page = pymupdf.open(stream=F.build_pdf([("text", F.AR_LINES, "ar")]), filetype="pdf")[0]
-    assert "الهيموجلوبين" in page.get_text()
+    page = pymupdf.open(stream=F.build_pdf([("text", F.AR_PLAIN, "ar")]), filetype="pdf")[0]
+    assert "الهيموجلوبين ضمن المعدل الطبيعي" in page.get_text()
 
 
 # ---------------------------------------------------------------- scripts/datasets/check_text_layer.py
 
 @pytest.mark.parametrize("spec,verdict", [
     ([("text", F.EN_LINES, "en")], "ok"),
-    ([("text", F.AR_LINES, "ar")], "ok"),
+    ([("text", F.AR_PLAIN, "ar")], "ok"),
     ([("text", F.reversed_lines(F.AR_LINES), "ar")], "suspect_broken"),
     ([("ar_shaped", F.AR_LINES)], "suspect_broken"),
     ([("scan",)], "no_text"),

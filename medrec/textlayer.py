@@ -10,6 +10,12 @@ A page is native text only if EVERY check passes; otherwise the first failing ch
   presentation_forms                 Arabic stored as shaped glyphs (U+FB50-FEFC), not letters
   reversed_arabic_words              Arabic stored in visual (reversed) order
   fragmented_arabic_words            Arabic words split into letters/fragments (e.g. Chromium output)
+  reversed_word_order                words spelled forward but placed right-to-left within the line:
+                                     punctuation lands BEFORE words ("،word", lines starting with "."), or,
+                                     on an Arabic-majority page, mixed rows END with their Arabic label
+                                     ("13.5 g/dL الهيموجلوبين") instead of starting with it
+  broken_arabic_ligatures            impossible sequences from bad glyph maps: medial ى ("عىل"),
+                                     alef + hamza-alef ("باإلضافة")
   arabic_indic_digits_in_text_layer  Arabic-Indic digits: a reversed run ("٢٫٥١" for "١٥٫٢") looks
                                      valid, so it cannot be verified -> vision (fail closed)
   ocr_text_layer_on_scan             text drawn over a page-sized image: a scanner's OCR layer
@@ -32,7 +38,8 @@ from medrec import CONFIG_DIR
 
 GARBLED_REASONS: frozenset[str] = frozenset({
     "cid_codes", "replacement_or_mojibake", "low_letter_digit_ratio", "presentation_forms",
-    "reversed_arabic_words", "fragmented_arabic_words", "arabic_indic_digits_in_text_layer",
+    "reversed_arabic_words", "fragmented_arabic_words", "reversed_word_order", "broken_arabic_ligatures",
+    "arabic_indic_digits_in_text_layer",
 })
 
 _CID = re.compile(r"\(cid:\d+\)")
@@ -42,6 +49,9 @@ _AR_LETTER = re.compile(r"[ء-يٱ-ۓۺ-ۼ]")
 _AR_PRES = re.compile(r"[ﭐ-﷿ﹰ-ﻼ]")
 _AR_INDIC_DIGIT = re.compile(r"[٠-٩۰-۹]")
 _AR_WORD = re.compile(r"[ء-ي]+")
+_PUNCT_BEFORE_WORD = re.compile(r"(?:(?<=\s)|^)[.،؛:!؟](?=[\u0621-\u064A])", re.M)
+_PUNCT_AFTER_WORD = re.compile(r"(?<=[\u0621-\u064A])[.،؛:!؟]")
+_BAD_SEQ = re.compile(r"ى(?=[\u0621-\u064A])|ا[أإآ]")
 _DIACRITICS = re.compile(r"[ـً-ٰٟ]")  # tatweel + harakat
 
 
@@ -56,6 +66,13 @@ class TextLayerConfig:
     reversed_min_share: float = 0.20
     arabic_min_tokens: int = 10
     max_single_letter_arabic_ratio: float = 0.10
+    punct_order_min_evidence: int = 3
+    punct_before_min_share: float = 0.50
+    bad_sequence_min_evidence: int = 3
+    bad_sequence_min_share: float = 0.01
+    arabic_majority_share: float = 0.60
+    row_direction_min_evidence: int = 3
+    row_direction_min_share: float = 0.60
     arabic_indic_digits_route_to_vision: bool = True
     scanned_image_coverage: float = 0.60
     blank_max_ink_ratio: float = 0.003
@@ -107,6 +124,20 @@ def analyze_text(text: str, cfg: TextLayerConfig | None = None) -> TextVerdict:
     fwd, rev = _reversal_markers(text)
     ar_tokens = _AR_WORD.findall(_DIACRITICS.sub("", text))
     single = sum(1 for w in ar_tokens if len(w) == 1 and w != "و")
+    p_before, p_after = len(_PUNCT_BEFORE_WORD.findall(text)), len(_PUNCT_AFTER_WORD.findall(text))
+    bad_seq = len(_BAD_SEQ.findall(text))
+    ar_first = ar_last = 0
+    for line in text.splitlines():
+        toks = line.split()
+        if len(toks) < 2:
+            continue
+        first_ar, last_ar = bool(_AR_LETTER.search(toks[0])), bool(_AR_LETTER.search(toks[-1]))
+        if first_ar and not last_ar:
+            ar_first += 1
+        elif last_ar and not first_ar:
+            ar_last += 1
+    latin_letters = len(re.findall(r"[A-Za-z]", text))
+    arabic_majority = ar_letters >= cfg.arabic_majority_share * max(1, ar_letters + latin_letters)
     s: dict[str, float | int] = {
         "chars": n,
         "letter_digit_ratio": round(letters_digits / n, 3) if n else 0.0,
@@ -118,6 +149,11 @@ def analyze_text(text: str, cfg: TextLayerConfig | None = None) -> TextVerdict:
         "reversal_rev": rev,
         "arabic_tokens": len(ar_tokens),
         "single_letter_arabic_ratio": round(single / len(ar_tokens), 3) if ar_tokens else 0.0,
+        "punct_before_word": p_before,
+        "punct_after_word": p_after,
+        "bad_arabic_sequences": bad_seq,
+        "rows_arabic_first": ar_first,
+        "rows_arabic_last": ar_last,
         "arabic_indic_digits": len(_AR_INDIC_DIGIT.findall(text)),
     }
     checks: list[tuple[bool, str]] = [
@@ -129,6 +165,12 @@ def analyze_text(text: str, cfg: TextLayerConfig | None = None) -> TextVerdict:
         (rev >= cfg.reversed_min_evidence and rev / (fwd + rev) >= cfg.reversed_min_share, "reversed_arabic_words"),
         (len(ar_tokens) >= cfg.arabic_min_tokens
          and s["single_letter_arabic_ratio"] > cfg.max_single_letter_arabic_ratio, "fragmented_arabic_words"),
+        (p_before >= cfg.punct_order_min_evidence
+         and p_before / (p_before + p_after) >= cfg.punct_before_min_share, "reversed_word_order"),
+        (arabic_majority and ar_last >= cfg.row_direction_min_evidence
+         and ar_last / (ar_first + ar_last) >= cfg.row_direction_min_share, "reversed_word_order"),
+        (bad_seq >= cfg.bad_sequence_min_evidence
+         and bad_seq / max(1, len(ar_tokens)) >= cfg.bad_sequence_min_share, "broken_arabic_ligatures"),
         (cfg.arabic_indic_digits_route_to_vision and s["arabic_indic_digits"] > 0, "arabic_indic_digits_in_text_layer"),
     ]
     for failed, reason in checks:

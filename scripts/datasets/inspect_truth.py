@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Report what ground truth a downloaded dataset actually contains (Gap 6, step 1).
+"""Report what ground truth a downloaded dataset contains (Gap 6, step 1).
 
-Walks a dataset folder and, for every annotation-like file (csv, tsv, json,
-jsonl, xlsx, xml, txt, md), prints its row count and columns/keys. Then it
-guesses which of our JSON fields each column maps to. The guess is a starting
-point for the field-mapping table, not a verdict.
+For every annotation-like file (csv, tsv, json, jsonl, parquet, xlsx, xml, txt) it prints the row count
+and the column names / keys, guesses which output field each column maps to, and lists columns whose
+NAMES look like patient identifiers. It never prints cell values (they may be patient data).
+The guess is a starting point for the field-mapping table, not a verdict.
 
 Usage:
-    python scripts/datasets/inspect_truth.py data/arabic_rx data/clinocr data/egypt_labs
+    uv run python scripts/datasets/inspect_truth.py data/external/clinocr/raw data/external/egypt_labs/raw
 """
 from __future__ import annotations
 
@@ -17,8 +17,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ANNOT = {".csv", ".tsv", ".json", ".jsonl", ".xlsx", ".xml", ".txt", ".md"}
-IMG = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".pdf", ".heic", ".webp", ".bmp"}
+ANNOT = {".csv", ".tsv", ".json", ".jsonl", ".parquet", ".xlsx", ".xml", ".txt"}
+IMG = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".pdf", ".heic", ".webp", ".bmp", ".docx"}
+SKIP_NAMES = {"readme", "license", "licence", "notice", "audit_log", ".gitattributes", ".gitignore"}
 
 FIELD_HINTS = {
     "test_name": ["test", "analyte", "parameter", "investigation"],
@@ -28,14 +29,17 @@ FIELD_HINTS = {
     "flag": ["flag", "abnormal", "h/l"],
     "report_date": ["date"],
     "organization": ["lab", "hospital", "clinic", "organization", "issuer"],
-    "medications[].name": ["drug", "medicine", "medication", "name"],
+    "medications[].name": ["drug", "medicine", "medication"],
     "medications[].dosage": ["dose", "dosage", "strength"],
     "medications[].frequency": ["freq", "times"],
     "medications[].duration": ["duration", "days"],
     "medications[].route": ["route"],
-    "full_text": ["text", "transcript", "ocr", "markdown", "gt"],
+    "full_text": ["text", "transcript", "ocr", "markdown", "gt", "ground_truth"],
     "bbox": ["bbox", "box", "x1", "polygon", "points"],
+    "image": ["image", "img", "file", "path"],
 }
+# Column NAMES that suggest patient identifiers (values are never read or printed).
+PHI_HINTS = ["patient", "name", "mrn", "national", "phone", "mobile", "address", "dob", "birth", "ssn", "iqama"]
 
 
 def keys_of(path: Path) -> tuple[int, list[str]]:
@@ -47,7 +51,7 @@ def keys_of(path: Path) -> tuple[int, list[str]]:
                 header = next(r, [])
                 return sum(1 for _ in r), header
         if s == ".jsonl":
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = [ln for ln in path.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
             first = json.loads(lines[0]) if lines else {}
             return len(lines), sorted(first) if isinstance(first, dict) else []
         if s == ".json":
@@ -55,18 +59,24 @@ def keys_of(path: Path) -> tuple[int, list[str]]:
             if isinstance(d, list):
                 return len(d), sorted(d[0]) if d and isinstance(d[0], dict) else []
             return 1, sorted(d) if isinstance(d, dict) else []
+        if s == ".parquet":
+            import pyarrow.parquet as pq
+
+            meta = pq.ParquetFile(path)
+            return meta.metadata.num_rows, list(meta.schema_arrow.names)  # schema only, no rows read
         if s == ".xlsx":
+            import openpyxl
+
+            wb = openpyxl.load_workbook(path, read_only=True)
             try:
-                import openpyxl
-            except ImportError:
-                return -1, ["(pip install openpyxl)"]
-            ws = openpyxl.load_workbook(path, read_only=True).active
-            rows = ws.iter_rows(values_only=True)
-            header = [str(c) for c in next(rows, [])]
-            return sum(1 for _ in rows), header
+                rows = wb.active.iter_rows(values_only=True)
+                header = [str(c) for c in next(rows, [])]
+                return sum(1 for _ in rows), header
+            finally:
+                wb.close()
         return len(path.read_text(encoding="utf-8", errors="replace").splitlines()), []
     except Exception as e:  # report, don't crash
-        return -1, [f"(error: {e})"]
+        return -1, [f"(error: {type(e).__name__})"]
 
 
 def guess(cols: list[str]) -> dict[str, list[str]]:
@@ -78,28 +88,42 @@ def guess(cols: list[str]) -> dict[str, list[str]]:
     return out
 
 
-def main() -> None:
-    for root in map(Path, sys.argv[1:]):
+def phi_like(cols: list[str]) -> list[str]:
+    return [c for c in cols if any(h in c.lower() for h in PHI_HINTS)]
+
+
+def inspect(root: Path) -> dict:
+    files = [p for p in root.rglob("*") if p.is_file() and ".cache" not in p.parts]
+    exts = Counter(p.suffix.lower() for p in files)
+    ann = [p for p in files if p.suffix.lower() in ANNOT and p.stem.lower() not in SKIP_NAMES]
+    report = {"root": str(root), "files_by_type": dict(exts.most_common()),
+              "documents": sum(v for k, v in exts.items() if k in IMG), "annotations": []}
+    txt = [p for p in ann if p.suffix.lower() == ".txt"]
+    for p in sorted(set(ann) - set(txt)):
+        n, cols = keys_of(p)
+        report["annotations"].append({"file": str(p.relative_to(root)), "rows": n, "columns": cols[:40],
+                                      "maps": guess(cols), "phi_like_columns": phi_like(cols)})
+    report["txt_files"] = len(txt)
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    for root in map(Path, argv if argv is not None else sys.argv[1:]):
+        r = inspect(root)
         print(f"\n=== {root}")
-        exts = Counter(p.suffix.lower() for p in root.rglob("*") if p.is_file())
-        n_img = sum(v for k, v in exts.items() if k in IMG)
-        print(f"files by type: {dict(exts.most_common())}  | images/pdfs: {n_img}")
-        ann = [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in ANNOT]
-        if not ann:
+        print(f"files by type: {r['files_by_type']}  | documents: {r['documents']}")
+        if not r["annotations"] and not r["txt_files"]:
             print("NO annotation-like files found -> truth: nothing (needs labelling)")
-        txt_sidecars = 0
-        for p in sorted(ann):
-            n, cols = keys_of(p)
-            if p.suffix.lower() == ".txt" and not cols:
-                txt_sidecars += 1
-                continue
-            print(f"- {p.relative_to(root)}  rows={n}  cols={cols[:25]}")
-            g = guess(cols)
-            if g:
-                print(f"    maps -> {g}")
-        if txt_sidecars:
-            print(f"- {txt_sidecars} .txt files (likely per-image full-text transcripts)")
+        for a in r["annotations"]:
+            print(f"- {a['file']}  rows={a['rows']}  cols={a['columns']}")
+            if a["maps"]:
+                print(f"    maps -> {a['maps']}")
+            if a["phi_like_columns"]:
+                print(f"    PHI-like column NAMES (values not read): {a['phi_like_columns']}")
+        if r["txt_files"]:
+            print(f"- {r['txt_files']} .txt files (likely per-image transcripts)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

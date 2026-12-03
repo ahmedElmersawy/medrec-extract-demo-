@@ -15,6 +15,13 @@ text_layer:
   reversed_min_share: 0.20          # reversed / (forward + reversed) markers at or above this -> reversed
   arabic_min_tokens: 10             # Arabic words needed before the fragmentation check can fire
   max_single_letter_arabic_ratio: 0.10  # share of 1-letter Arabic tokens (except و); clean text ~0, broken >= 0.23
+  punct_order_min_evidence: 3       # punctuation glued to the START of an Arabic word ("،word") ...
+  punct_before_min_share: 0.50      # ... in at least this share of punctuation -> reversed_word_order
+  bad_sequence_min_evidence: 3      # medial ى or alef+hamza-alef (impossible in correct text) ...
+  bad_sequence_min_share: 0.01      # ... per Arabic token -> broken_arabic_ligatures
+  arabic_majority_share: 0.60       # Arabic letters / (Arabic + Latin letters) for the row-direction check
+  row_direction_min_evidence: 3     # mixed rows ENDING with Arabic (visual order) ...
+  row_direction_min_share: 0.60     # ... vs rows STARTING with Arabic (logical order) -> reversed_word_order
   arabic_indic_digits_route_to_vision: true  # D45: reversed digit runs look valid -> silent errors
   scanned_image_coverage: 0.60      # text over an image covering this share of the page = OCR layer on a scan
   blank_max_ink_ratio: 0.003        # dark-pixel share (rendered at 30 DPI) below this, no text -> blank
