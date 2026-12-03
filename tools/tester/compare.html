@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare results</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#16181f;--muted:#5d6273;--line:#dfe2ea;--grid:#eceef3;--accent:#1d2bd8;--bar:#3b4fd8;--ok:#18794e;--warn:#9a5b00;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Inter,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+h1{font-size:20px;margin:0}a{color:var(--accent)}
+main{max-width:1400px;margin:0 auto;padding:20px 24px}
+.st{font-size:13px;color:var(--muted)}
+.bar-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.btn{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:#fff;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#eef0ff;color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.grid .card{margin-top:0}
+.card h2{font-size:16px;margin:0}.card .sub{font-size:13px;color:var(--muted);margin:2px 0 10px}
+svg text{font-size:12.5px;fill:var(--ink)}svg .lab{fill:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:#16181f;color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;max-width:340px;display:none;z-index:9;line-height:1.4}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:start;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{background:#f3f4f8;font-weight:600;position:sticky;top:0}td.n{text-align:end;font-variant-numeric:tabular-nums}
+.pill{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:#e3f4ec;color:var(--ok)}.pill.bad{background:#fde5e3;color:var(--bad)}.pill.warn{background:#fdf0dc;color:var(--warn)}
+.prog{height:8px;background:#eceef3;border-radius:99px;overflow:hidden;min-width:200px;flex:1}.prog div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.empty{color:var(--muted);padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Compare results</h1>
+  <span class="st">Every file you test is added here. Testing a file again replaces its old result.</span>
+  <a href="/" style="margin-left:auto">← Back to the tester</a>
+</header>
+<main>
+  <div class="card">
+    <div class="bar-row">
+      <button class="btn primary" id="runAll" type="button">Test all files in real_data_for_test</button>
+      <label class="st"><input type="checkbox" id="held"> include the 5 Egyptian reports (real patients)</label>
+      <button class="btn" id="stop" type="button" hidden>Stop</button>
+      <div class="prog" id="progBar" hidden><div></div></div>
+      <span class="st" id="prog"></span>
+      <button class="btn" id="clear" type="button" style="margin-left:auto">Clear chart data</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar-row">
+      <b>Compare by</b>
+      <div class="seg" role="group">
+        <button type="button" data-g="kind" aria-pressed="true">Difficulty</button>
+        <button type="button" data-g="file_type" aria-pressed="false">File type</button>
+      </div>
+      <span class="st" id="count"></span>
+    </div>
+  </div>
+
+  <div id="charts"></div>
+
+  <div class="card">
+    <h2>Every tested file</h2>
+    <div class="sub">Accuracy compares the text the AI read with the dataset's correct text (only for files that come with one: ClinOCR, HEIC, Misraj).</div>
+    <div style="max-height:520px;overflow:auto"><table id="tbl"></table></div>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const NS = "http://www.w3.org/2000/svg";
+const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+let rows = [], group = "kind", stopFlag = false;
+
+const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+const METRICS = [
+  { key: "acc", title: "Text accuracy", sub: "How much of the correct text the AI read (100% = perfect). Only files that come with the correct text.",
+    unit: "%", max: 100, fn: (rs) => { const v = rs.filter((r) => r.text_accuracy != null); return { v: avg(v.map((r) => r.text_accuracy)), n: v.length }; } },
+  { key: "ok", title: "Worked", sub: "Files that came back with a result instead of an error.",
+    unit: "%", max: 100, fn: (rs) => ({ v: 100 * rs.filter((r) => r.ok).length / rs.length, n: rs.length }) },
+  { key: "rev", title: "Flagged for review", sub: "Files the service says a person must check. Higher = harder for the AI.",
+    unit: "%", max: 100, fn: (rs) => ({ v: 100 * rs.filter((r) => r.needs_review).length / rs.length, n: rs.length }) },
+  { key: "time", title: "Average time per file", sub: "Seconds from upload to JSON.",
+    unit: " s", fn: (rs) => ({ v: avg(rs.map((r) => r.seconds)), n: rs.length }) },
+  { key: "items", title: "Results found per file", sub: "Average number of lab tests + medicines pulled out of each file.",
+    unit: "", fn: (rs) => { const v = rs.filter((r) => r.ok); return { v: avg(v.map((r) => r.labs + r.medications)), n: v.length }; } },
+];
+
+function groups() {
+  const m = new Map();
+  rows.forEach((r) => { const k = r[group]; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function fmt(v, unit) { return v == null ? "—" : (unit === " s" || unit === "" ? v.toFixed(1) : Math.round(v)) + unit; }
+
+function chart(metric, gs) {
+  const card = el("div", null, "card");
+  card.append(el("h2", metric.title), el("div", metric.sub, "sub"));
+  const data = gs.map(([k, rs]) => ({ k, rs, ...metric.fn(rs) }));
+  const W = 620, labelW = 210, rowH = 30, top = 8, valW = 56;
+  const H = top + data.length * rowH + 24;
+  const max = metric.max ?? Math.max(1, ...data.map((d) => d.v ?? 0)) * 1.1;
+  const plotW = W - labelW - valW;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": metric.title });
+  for (let i = 0; i <= 4; i++) {  // recessive grid
+    const x = labelW + plotW * i / 4;
+    svg.append(sv("line", { x1: x, x2: x, y1: top, y2: H - 20, stroke: i ? "var(--grid)" : "#c9ccd6", "stroke-width": 1 }));
+    const t = sv("text", { x, y: H - 6, "text-anchor": "middle", class: "lab" }); t.textContent = fmt(max * i / 4, metric.unit); svg.append(t);
+  }
+  data.forEach((d, i) => {
+    const y = top + i * rowH;
+    const name = sv("text", { x: labelW - 10, y: y + rowH / 2 + 4, "text-anchor": "end" });
+    name.textContent = d.k.length > 30 ? d.k.slice(0, 29) + "…" : d.k; svg.append(name);
+    if (d.v != null) {
+      const w = Math.max(2, plotW * d.v / max);
+      svg.append(sv("path", { d: `M${labelW},${y + 6} h${w - 4} a4,4 0 0 1 4,4 v${rowH - 20} a4,4 0 0 1 -4,4 h${-(w - 4)} z`, fill: "var(--bar)" }));
+    }
+    const val = sv("text", { x: labelW + (d.v != null ? plotW * d.v / max : 0) + 8, y: y + rowH / 2 + 4 });
+    val.textContent = d.v == null ? "no data" : fmt(d.v, metric.unit); if (d.v == null) val.setAttribute("class", "lab"); svg.append(val);
+    const hit = sv("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" });  // hit target: the whole row
+    hit.addEventListener("mousemove", (e) => {
+      const tip = $("tip"); tip.style.display = "block";
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 360) + "px"; tip.style.top = (e.clientY + 14) + "px";
+      tip.textContent = "";
+      tip.append(el("b", d.k), el("div", `${metric.title}: ${fmt(d.v, metric.unit)}  (from ${d.n} file${d.n === 1 ? "" : "s"})`),
+                 el("div", d.rs.map((r) => r.file).join(", ")));
+    });
+    hit.addEventListener("mouseleave", () => { $("tip").style.display = "none"; });
+    svg.append(hit);
+  });
+  card.append(svg);
+  return card;
+}
+
+function draw() {
+  const box = $("charts"); box.textContent = "";
+  $("count").textContent = rows.length ? `${rows.length} files tested` : "";
+  if (!rows.length) { box.append(el("div", "No tests yet. Click “Test all files”, or test files on the tester page.", "card empty")); }
+  else { const g = el("div", null, "grid"); g.style.marginTop = "16px"; const gs = groups(); METRICS.forEach((m) => g.append(chart(m, gs))); box.append(g); }
+  const t = $("tbl"); t.textContent = "";
+  const hr = el("tr"); ["file", "difficulty", "type", "result", "review", "accuracy", "seconds", "labs", "medicines", "document type"].forEach((h) => hr.append(el("th", h))); t.append(hr);
+  [...rows].sort((a, b) => a.kind.localeCompare(b.kind) || a.file.localeCompare(b.file)).forEach((r) => {
+    const tr = el("tr");
+    const pill = (txt, c) => { const td = el("td"); td.append(el("span", txt, "pill " + c)); return td; };
+    tr.append(el("td", r.file), el("td", r.kind), el("td", r.file_type),
+      r.ok ? pill("worked", "ok") : pill("error " + (r.error_code || r.http_status), "bad"),
+      r.needs_review ? pill("needs review", "warn") : el("td", "—"),
+      el("td", r.text_accuracy == null ? "—" : r.text_accuracy + "%", "n"), el("td", r.seconds, "n"),
+      el("td", r.labs, "n"), el("td", r.medications, "n"), el("td", r.document_type || "—"));
+    if (r.review_reasons?.length) tr.title = "Review: " + r.review_reasons.join(", ");
+    t.append(tr);
+  });
+}
+
+async function load() { rows = await (await fetch("/api/compare")).json(); draw(); }
+
+document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => {
+  group = b.dataset.g; document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw();
+});
+
+$("runAll").onclick = async () => {
+  const files = (await (await fetch("/api/real-files")).json()).filter((f) => $("held").checked || !f.held);
+  if (!files.length) { $("prog").textContent = "No files in real_data_for_test/."; return; }
+  stopFlag = false; $("runAll").disabled = true; $("stop").hidden = false; $("progBar").hidden = false;
+  for (let i = 0; i < files.length && !stopFlag; i++) {
+    $("prog").textContent = `Testing ${i + 1} of ${files.length}: ${files[i].name}…`;
+    $("progBar").firstElementChild.style.width = (100 * i / files.length) + "%";
+    try { await fetch("/api/test-real", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: files[i].path }) }); }
+    catch (e) { /* the failure is logged by the server when it got that far */ }
+    await load();
+  }
+  $("progBar").firstElementChild.style.width = "100%";
+  $("prog").textContent = stopFlag ? "Stopped." : `Done: ${files.length} files tested. JSON files are in json_results/.`;
+  $("runAll").disabled = false; $("stop").hidden = true;
+};
+$("stop").onclick = () => { stopFlag = true; $("prog").textContent = "Stopping after this file…"; };
+$("clear").onclick = async () => { if (confirm("Clear all chart data? (The JSON files stay.)")) { await fetch("/api/compare", { method: "DELETE" }); load(); } };
+load();
+}
+</script>
+</body>
+</html>
