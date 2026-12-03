@@ -42,8 +42,9 @@ th{background:#f3f4f8;font-weight:600;position:sticky;top:0}td.n{text-align:end;
 <main>
   <div class="card">
     <div class="bar-row">
-      <button class="btn primary" id="runAll" type="button">Test all files in real_data_for_test</button>
-      <label class="st"><input type="checkbox" id="held"> include the 5 Egyptian reports (real patients)</label>
+      <label><b>Test set</b> <select id="set" class="btn"></select></label>
+      <button class="btn primary" id="runAll" type="button">Test every file in this set</button>
+      <label class="st"><input type="checkbox" id="held"> include the Egyptian reports (real patients)</label>
       <button class="btn" id="stop" type="button" hidden>Stop</button>
       <div class="prog" id="progBar" hidden><div></div></div>
       <span class="st" id="prog"></span>
@@ -57,6 +58,7 @@ th{background:#f3f4f8;font-weight:600;position:sticky;top:0}td.n{text-align:end;
       <div class="seg" role="group">
         <button type="button" data-g="kind" aria-pressed="true">Difficulty</button>
         <button type="button" data-g="file_type" aria-pressed="false">File type</button>
+        <button type="button" data-g="folder" aria-pressed="false">Folder</button>
       </div>
       <span class="st" id="count"></span>
     </div>
@@ -77,7 +79,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const NS = "http://www.w3.org/2000/svg";
 const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-let rows = [], group = "kind", stopFlag = false;
+let rows = [], allRows = [], group = "kind", stopFlag = false;
 
 const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const METRICS = [
@@ -95,7 +97,7 @@ const METRICS = [
 
 function groups() {
   const m = new Map();
-  rows.forEach((r) => { const k = r[group]; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  rows.forEach((r) => { const k = r[group] || "(top level)"; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 }
 
@@ -143,7 +145,7 @@ function chart(metric, gs) {
 function draw() {
   const box = $("charts"); box.textContent = "";
   $("count").textContent = rows.length ? `${rows.length} files tested` : "";
-  if (!rows.length) { box.append(el("div", "No tests yet. Click “Test all files”, or test files on the tester page.", "card empty")); }
+  if (!rows.length) { box.append(el("div", "No tests in this set yet. Click “Test every file in this set”.", "card empty")); }
   else { const g = el("div", null, "grid"); g.style.marginTop = "16px"; const gs = groups(); METRICS.forEach((m) => g.append(chart(m, gs))); box.append(g); }
   const t = $("tbl"); t.textContent = "";
   const hr = el("tr"); ["file", "difficulty", "type", "result", "review", "accuracy", "seconds", "labs", "medicines", "document type"].forEach((h) => hr.append(el("th", h))); t.append(hr);
@@ -160,14 +162,26 @@ function draw() {
   });
 }
 
-async function load() { rows = await (await fetch("/api/compare")).json(); draw(); }
+async function load() {
+  allRows = await (await fetch("/api/compare")).json();
+  const set = $("set").value;
+  rows = allRows.filter((r) => (r.set || "real_data_for_test") === set || (set === "real_data_for_test" && r.set === "own uploads"));
+  draw();
+}
+async function loadSets() {
+  const sets = await (await fetch("/api/sets")).json();
+  $("set").textContent = "";
+  sets.forEach((x) => $("set").append(new Option(x, x)));
+  $("set").value = sets[sets.length - 1] || "";
+  $("set").onchange = load;
+}
 
 document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => {
   group = b.dataset.g; document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw();
 });
 
 $("runAll").onclick = async () => {
-  const files = (await (await fetch("/api/real-files")).json()).filter((f) => $("held").checked || !f.held);
+  const files = (await (await fetch("/api/real-files?set=" + encodeURIComponent($("set").value))).json()).filter((f) => $("held").checked || !f.held);
   if (!files.length) { $("prog").textContent = "No files in real_data_for_test/."; return; }
   stopFlag = false; $("runAll").disabled = true; $("stop").hidden = false; $("progBar").hidden = false;
   for (let i = 0; i < files.length && !stopFlag; i++) {
@@ -182,8 +196,8 @@ $("runAll").onclick = async () => {
   $("runAll").disabled = false; $("stop").hidden = true;
 };
 $("stop").onclick = () => { stopFlag = true; $("prog").textContent = "Stopping after this file…"; };
-$("clear").onclick = async () => { if (confirm("Clear all chart data? (The JSON files stay.)")) { await fetch("/api/compare", { method: "DELETE" }); load(); } };
-load();
+$("clear").onclick = async () => { if (confirm("Clear the chart data of ALL test sets? (The JSON files stay.)")) { await fetch("/api/compare", { method: "DELETE" }); load(); } };
+loadSets().then(load);
 }
 </script>
 </body>

@@ -2,13 +2,15 @@
 """Make a simple PDF of the tester's results (the same numbers as http://localhost:8080/compare), and gather the
 files Claude tested, each with its JSON answer, into "photos test by claude/".
 
-    uv run --no-project --with reportlab --with matplotlib python tools/results_pdf.py
+    uv run --no-project --with reportlab --with matplotlib python tools/results_pdf.py                 # first set
+    uv run --no-project --with reportlab --with matplotlib python tools/results_pdf.py --set real_data_for_test_v2
 
 Reads json_results/_test_log.jsonl (the latest test of each file). The output folder is git-ignored: it holds
 eval-only documents.
 """
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import shutil
@@ -31,10 +33,14 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
 REPO = Path(__file__).resolve().parents[1]
 LOG = REPO / "json_results" / "_test_log.jsonl"
 RESULTS = REPO / "json_results"
-REAL = REPO / "real_data_for_test"
-OUT = REPO / "photos test by claude"
-PDF = OUT / "Test results report.pdf"
 OWN = "Your own upload"
+HELD = ("egypt_labs__real_lab_reports", "egypt_labs_jpg")  # real patients: never sent unless cleared
+FOLDER_LABEL = {"02_pdf_native_text": "Digital PDF (text inside)", "03_pdf_scanned_image_only": "Scanned PDF (image only)",
+                "04_image_jpg_scan": "JPG scan", "05_image_heic_iphone": "iPhone HEIC photo",
+                "06_real_arab_region": "Real Arab-region documents",
+                "07_real_handwritten_prescriptions_yours": "Your handwritten prescriptions"}
+# set by main(): the test set, its folder, and where the PDF + copies go
+SET, REAL, OUT, PDF = "real_data_for_test", REPO / "real_data_for_test", REPO / "photos test by claude", Path()
 
 INK, MUTED, LINE, BAR = "#16181f", "#5d6273", "#dfe2ea", "#3b4fd8"
 GREEN, AMBER, RED = colors.HexColor("#18794e"), colors.HexColor("#9a5b00"), colors.HexColor("#b42318")
@@ -54,11 +60,15 @@ S = {
 
 
 def load() -> list[dict]:
+    """Latest test of each file of this set (the first set also shows the files you uploaded by hand)."""
     latest: dict[str, dict] = {}
     for line in LOG.read_text(encoding="utf-8").splitlines():
         if line.strip():
             r = json.loads(line)
-            latest[r["file"]] = r
+            r.setdefault("set", "own uploads" if r["kind"] == OWN else "real_data_for_test")
+            r["folder"] = FOLDER_LABEL.get(r.get("folder") or "", r.get("folder") or "")
+            if r["set"] == SET or (SET == "real_data_for_test" and r["set"] == "own uploads"):
+                latest[r["file"]] = r
     return list(latest.values())
 
 
@@ -157,6 +167,7 @@ def build_pdf(rows: list[dict]) -> None:
     acc = [r["text_accuracy"] for r in mine if r["text_accuracy"] is not None]
     by_kind = grouped(rows, "kind")
     by_type = grouped(rows, "file_type")
+    by_folder = grouped(rows, "folder") if any(r["folder"] for r in rows) else []
     ok = sum(r["ok"] for r in rows)
     rev = sum(r["needs_review"] for r in rows)
     kinds_acc = sorted(((k, avg([r["text_accuracy"] for r in rs if r["text_accuracy"] is not None]))
@@ -169,8 +180,8 @@ def build_pdf(rows: list[dict]) -> None:
 
     story = [
         Paragraph("Test results: reading medical documents with AI", S["title"]),
-        Paragraph(f"{date.today():%-d %B %Y} &nbsp;·&nbsp; AI model: Google Gemini 3.5 Flash-Lite &nbsp;·&nbsp; "
-                  f"{len(rows)} documents tested", S["sub"]),
+        Paragraph(f"{date.today():%-d %B %Y} &nbsp;·&nbsp; Test set: {SET} &nbsp;·&nbsp; AI model: Google Gemini "
+                  f"3.5 Flash-Lite &nbsp;·&nbsp; {len(rows)} documents tested", S["sub"]),
         tiles([(str(len(rows)), "documents tested"), (f"{ok} of {len(rows)}", "worked (no error)"),
                (f"{avg(acc):.0f}%" if acc else "—", "average text accuracy*"),
                (f"{rev} of {len(rows)}", "flagged for a person to check")], W),
@@ -178,9 +189,8 @@ def build_pdf(rows: list[dict]) -> None:
         Paragraph("* Only for the documents that come with their correct text (scans, iPhone photos, Arabic pages).",
                   S["small"]),
         Spacer(1, 6),
-        Paragraph("<b>What we tested:</b> real documents from public datasets covering every kind the service must "
-                  "handle (scans, handwriting, rotated and poor scans, tables, iPhone photos, Arabic, Word, PDFs). "
-                  "Each answer was saved as JSON.", S["p"]),
+        Paragraph("<b>What we tested:</b> real documents covering " + ", ".join(k.lower() for k, _ in by_kind)
+                  + f" (file types: {', '.join(k for k, _ in by_type)}). Each answer was saved as JSON.", S["p"]),
         Paragraph("Main findings", S["h"]),
     ]
     findings = [
@@ -194,8 +204,16 @@ def build_pdf(rows: list[dict]) -> None:
     if empty_labs:
         findings.append(f"<b>To fix:</b> {len(empty_labs)} lab report(s) or prescription(s) were read but no "
                         "results were pulled out of them (they were flagged for review).")
-    findings.append("<b>Note:</b> most groups have only 2 files, so these are early signs, not final numbers. "
-                    "The 5 Egyptian lab reports were left out on purpose: they show real patients.")
+    small = sum(len(rs) < 5 for _, rs in by_kind)
+    note = ("most groups have fewer than 5 files, so these are early signs, not final numbers. "
+            if small > len(by_kind) / 2 else f"{small} of {len(by_kind)} groups have fewer than 5 files: read those "
+            "as early signs. ")
+    tested = {r["file"] for r in rows}
+    held = [p for p in REAL.rglob("*") if p.parent.name in HELD and p.suffix.lower() in (".jpg", ".png", ".pdf")
+            and p.name not in tested]
+    if held:
+        note += f"The {len(held)} Egyptian lab reports were left out on purpose: they show real patients."
+    findings.append("<b>Note:</b> " + note)
     story += [Paragraph("•&nbsp; " + f, S["p"]) for f in findings]
 
     summary = [["Difficulty", "Files", "Worked", "Text accuracy", "Flagged", "Avg time"]]
@@ -213,10 +231,14 @@ def build_pdf(rows: list[dict]) -> None:
     story += [PageBreak(), Paragraph("Results by file type", S["h"]),
               Paragraph("The same numbers grouped by file format.", S["small"]), Spacer(1, 6),
               img(charts_png(by_type), W)]
+    if by_folder:
+        story += [PageBreak(), Paragraph("Results by folder", S["h"]),
+                  Paragraph("The same numbers grouped by the folders of the test set.", S["small"]), Spacer(1, 6),
+                  img(charts_png(by_folder), W)]
 
     story += [PageBreak(), Paragraph("Every tested file", S["h"]),
               Paragraph("Accuracy = share of the correct text the AI read (— = the dataset has no correct text). "
-                        "The files and their JSON answers are in the folder “photos test by claude”.", S["small"]),
+                        f"The files and their JSON answers are in the folder “{OUT.name}”.", S["small"]),
               Spacer(1, 6)]
     data = [["File", "Difficulty", "Type", "Result", "Accuracy", "Time", "Labs", "Meds"]]
     styles = []
@@ -237,7 +259,8 @@ def build_pdf(rows: list[dict]) -> None:
         "<b>Text accuracy</b>: how much of the document's text the AI read correctly (100% = perfect).",
         "<b>Flagged for review</b>: the service was not sure, so a person must check the result before it is used.",
         "<b>Results found</b>: number of lab tests and medicines pulled out of the document.",
-        "<b>Your own upload</b>: files tested by hand on the tester page, not from the test folder.",
+        *(["<b>Your own upload</b>: files tested by hand on the tester page, not from the test folder."]
+          if any(r["kind"] == OWN for r in rows) else []),
         "The live version with hover details is the Compare page of the tester (http://localhost:8080/compare).")]
 
     OUT.mkdir(exist_ok=True)
@@ -247,7 +270,7 @@ def build_pdf(rows: list[dict]) -> None:
 
 
 def gather(rows: list[dict]) -> int:
-    """Copy each file Claude tested (from real_data_for_test) + its JSON answer, one folder per difficulty."""
+    """Copy each file Claude tested (from the test set) + its JSON answer, one folder per difficulty."""
     n = 0
     for r in rows:
         if r["kind"] == OWN:
@@ -266,7 +289,17 @@ def gather(rows: list[dict]) -> int:
 
 
 def main() -> int:
+    global SET, REAL, OUT, PDF
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="real_data_for_test", help="test set folder, e.g. real_data_for_test_v2")
+    SET = Path(ap.parse_args().set).name
+    REAL = REPO / SET
+    suffix = SET.removeprefix("real_data_for_test").replace("_", " ")  # "", " v2"
+    OUT = REPO / f"photos test by claude{suffix}"
+    PDF = OUT / f"Test results report{suffix}.pdf"
     rows = load()
+    if not rows:
+        raise SystemExit(f"No test results for {SET} yet: test it on http://localhost:8080/compare first.")
     if OUT.exists():
         shutil.rmtree(OUT)
     n = gather(rows)

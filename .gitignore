@@ -52,3 +52,6 @@ real_data_for_test/*
 
 # tested files + results PDF (eval-only documents, local only)
 photos test by claude/
+photos test by claude v2/
+real_data_for_test_v2/
+real_data_for_test.zip

@@ -26,10 +26,10 @@ REPO = Path(__file__).resolve().parents[2]
 ENV = REPO / "services" / "ingestion" / ".env"
 RESULTS = REPO / "json_results"
 SERVICE = "http://127.0.0.1:8000"
-REAL = REPO / "real_data_for_test"
+REAL = REPO / "real_data_for_test"  # test sets: every real_data_for_test* folder in the repo
 LOG = RESULTS / "_test_log.jsonl"  # one line per test: numbers only, never document text
 DOC_EXT = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".heic", ".heif", ".docx"}
-HELD_FOLDERS = {"egypt_labs__real_lab_reports"}  # real patients: sent only when you tick the box
+HELD_FOLDERS = {"egypt_labs__real_lab_reports", "egypt_labs_jpg"}  # real patients: sent only when you tick the box
 
 # real_data_for_test folder -> difficulty label (ClinOCR files are labelled by their name prefix)
 FOLDER_KIND = {
@@ -41,6 +41,11 @@ FOLDER_KIND = {
     "saudi_moh__lung_protocol_scan": "Scanned PDF",
     "misraj__arabic_documents": "Arabic page (image)",
     "heic__iphone_format_converted": "iPhone HEIC photo",
+    # real_data_for_test_v2
+    "egypt_labs_jpg": "Real lab photo (Egypt)",
+    "crelio_arabic_pdf": "PDF, broken Arabic text",
+    "07_real_handwritten_prescriptions_yours": "Handwritten prescription (real)",
+    "02_pdf_native_text": "Digital PDF (no scan)",
 }
 CLINOCR_KIND = {"normal": "Clear scan", "handwriting": "Handwriting", "poor": "Poor quality scan",
                 "rotated": "Rotated scan", "tables": "Tables", "mixed": "Mixed (print + handwriting)"}
@@ -70,20 +75,38 @@ def status() -> dict:
             "text_model": h["text_model"], "vision_model": h["vision_model"], "results_folder": "json_results/"}
 
 
+def test_sets() -> list[Path]:
+    return sorted(p for p in REPO.glob("real_data_for_test*") if p.is_dir())
+
+
 def real_file(name: str) -> Path | None:
-    """The real_data_for_test file with this name, if the uploaded file came from there."""
-    if not REAL.exists():
-        return None
-    return next((p for p in REAL.rglob("*") if p.name == name and p.suffix.lower() in DOC_EXT and p.is_file()), None)
+    """The test-set file with this name, if the uploaded file came from one of the real_data_for_test* folders."""
+    for root in test_sets():
+        hit = next((p for p in root.rglob("*") if p.name == name and p.suffix.lower() in DOC_EXT and p.is_file()),
+                   None)
+        if hit:
+            return hit
+    return None
+
+
+def set_and_folder(src: Path | None) -> tuple[str, str]:
+    """('real_data_for_test_v2', '04_image_jpg_scan'): the test set and its top-level folder."""
+    if src is None:
+        return "own uploads", ""
+    parts = src.relative_to(REPO).parts
+    return parts[0], parts[1] if len(parts) > 2 else ""
 
 
 def kind_of(name: str, src: Path | None) -> str:
     if src is None:
         return "Your own upload"
-    folder = src.parent.name
-    if folder == "clinocr__clinical_scans":
-        return CLINOCR_KIND.get(name.split("_")[0], "Clinical scan")
-    return FOLDER_KIND.get(folder, folder)
+    for folder in (src.parent.name, set_and_folder(src)[1]):
+        if folder in FOLDER_KIND:
+            return FOLDER_KIND[folder]
+    # ClinOCR files carry their difficulty in the name: normal_t1_s7.jpg, clinocr_t5_s2__poor.jpg, ...
+    tokens = re.split(r"_+", Path(name).stem)
+    hit = next((CLINOCR_KIND[t] for t in tokens if t in CLINOCR_KIND), None)
+    return hit or src.parent.name
 
 
 def norm_text(s: str) -> str:
@@ -95,7 +118,8 @@ def text_accuracy(raw: str | None, src: Path | None) -> float | None:
     """1 - character error rate against the dataset's correct text (.txt / .md next to the file), 0..100."""
     if src is None:
         return None
-    ref = next((src.with_suffix(x) for x in (".txt", ".md") if src.with_suffix(x).is_file()), None)
+    ref = next((r for r in (src.with_suffix(".txt"), src.with_suffix(".md"), src.with_suffix(".truth.txt"))
+                if r.is_file()), None)
     if ref is None:
         return None
     truth = norm_text(ref.read_text(encoding="utf-8"))
@@ -109,6 +133,7 @@ def log_test(name: str, src: Path | None, r: httpx.Response, body: dict, seconds
     ok = r.status_code == 200 and body.get("status") == "success"
     row = {"when": datetime.now().isoformat(timespec="seconds"), "file": name,
            "file_type": Path(name).suffix.lstrip(".").upper() or "?", "kind": kind_of(name, src),
+           "set": set_and_folder(src)[0], "folder": set_and_folder(src)[1],
            "seconds": round(seconds, 1), "http_status": r.status_code, "ok": ok,
            "error_code": None if ok else body.get("error_code"),
            "needs_review": r.headers.get("x-needs-review") == "true",
@@ -155,20 +180,27 @@ def compare_page() -> FileResponse:
     return FileResponse(Path(__file__).with_name("compare.html"))
 
 
+@app.get("/api/sets")
+def sets() -> list[str]:
+    return [p.name for p in test_sets()]
+
+
 @app.get("/api/real-files")
-def real_files() -> list[dict]:
-    if not REAL.exists():
+def real_files(set: str = "real_data_for_test") -> list[dict]:  # noqa: A002
+    root = REPO / Path(set).name
+    if not root.is_dir() or not root.name.startswith("real_data_for_test"):
         return []
-    return [{"path": str(p.relative_to(REAL)), "name": p.name, "kind": kind_of(p.name, p),
+    return [{"path": str(p.relative_to(REPO)), "name": p.name, "kind": kind_of(p.name, p),
              "held": p.parent.name in HELD_FOLDERS}
-            for p in sorted(REAL.rglob("*")) if p.is_file() and p.suffix.lower() in DOC_EXT]
+            for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() in DOC_EXT]
 
 
 @app.post("/api/test-real")
 def test_real(path: str = Body(..., embed=True)) -> JSONResponse:
-    src = (REAL / path).resolve()
-    if not src.is_file() or REAL.resolve() not in src.parents or src.suffix.lower() not in DOC_EXT:
-        raise HTTPException(404, "not a file in real_data_for_test/")
+    src = (REPO / path).resolve()
+    roots = [r.resolve() for r in test_sets()]
+    if not src.is_file() or not any(r in src.parents for r in roots) or src.suffix.lower() not in DOC_EXT:
+        raise HTTPException(404, "not a file in a real_data_for_test* folder")
     return run_test(src.name, src.read_bytes(), src)
 
 
@@ -181,7 +213,9 @@ def compare_data() -> list[dict]:
     for line in LOG.read_text(encoding="utf-8").splitlines():
         if line.strip():
             row = json.loads(line)
-            latest[row["file"]] = row
+            row.setdefault("set", "own uploads" if row["kind"] == "Your own upload" else "real_data_for_test")
+            row.setdefault("folder", "")
+            latest[f'{row["set"]}/{row["file"]}'] = row
     return sorted(latest.values(), key=lambda x: x["when"])
 
 
