@@ -32,6 +32,7 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
 
 REPO = Path(__file__).resolve().parents[1]
 LOG = REPO / "json_results" / "_test_log.jsonl"
+MODEL = "Google Gemini 3.5 Flash-Lite (through the service)"
 RESULTS = REPO / "json_results"
 OWN = "Your own upload"
 HELD = ("egypt_labs__real_lab_reports", "egypt_labs_jpg")  # real patients: never sent unless cleared
@@ -80,7 +81,8 @@ METRICS = [  # (title, unit, max, fn(rows) -> value)
     ("Text accuracy (%)", "%", 100,
      lambda rs: avg([r["text_accuracy"] for r in rs if r["text_accuracy"] is not None])),
     ("Flagged for review (%)", "%", 100, lambda rs: 100 * sum(r["needs_review"] for r in rs) / len(rs)),
-    ("Average time per file (seconds)", " s", None, lambda rs: avg([r["seconds"] for r in rs])),
+    ("Average time per file (seconds)", " s", None,
+     lambda rs: avg([r["seconds"] for r in rs if r["seconds"] is not None])),
     ("Results found per file (labs + medicines)", "", None,
      lambda rs: avg([r["labs"] + r["medications"] for r in rs if r["ok"]])),
 ]
@@ -180,8 +182,7 @@ def build_pdf(rows: list[dict]) -> None:
 
     story = [
         Paragraph("Test results: reading medical documents with AI", S["title"]),
-        Paragraph(f"{date.today():%-d %B %Y} &nbsp;·&nbsp; Test set: {SET} &nbsp;·&nbsp; AI model: Google Gemini "
-                  f"3.5 Flash-Lite &nbsp;·&nbsp; {len(rows)} documents tested", S["sub"]),
+        Paragraph(f"{date.today():%-d %B %Y} &nbsp;·&nbsp; Test set: {SET} &nbsp;·&nbsp; AI model: {MODEL} &nbsp;·&nbsp; {len(rows)} documents tested", S["sub"]),
         tiles([(str(len(rows)), "documents tested"), (f"{ok} of {len(rows)}", "worked (no error)"),
                (f"{avg(acc):.0f}%" if acc else "—", "average text accuracy*"),
                (f"{rev} of {len(rows)}", "flagged for a person to check")], W),
@@ -221,7 +222,7 @@ def build_pdf(rows: list[dict]) -> None:
         a = avg([r["text_accuracy"] for r in rs if r["text_accuracy"] is not None])
         summary.append([k, len(rs), f"{sum(r['ok'] for r in rs)}/{len(rs)}", "—" if a is None else f"{a:.0f}%",
                         f"{sum(r['needs_review'] for r in rs)}/{len(rs)}",
-                        f"{avg([r['seconds'] for r in rs]):.1f} s"])
+                        fmt_s(avg([r['seconds'] for r in rs if r['seconds'] is not None]))])
     story += [KeepTogether([Paragraph("Results at a glance", S["h"]),
                             table(summary, [W * x for x in (.36, .1, .12, .16, .12, .14)])])]
     story += [PageBreak(), Paragraph("Results by difficulty", S["h"]),
@@ -248,7 +249,7 @@ def build_pdf(rows: list[dict]) -> None:
             res = "check needed"
         styles.append(("TEXTCOLOR", (3, i), (3, i), GREEN if res == "worked" else AMBER if r["ok"] else RED))
         data.append([Paragraph(r["file"], S["cell"]), Paragraph(r["kind"], S["cell"]), r["file_type"], res,
-                     "—" if r["text_accuracy"] is None else f"{r['text_accuracy']:.0f}%", f"{r['seconds']:.0f} s",
+                     "—" if r["text_accuracy"] is None else f"{r['text_accuracy']:.0f}%", fmt_s(r["seconds"], 0),
                      r["labs"], r["medications"]])
     t = table(data, [W * x for x in (.28, .21, .07, .14, .09, .07, .07, .07)])
     t.setStyle(TableStyle(styles))
@@ -267,6 +268,10 @@ def build_pdf(rows: list[dict]) -> None:
     SimpleDocTemplate(str(PDF), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
                       bottomMargin=2 * cm, title="Test results report", author="Ahmed Elmersawy").build(
         story, onFirstPage=footer, onLaterPages=footer)
+
+
+def fmt_s(v: float | None, nd: int = 1) -> str:
+    return "—" if v is None else f"{v:.{nd}f} s"
 
 
 def gather(rows: list[dict]) -> int:
@@ -289,12 +294,20 @@ def gather(rows: list[dict]) -> int:
 
 
 def main() -> int:
-    global SET, REAL, OUT, PDF
+    global SET, REAL, OUT, PDF, LOG, RESULTS, MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="real_data_for_test", help="test set folder, e.g. real_data_for_test_v2")
-    SET = Path(ap.parse_args().set).name
+    ap.add_argument("--model", help="a Claude-plan run: haiku, sonnet or opus (default: the service's Gemini run)")
+    args = ap.parse_args()
+    SET = Path(args.set).name
+    if args.model:
+        LOG = REPO / "json_results" / f"_test_log_claude-{args.model}.jsonl"
+        RESULTS = REPO / "json_results_claude" / args.model
+        MODEL = f"Claude {args.model.capitalize()} (Claude plan; time per file approximate)"
     REAL = REPO / SET
     suffix = SET.removeprefix("real_data_for_test").replace("_", " ")  # "", " v2"
+    if args.model:
+        suffix += f" - {args.model.capitalize()}"
     OUT = REPO / f"photos test by claude{suffix}"
     PDF = OUT / f"Test results report{suffix}.pdf"
     rows = load()
