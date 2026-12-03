@@ -749,6 +749,15 @@ wheels = [
 ]
 
 [[package]]
+name = "distro"
+version = "1.9.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/f8/98eea607f65de6527f8a2e8885fc8015d3e6f5775df186e443e0964a11c3/distro-1.9.0.tar.gz", hash = "sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed", size = 60722, upload-time = "2023-12-24T09:54:32.31Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl", hash = "sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2", size = 20277, upload-time = "2023-12-24T09:54:30.421Z" },
+]
+
+[[package]]
 name = "doclang"
 version = "0.10.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1100,6 +1109,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/10/21/868ddea6de119b3e47ee0ae8de70bffabb6c0fe8a6f395ea62bdfb2ec062/google_auth-2.63.1-py3-none-any.whl", hash = "sha256:3c977ca57114a302c2589f3a24be7ca1b6862d30da7619f4230a78809f58a0e9", size = 271264, upload-time = "2026-11-21T20:36:13.886Z" },
 ]
 
+[package.optional-dependencies]
+requests = [
+    { name = "requests" },
+]
+
 [[package]]
 name = "google-cloud-documentai"
 version = "3.17.0"
@@ -1114,6 +1128,27 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/86/1a/32289eac720f2cdbe870f1d14f9e71170f4c81942d4d324f66bfbce19172/google_cloud_documentai-3.17.0.tar.gz", hash = "sha256:5d9c435455591e850072aee07efa49a0bef1cea18d0695a8c5d761b37fdb0a4b", size = 361146, upload-time = "2026-10-29T17:20:42.926Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ee/d8/b7f30e64aaebd81b50273ead6a6ae7dce8d8fa39ee866f2d72c3a5312975/google_cloud_documentai-3.17.0-py3-none-any.whl", hash = "sha256:940bc5c35d45127f9d90d81f2fc931ed0d2b38e237bb056b8528d69d7fb863da", size = 309665, upload-time = "2026-10-29T17:20:21.292Z" },
+]
+
+[[package]]
+name = "google-genai"
+version = "3.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "distro" },
+    { name = "google-auth", extra = ["requests"] },
+    { name = "httpx2" },
+    { name = "pydantic" },
+    { name = "requests" },
+    { name = "sniffio" },
+    { name = "tenacity" },
+    { name = "typing-extensions" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/22/0b/9cda182d23365eb1cd2c6919baac8dd412c86189855e7416c83e0ac3abd8/google_genai-3.7.0.tar.gz", hash = "sha256:8f445472589610ee47dbb59f8dc27b43a5dcb14940053f3d393662c8f2d0ea09", size = 916081, upload-time = "2026-12-02T23:53:29.186Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a4/68/e8cc5d81f30746c3c51bc2f4c0b3f622e8ce696057b4baa4c14089bc8718/google_genai-3.7.0-py3-none-any.whl", hash = "sha256:a376900506b6482b25ef9c30b83106c3bdb89bdeaea27f580af635b310df4319", size = 1521091, upload-time = "2026-12-02T23:53:27.105Z" },
 ]
 
 [[package]]
@@ -1787,6 +1822,9 @@ service = [
     { name = "python-multipart" },
     { name = "uvicorn" },
 ]
+service-gemini = [
+    { name = "google-genai" },
+]
 service-openai = [
     { name = "openai" },
 ]
@@ -1806,6 +1844,7 @@ requires-dist = [
     { name = "docling", marker = "extra == 'ocr-docling'", specifier = ">=2.0" },
     { name = "fastapi", marker = "extra == 'service'", specifier = ">=0.115" },
     { name = "google-cloud-documentai", marker = "extra == 'ocr-google'", specifier = ">=2.29" },
+    { name = "google-genai", marker = "extra == 'service-gemini'", specifier = ">=1.20" },
     { name = "hijridate", specifier = ">=2.5" },
     { name = "httpx", marker = "extra == 'service'", specifier = ">=0.27" },
     { name = "huggingface-hub", marker = "extra == 'datasets'", specifier = ">=0.24" },
@@ -1839,7 +1878,7 @@ requires-dist = [
     { name = "streamlit", marker = "extra == 'app'", specifier = ">=1.35" },
     { name = "uvicorn", marker = "extra == 'service'", specifier = ">=0.30" },
 ]
-provides-extras = ["dataset", "app", "eval", "ocr-paddle", "ocr-docling", "ocr-azure", "ocr-google", "ocr-textract", "service", "service-openai", "datasets"]
+provides-extras = ["dataset", "app", "eval", "ocr-paddle", "ocr-docling", "ocr-azure", "ocr-google", "ocr-textract", "service", "service-openai", "service-gemini", "datasets"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -3781,6 +3820,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/46/58/8c37dea7bbf769b20d58e7ace7e5edfe65b849442b00ffcdd56be88697c6/tabulate-0.10.0.tar.gz", hash = "sha256:e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d", size = 91754, upload-time = "2026-03-04T18:55:34.402Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/99/55/db07de81b5c630da5cbf5c7df646580ca26dfaefa593667fc6f2fe016d2e/tabulate-0.10.0-py3-none-any.whl", hash = "sha256:f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3", size = 39814, upload-time = "2026-03-04T18:55:31.284Z" },
+]
+
+[[package]]
+name = "tenacity"
+version = "9.1.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/c6/ee486fd809e357697ee8a44d3d69222b344920433d3b6666ccd9b374630c/tenacity-9.1.4.tar.gz", hash = "sha256:adb31d4c263f2bd041081ab33b498309a57c77f9acf2db65aadf0898179cf93a", size = 49413, upload-time = "2026-02-07T10:45:33.841Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d7/c1/eb8f9debc45d3b7918a32ab756658a0904732f75e555402972246b0b8e71/tenacity-9.1.4-py3-none-any.whl", hash = "sha256:6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55", size = 28926, upload-time = "2026-02-07T10:45:32.24Z" },
 ]
 
 [[package]]

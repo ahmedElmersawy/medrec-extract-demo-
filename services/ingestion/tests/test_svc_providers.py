@@ -157,3 +157,67 @@ def test_openai_adapter_shape_and_retry():
     img = call["messages"][1]["content"][1]
     assert img["type"] == "image_url" and img["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert res.retried and res.usage.input_tokens == 20 and len(res.extraction.labs) == 3
+
+
+class FakeGemini:
+    def __init__(self, texts):
+        self.texts = list(texts)
+        self.calls: list[dict] = []
+        self.models = SimpleNamespace(generate_content=self.generate)
+
+    def generate(self, *, model, contents, config):
+        self.calls.append({"model": model, "contents": contents, "config": config})
+        return SimpleNamespace(text=self.texts.pop(0), model_version=model,
+                               usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=40,
+                                                              thoughts_token_count=10, cached_content_token_count=0),
+                               candidates=[SimpleNamespace(finish_reason="STOP")])
+
+
+def test_gemini_adapter_shape_and_retry():
+    from app.services.llm.gemini_provider import GeminiProvider
+
+    fake = FakeGemini(["not json", GOOD])
+    p = GeminiProvider(make_settings(), "gem-text", "gem-vision", client=fake)
+    res = p.extract_from_images(ImageInput(pages=[(2, b"\xff\xd8", "image/jpeg")]), CTX)
+    call = fake.calls[0]
+    assert call["model"] == "gem-vision" and call["config"].response_json_schema == extraction_schema()
+    assert call["config"].system_instruction.startswith("You extract structured data")
+    assert call["contents"][0] == "Page 2:" and "pages 2" in call["contents"][-1]
+    assert res.retried and res.usage.input_tokens == 200 and res.usage.output_tokens == 100
+    assert len(res.extraction.labs) == 3
+
+
+def test_gemini_selected_from_key():
+    from app.services.llm import resolve_provider
+
+    c = resolve_provider(make_settings(llm_provider="gemini", gemini_api_key="g-test"))
+    assert (c.name, c.text_model, c.vision_model) == ("gemini", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite")
+
+
+def test_gemini_retries_transient_errors():
+    from app.services.llm.gemini_provider import GeminiProvider
+
+    class Busy(Exception):
+        code = 503
+
+    fake = FakeGemini([GOOD])
+    real = fake.generate
+    calls = {"n": 0}
+
+    def flaky(**kw):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise Busy()
+        return real(**kw)
+
+    fake.models = SimpleNamespace(generate_content=flaky)
+    p = GeminiProvider(make_settings(), "t", "v", client=fake)
+    p.backoff_seconds = 0
+    assert len(p.extract_from_text(TextInput(source="pdf", pages=[(1, "x")]), CTX).extraction.labs) == 3
+    assert calls["n"] == 3
+    class Bad(Exception):
+        code = 400
+
+    fake.models = SimpleNamespace(generate_content=lambda **kw: (_ for _ in ()).throw(Bad()))
+    with pytest.raises(ServiceError):
+        p.extract_from_text(TextInput(source="pdf", pages=[(1, "x")]), CTX)

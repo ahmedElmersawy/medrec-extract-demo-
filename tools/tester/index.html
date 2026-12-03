@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document tester</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#16181f;--muted:#5d6273;--line:#dfe2ea;--accent:#1d2bd8;--ok:#18794e;--warn:#9a5b00;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Inter,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+h1{font-size:20px;margin:0}.st{font-size:13px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:20px 24px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.drop{border:2px dashed #b8bfd4;border-radius:12px;background:var(--card);padding:28px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--accent);background:#eef0ff}.drop b{font-size:17px}
+.note{font-size:13px;color:var(--warn);margin:10px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
+.card h2{font-size:16px;margin:0 0 6px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:#eef0f5}
+.pill.ok{background:#e3f4ec;color:var(--ok)}.pill.warn{background:#fdf0dc;color:var(--warn)}.pill.bad{background:#fde5e3;color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}th,td{text-align:start;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f3f4f8;font-weight:600}h3{font-size:14px;margin:12px 0 2px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--accent);font-size:14px}
+pre{background:#0f1220;color:#e6e8f2;padding:12px;border-radius:8px;overflow:auto;max-height:480px;font-size:12.5px}
+.saved{font-size:13px;color:var(--ok)}.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+aside .card{margin-top:0}aside ul{list-style:none;padding:0;margin:6px 0 0;max-height:70vh;overflow:auto}
+aside li button{width:100%;text-align:start;border:0;background:none;padding:6px 4px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+aside li button:hover{background:#f3f4f8}.empty{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Document tester</h1>
+  <span class="st" id="status">checking service…</span>
+</header>
+<main>
+  <section>
+    <label class="drop" id="drop">
+      <input type="file" id="files" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.tif,.tiff,.heic,.heif,.docx">
+      <b>Drop files here, or click to choose</b><br>
+      <span class="st">PDF · JPG/PNG/WEBP · TIFF · HEIC (iPhone) · Word .docx — Arabic or English</span>
+    </label>
+    <p class="note">Test documents only: each page is sent to the AI provider shown above. No real patient files unless names and IDs are removed.</p>
+    <div id="out"></div>
+  </section>
+  <aside>
+    <div class="card"><h2>Saved results <button class="btn" id="refresh" type="button">Refresh</button></h2>
+      <div class="st">Folder: <code>my_test_results/</code></div>
+      <ul id="list"></ul></div>
+  </aside>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+async function status() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    const st = $("status"); st.textContent = "";
+    const dot = el("span", null, "dot");
+    if (s.service !== "up") { dot.style.background = "var(--bad)"; st.append(dot, "Service not running — start it with: make try"); return; }
+    const mock = s.provider === "mock";
+    dot.style.background = mock ? "var(--warn)" : "var(--ok)";
+    st.append(dot, mock ? "Service up · MOCK mode (no API key): results will be empty"
+      : `Service up · provider: ${s.provider} · text: ${s.text_model} · images: ${s.vision_model}`);
+  } catch { $("status").textContent = "tester not reachable"; }
+}
+
+function table(headers, rows) {
+  const t = el("table"), hr = el("tr");
+  headers.forEach((h) => hr.append(el("th", h)));
+  t.append(hr);
+  rows.forEach((r) => { const tr = el("tr"); r.forEach((c) => { const td = el("td", c ?? ""); td.dir = "auto"; tr.append(td); }); t.append(tr); });
+  return t;
+}
+
+function render(name, payload) {
+  const card = el("div", null, "card");
+  const r = payload.result || {};
+  const h = el("h2"); h.append(el("span", name));
+  if (r.status === "success") {
+    h.append(el("span", r.document_type, "pill"));
+    h.append(el("span", r.needs_review ? "needs review" : "no review flag", "pill " + (r.needs_review ? "warn" : "ok")));
+    card.append(h);
+    const m = el("div", null, "meta");
+    [["method", r.extraction_method], ["language", r.language], ["organization", r.organization],
+     ["report date", r.report_date ?? "null"], ["printed date", r.report_date_original], ["pages", r.pages_processed]]
+      .forEach(([k, v]) => { const s = el("span"); s.append(el("b", k + ": "), document.createTextNode(v ?? "—")); s.dir = "auto"; m.append(s); });
+    card.append(m);
+    if (r.review_reasons?.length) card.append(el("div", "Review reasons: " + r.review_reasons.join(", "), "st"));
+    card.append(el("h3", `Pages (${r.routes.length})`));
+    card.append(table(["page", "read as", "why"], r.routes.map((x) => [x.page, x.branch, x.reason])));
+    card.append(el("h3", `Labs (${r.labs.length})`));
+    if (r.labs.length) card.append(table(["test", "value", "unit", "range", "flag", "page"],
+      r.labs.map((x) => [x.test_name, x.value, x.unit, x.reference_range, x.flag, x.page])));
+    card.append(el("h3", `Medications (${r.medications.length})`));
+    if (r.medications.length) card.append(table(["name", "dosage", "route", "frequency", "duration", "instructions", "page"],
+      r.medications.map((x) => [x.name, x.dosage, x.route, x.frequency, x.duration, x.instructions, x.page])));
+  } else {
+    h.append(el("span", `error ${payload.http_status ?? ""} ${r.error_code ?? ""}`, "pill bad"));
+    card.append(h, el("div", r.message || r.detail || "", "st"));
+  }
+  if (payload.saved_as) card.append(el("div", "Saved: " + payload.saved_as, "saved"));
+  const d = el("details"); d.append(el("summary", "Full JSON")); d.append(el("pre", JSON.stringify(r, null, 2)));
+  card.append(d);
+  return card;
+}
+
+async function send(file) {
+  const wait = el("div", `Reading ${file.name}… (photos and scans take 10–60 s)`, "card st");
+  $("out").prepend(wait);
+  const fd = new FormData(); fd.append("file", file);
+  try {
+    const resp = await fetch("/api/test", { method: "POST", body: fd });
+    const payload = await resp.json();
+    wait.replaceWith(render(file.name, resp.ok ? payload : { http_status: resp.status, result: { message: payload.detail } }));
+  } catch (e) { wait.textContent = `${file.name}: failed (${e})`; }
+  list();
+}
+
+async function list() {
+  const items = await (await fetch("/api/results")).json();
+  const ul = $("list"); ul.textContent = "";
+  if (!items.length) { ul.append(el("li", "No results yet.", "empty")); return; }
+  items.forEach((it) => {
+    const li = el("li"), b = el("button", it.name); b.type = "button";
+    b.onclick = async () => { const p = await (await fetch("/api/results/" + encodeURIComponent(it.name))).json(); $("out").prepend(render(it.name, p)); };
+    li.append(b); ul.append(li);
+  });
+}
+
+const drop = $("drop");
+$("files").onchange = async (e) => { for (const f of e.target.files) await send(f); e.target.value = ""; };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = async (e) => { e.preventDefault(); drop.classList.remove("over"); for (const f of e.dataTransfer.files) await send(f); };
+$("refresh").onclick = list;
+status(); list(); setInterval(status, 15000);
+}
+</script>
+</body>
+</html>

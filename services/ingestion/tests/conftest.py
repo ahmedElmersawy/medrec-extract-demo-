@@ -10,7 +10,7 @@ from svc_helpers import make_settings
 
 from app.main import create_app
 
-SECRET_ENV = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "INTERNAL_API_KEY", "LLM_PROVIDER", "TEXT_MODEL", "VISION_MODEL")
+SECRET_ENV = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "INTERNAL_API_KEY", "LLM_PROVIDER", "TEXT_MODEL", "VISION_MODEL")
 
 
 @pytest.fixture(autouse=True)

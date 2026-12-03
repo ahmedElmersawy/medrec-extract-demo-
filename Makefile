@@ -7,7 +7,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets eval-ingestion
+.PHONY: setup dataset run eval app test check-keys service service-test service-requirements service-docker datasets eval-ingestion try
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra ocr-paddle --extra service --extra datasets
@@ -74,3 +74,7 @@ PROVIDER ?= auto
 eval-ingestion:
 	$(UV) run python -m medrec.eval.ingestion --limit-per-dataset $(LIMIT) --split $(SPLIT) --provider $(PROVIDER) \
 		$(if $(DATASETS),--datasets $(DATASETS),) $(if $(DRY_RUN),--dry-run,) $(if $(YES),--yes,) $(ARGS)
+
+# ---- Try your own files: service (port 8000) + tester page (http://localhost:8080); JSON saved to my_test_results/
+try:
+	$(UV) run python -m tools.tester.launch

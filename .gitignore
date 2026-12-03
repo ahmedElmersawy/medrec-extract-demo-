@@ -33,3 +33,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 .DS_Store
+
+# Tester output (may contain document text)
+my_test_results/*
+!my_test_results/README.md

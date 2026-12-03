@@ -189,7 +189,7 @@ def _med_line(rng: random.Random, arabic: bool, patterns: set[str], page: int) -
     if kind == "drops":
         freq = rng.choice(["1 drop TID", "2 drops BID", "قطرة ٣ مرات يوميا"])
     if kind == "injection":
-        freq = rng.choice(["OD", "once daily", "10 units at bedtime", "مرة يوميا"])
+        freq = rng.choice(["OD", "once daily", "at bedtime", "مرة يوميا"])  # frequency only, no dose inside
     duration = rng.choice(V.DURATIONS)
     instr = rng.choice(V.INSTRUCTIONS)
     if "abbreviation" in patterns:

@@ -12,12 +12,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 SERVICE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = SERVICE_DIR.parent.parent
 
-ProviderName = Literal["anthropic", "openai", "mock"]
+ProviderName = Literal["anthropic", "openai", "gemini", "mock"]
 
 # Defaults per provider. OpenAI has none on purpose: set TEXT_MODEL / VISION_MODEL explicitly.
 DEFAULT_MODELS: dict[str, tuple[str | None, str | None]] = {
     "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5"),
     "openai": (None, None),
+    # On 2026-12-03 only flash-lite answered for the AI Studio key (Flash models: 503 overloaded, 2.5: 404).
+    # Set VISION_MODEL=gemini-3.8-flash in .env once Flash is available again.
+    "gemini": ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
     "mock": ("mock", "mock"),
 }
 
@@ -37,6 +40,7 @@ class Settings(BaseSettings):
     llm_provider: ProviderName = "anthropic"
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
     text_model: str | None = None
     vision_model: str | None = None
     llm_timeout_seconds: float = 60.0
@@ -76,7 +80,8 @@ class Settings(BaseSettings):
         return [h.strip().lower() for h in self.allowed_url_hosts.split(",") if h.strip()]
 
     def provider_key(self, provider: str) -> SecretStr | None:
-        return {"anthropic": self.anthropic_api_key, "openai": self.openai_api_key}.get(provider)
+        return {"anthropic": self.anthropic_api_key, "openai": self.openai_api_key,
+                "gemini": self.gemini_api_key}.get(provider)
 
 
 @lru_cache

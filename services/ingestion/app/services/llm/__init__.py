@@ -48,6 +48,10 @@ def build_provider(settings: Settings) -> tuple[LLMProvider, ProviderChoice]:
         from app.services.llm.anthropic_provider import AnthropicProvider
 
         return AnthropicProvider(settings, choice.text_model, choice.vision_model), choice
+    if choice.name == "gemini":
+        from app.services.llm.gemini_provider import GeminiProvider
+
+        return GeminiProvider(settings, choice.text_model, choice.vision_model), choice
     from app.services.llm.openai_provider import OpenAIProvider
 
     return OpenAIProvider(settings, choice.text_model, choice.vision_model), choice
