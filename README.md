@@ -1,4 +1,4 @@
-# Medical Records.ai — extraction demo, evaluation harness and ingestion service
+# Medical Records extraction demo, evaluation harness and ingestion service
 
 > **Demo with synthetic data. Not for clinical use.** No HIPAA or PDPL compliance is claimed.
 
