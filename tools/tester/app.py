@@ -4,7 +4,8 @@
     open http://localhost:8080
 
 The page sends each file to this small app, which forwards it to the ingestion service with the internal key
-(the key never reaches the browser) and saves the JSON answer to json_results/<same name as your file>.json. The service itself still
+(the key never reaches the browser) and saves the JSON answer to json_results/<same name as your file>.json,
+with a copy of the file itself next to it (json_results/<name>.<ext>). The service itself still
 keeps nothing on disk. Local use only: it listens on 127.0.0.1.
 """
 
@@ -62,6 +63,9 @@ def test(file: UploadFile = File(...)) -> JSONResponse:
     stem = re.sub(r"[/:\\]", "_", Path(name).stem) or "upload"  # same name as your file (my_photo.jpg -> my_photo.json)
     out = RESULTS / f"{stem}.json"  # testing the same file again replaces its JSON
     out.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Keep a copy of the tested file next to its JSON, so the folder shows the document and its data together.
+    # (Local tester only: the ingestion service itself still keeps nothing.)
+    (RESULTS / f"{stem}{Path(name).suffix.lower()}").write_bytes(data)
     review = {"needs_review": r.headers.get("x-needs-review") == "true",
               "reasons": [x for x in r.headers.get("x-review-reasons", "").split(",") if x]}
     return JSONResponse({"saved_as": f"json_results/{out.name}", "http_status": r.status_code, "result": body,
