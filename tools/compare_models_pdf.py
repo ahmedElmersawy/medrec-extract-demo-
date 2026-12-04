@@ -218,12 +218,6 @@ def main() -> int:
     story += [PageBreak(), Paragraph("Results found per document, by folder", S["h"]),
               R.img(grouped_chart(data, "folder", "Lab tests + medicines found per document",
                                   lambda rs: R.avg([r["labs"] + r["medications"] for r in rs]), ""), W)]
-    story += [Spacer(1, 10), Paragraph("Where the answers are", S["h"])]
-    story += [Paragraph("•&nbsp; " + x, S["p"]) for x in (
-        "Gemini: “photos test by claude v2” · Haiku: “photos test by claude v2 - Haiku” · Sonnet: “… - Sonnet” · "
-        "Opus: “… - Opus”. Each folder has its own detailed PDF and every file with its JSON answer.",
-        "One caution: a few documents appear several times in different forms (scan, photo, PDF). A model given "
-        "two copies in one batch may have reused its reading; we asked it not to, but cannot fully rule it out.")]
 
     OUT.parent.mkdir(exist_ok=True)
     SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
