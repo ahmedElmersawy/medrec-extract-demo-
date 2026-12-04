@@ -340,6 +340,8 @@ def main() -> int:
     suffix = SET.removeprefix("real_data_for_test").replace("_", " ")  # "", " v2"
     if args.model:
         suffix += f" - {args.model.capitalize()}"
+    elif SET != "real_data_for_test":
+        suffix += " - Gemini"  # the service run (Gemini), next to the "- Haiku/Sonnet/Opus" folders
     OUT = REPO / f"photos test by claude{suffix}"
     PDF = OUT / f"Test results report{suffix}.pdf"
     rows = load()

@@ -74,7 +74,7 @@ def gemini_costs() -> dict[str, float]:
         if r.get("set") == SET:
             log[r["file"]] = r
     answers = {p.name.removesuffix(" (AI result).json"): p
-               for p in (REPO / "photos test by claude v2").rglob("* (AI result).json")}
+               for p in (REPO / "photos test by claude v2 - Gemini").rglob("* (AI result).json")}
     out = {}
     for src in (p for p in (REPO / SET).rglob("*") if p.is_file() and p.suffix.lower() in DOC_EXT):
         r, ans = log.get(src.name), answers.get(src.stem)
