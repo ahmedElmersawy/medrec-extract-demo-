@@ -41,6 +41,10 @@ def load(log: str) -> list[dict]:
             r = json.loads(line)
             if r.get("set") == SET:
                 r["folder"] = R.FOLDER_LABEL.get(r.get("folder") or "", r.get("folder") or "")
+                # Fair comparison: the handwriting flag is left out. In the v1 format the service does not ask
+                # Gemini about handwriting, so only the Claude runs could ever raise it.
+                r["review_reasons"] = [x for x in r["review_reasons"] if x != "handwriting_present"]
+                r["needs_review"] = bool(r["review_reasons"])
                 latest[r["file"]] = r
     return list(latest.values())
 
@@ -94,6 +98,64 @@ def grouped_chart(data: dict[str, list[dict]], key: str, title: str, fn, unit: s
     return buf
 
 
+REASONS = [("document_type_other", "Document type is “other” (not a lab report, prescription, radiology report "
+             "or discharge summary)"),
+           ("no_items_extracted", "Called a lab report or prescription, but no results were pulled out"),
+           ("medication_missing_dosage_or_frequency", "A medicine without its dose or how often to take it"),
+           ("lab_value_without_test_name", "A lab value without a test name"),
+           ("text_layer_garbled_fallback_to_vision", "Broken PDF text, read from the image instead (service only)")]
+
+
+def why_flags(data: dict[str, list[dict]], W: float) -> list:
+    from collections import Counter
+    S = R.S
+    c = {m: Counter(x for r in rs for x in r["review_reasons"]) for m, rs in data.items()}
+    types = {m: Counter(r["document_type"] for r in rs) for m, rs in data.items()}
+    flagged = {m: sum(r["needs_review"] for r in rs) for m, rs in data.items()}
+    short = {m: m.replace("Claude ", "").replace(" 3.5 Flash-Lite", "") for m in data}
+    head = [""] + [short[m] for m in data]
+    rows = [head, ["Documents flagged"] + [str(flagged[m]) for m in data]]
+    rows += [[Paragraph(label, S["cell"])] + [str(c[m][k]) for m in data] for k, label in REASONS]
+    rows += [[Paragraph("Labelled radiology report or discharge summary (never flagged)", S["cell"])]
+             + [str(types[m]["radiology_report"] + types[m]["discharge_summary"]) for m in data]]
+    t = R.table(rows, [W * 0.44] + [W * 0.14] * len(data))
+    g, h, s_, o = (next((m for m in data if k in m), None) for k in ("Gemini", "Haiku", "Sonnet", "Opus"))
+    out = [PageBreak(), Paragraph("Why some models are flagged more than others", S["h"]),
+           Paragraph("A flag is not an error. It means “a person should check this before it is used”. Flags are "
+                     "raised by fixed rules in code, never by the model. A document can have more than one reason. "
+                     "The handwriting rule is left out here, because only the Claude runs could raise it.",
+                     S["p"]), t, Spacer(1, 8)]
+    notes = []
+    if g:
+        notes.append(f"<b>Gemini ({flagged[g]} flagged, the fewest):</b> it labels most clinical notes as radiology "
+                     f"reports or discharge summaries ({types[g]['radiology_report'] + types[g]['discharge_summary']}"
+                     f" documents), and those types are never flagged. It calls only {c[g]['document_type_other']} "
+                     "documents “other”. It also never calls a document a lab report unless it finds results in "
+                     "it, so the “nothing pulled out” rule never fires. Fewer flags here does not mean better "
+                     "reading: it reads about as well as the others.")
+    if h:
+        notes.append(f"<b>Haiku ({flagged[h]} flagged, the most):</b> {c[h]['document_type_other']} documents "
+                     f"“other”, plus the most lab reports or prescriptions with nothing pulled out "
+                     f"({c[h]['no_items_extracted']}) and the most medicines without a dose "
+                     f"({c[h]['medication_missing_dosage_or_frequency']}). It lists drug names even when the dose "
+                     "is not printed, which the rules flag.")
+    if s_:
+        notes.append(f"<b>Sonnet ({flagged[s_]} flagged):</b> calls the most documents “other” "
+                     f"({c[s_]['document_type_other']}); almost all its flags come from that. It has the fewest empty "
+                     f"lab reports or prescriptions among the Claude models ({c[s_]['no_items_extracted']}).")
+    if o:
+        notes.append(f"<b>Opus ({flagged[o]} flagged):</b> in between: {c[o]['document_type_other']} “other”, "
+                     f"{c[o]['no_items_extracted']} lab reports or prescriptions with nothing pulled out (often "
+                     "pathology or imaging results with no table of values), and "
+                     f"{c[o]['medication_missing_dosage_or_frequency']} medicines without a dose.")
+    notes.append("<b>Bottom line:</b> the difference in flags comes mostly from how each model names the type of "
+                 "document, not from how well it reads. The test files do not say which type is correct, so no "
+                 "model can be called right or wrong on this yet. Giving the models one clear list of document "
+                 "types with examples would make them agree, and make the flag counts comparable.")
+    out += [Paragraph("•&nbsp; " + x, S["p"]) for x in notes]
+    return out
+
+
 def main() -> int:
     data = {m: load(log) for m, log, _ in MODELS if (REPO / "json_results" / log).exists()}
     W = A4[0] - 4 * cm
@@ -145,6 +207,7 @@ def main() -> int:
     story += [Paragraph("Side by side", S["h"]), t, Spacer(1, 4),
               Paragraph("* Only documents that come with their correct text. ** Average lab results pulled out of "
                         "each of the 5 Egyptian lab reports (no correct answer to compare with).", S["small"])]
+    story += why_flags(data, W)
     story += [PageBreak(), Paragraph("Text accuracy by difficulty", S["h"]),
               R.img(grouped_chart(data, "kind", "Text accuracy (%)", acc, "%", 100), W)]
     story += [PageBreak(), Paragraph("Text accuracy by folder", S["h"]),
