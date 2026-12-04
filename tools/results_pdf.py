@@ -68,9 +68,16 @@ def load() -> list[dict]:
             r = json.loads(line)
             r.setdefault("set", "own uploads" if r["kind"] == OWN else "real_data_for_test")
             r["folder"] = FOLDER_LABEL.get(r.get("folder") or "", r.get("folder") or "")
+            if MODEL.startswith("Google"):  # estimated paid-tier price (the run itself used the free key)
+                r.setdefault("cost_usd", GEMINI_COSTS().get(r["file"]) if r["set"] == SET else None)
             if r["set"] == SET or (SET == "real_data_for_test" and r["set"] == "own uploads"):
                 latest[r["file"]] = r
     return list(latest.values())
+
+
+def GEMINI_COSTS() -> dict:  # noqa: N802
+    f = REPO / "json_results" / "_gemini_costs_v2.json"
+    return json.loads(f.read_text()) if f.exists() and SET == "real_data_for_test_v2" else {}
 
 
 def avg(xs: list[float]) -> float | None:
@@ -272,7 +279,7 @@ def build_pdf(rows: list[dict]) -> None:
 
 def fmt_cost(v: float | None) -> str:
     if v is None:
-        return "free" if MODEL.startswith("Google") else "—"
+        return "—"
     return f"${v:.4f}" if v < 0.01 else f"${v:.3f}"
 
 
@@ -282,7 +289,10 @@ def time_cost_line(rows: list[dict]) -> str:
     approx = "" if MODEL.startswith("Google") else " (approximate: each worker's time ÷ its files)"
     t = (f"<b>Time:</b> {sum(secs) / 60:.1f} minutes in total, {sum(secs) / len(secs):.1f} s per file on average"
          f"{approx}." if secs else "<b>Time:</b> not measured.")
-    if costs:
+    if costs and MODEL.startswith("Google"):
+        c = (f" <b>Cost:</b> $0, it ran on the free Gemini key. At paid prices it would be about ${sum(costs):.2f} "
+             f"in total, ${sum(costs) / len(costs):.4f} per file (estimate).")
+    elif costs:
         c = (f" <b>Cost:</b> about ${sum(costs):.2f} in total, ${sum(costs) / len(costs):.4f} per file on average "
              "(estimated API price; this test ran on the Claude plan, not billed per file).")
     elif MODEL.startswith("Google"):

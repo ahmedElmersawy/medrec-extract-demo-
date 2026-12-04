@@ -61,6 +61,37 @@ def est_cost(model: str, src: Path, answer: dict | None) -> float | None:
     return round(llm_cost(API_MODEL[model], input_tokens=tokens_in, output_tokens=tokens_out).usd, 5)
 
 
+def gemini_costs() -> dict[str, float]:
+    """Estimated paid-tier price of each Gemini answer in the v2 run (it ran on the free key, so it cost $0).
+    Same method as for Claude: prompt + input (1,120 tokens per page image, Gemini 3 default; or the PDF's text
+    for text-layer PDFs) + output (the answer; text-layer PDFs get raw_text from the PDF, not the model)."""
+    import pymupdf
+    from medrec.costs import prices
+    img_tok = prices()["llm"]["gemini-3.5-flash-lite"]["image_tokens_default"]
+    log = {}
+    for line in (REPO / "json_results" / "_test_log.jsonl").read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        if r.get("set") == SET:
+            log[r["file"]] = r
+    answers = {p.name.removesuffix(" (AI result).json"): p
+               for p in (REPO / "photos test by claude v2").rglob("* (AI result).json")}
+    out = {}
+    for src in (p for p in (REPO / SET).rglob("*") if p.is_file() and p.suffix.lower() in DOC_EXT):
+        r, ans = log.get(src.name), answers.get(src.stem)
+        if not r or not r["ok"] or ans is None:
+            continue
+        d = json.loads(ans.read_text(encoding="utf-8"))
+        if r["method"] == "pdf_text_llm":
+            tin = PROMPT_TOKENS + sum(text_tokens_estimate(pg.get_text()) for pg in pymupdf.open(src))
+            d = {k: v for k, v in d.items() if k != "raw_text"}
+        else:
+            pages = len(pymupdf.open(src)) if src.suffix.lower() == ".pdf" else 1
+            tin = PROMPT_TOKENS + pages * img_tok
+        tout = text_tokens_estimate(json.dumps(d, ensure_ascii=False))
+        out[src.name] = round(llm_cost("gemini-3.5-flash-lite", input_tokens=tin, output_tokens=tout).usd, 5)
+    return out
+
+
 def review(d: dict) -> list[str]:
     out: list[str] = []
     for lab in d.get("labs") or []:
@@ -85,6 +116,9 @@ def main() -> int:
     ap.add_argument("--durations", help="JSON {model: {stem: seconds}} (approximate per-file times)")
     dur = ap.parse_args().durations or RUNS / "durations_approx.json"
     durations = json.loads(Path(dur).read_text()) if Path(dur).exists() else {}
+    gc = gemini_costs()
+    (REPO / "json_results" / "_gemini_costs_v2.json").write_text(json.dumps(gc, indent=1), encoding="utf-8")
+    print(f"gemini  est. paid-tier cost ${sum(gc.values()):.2f} for {len(gc)} answers (it ran free)")
     files = [p for p in sorted((REPO / SET).rglob("*")) if p.is_file() and p.suffix.lower() in DOC_EXT]
     for model_dir in sorted(p for p in RUNS.iterdir() if p.is_dir() and not p.name.endswith("_pdf")):
         model = model_dir.name

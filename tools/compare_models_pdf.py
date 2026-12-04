@@ -35,6 +35,8 @@ MODELS = [  # name, log, colour (validated categorical slots 1-4 of the dataviz 
 
 
 def load(log: str) -> list[dict]:
+    gc = json.loads((REPO / "json_results" / "_gemini_costs_v2.json").read_text()) if log == "_test_log.jsonl" \
+        and (REPO / "json_results" / "_gemini_costs_v2.json").exists() else {}
     latest: dict[str, dict] = {}
     for line in (REPO / "json_results" / log).read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -45,6 +47,8 @@ def load(log: str) -> list[dict]:
                 # Gemini about handwriting, so only the Claude runs could ever raise it.
                 r["review_reasons"] = [x for x in r["review_reasons"] if x != "handwriting_present"]
                 r["needs_review"] = bool(r["review_reasons"])
+                if gc:
+                    r["cost_usd"] = gc.get(r["file"])
                 latest[r["file"]] = r
     return list(latest.values())
 
@@ -176,8 +180,7 @@ def main() -> int:
         gem = m.startswith("Gemini")
         trows.append([m, f"{sum(secs) / 60:.1f} min" + ("" if gem else " ≈"),
                       f"{sum(secs) / len(secs):.1f} s" + ("" if gem else " ≈"),
-                      "free (free key)" if gem else f"${sum(costs) / len(costs):.4f}",
-                      "$0" if gem else f"${sum(costs):.2f}"])
+                      f"${sum(costs) / len(costs):.4f}", f"${sum(costs):.2f}" + (" ($0 paid)" if gem else "")])
     tt = R.table(trows, [W * x for x in (.24, .16, .16, .2, .24)])
 
     hard = {}
@@ -198,6 +201,7 @@ def main() -> int:
         Paragraph("Average text accuracy: how much of the correct text each model read.", S["small"]),
         Paragraph("Main findings", S["h"]),
     ]
+    cost = {m: sum(r.get("cost_usd") or 0 for r in rs) for m, rs in data.items()}
     f = [
         f"<b>Most accurate reader:</b> {best} ({acc(data[best]):.1f}%). The gap between models is small "
         f"({min(acc(v) for v in data.values()):.1f}%–{max(acc(v) for v in data.values()):.1f}%): all four read "
@@ -210,18 +214,22 @@ def main() -> int:
         "layer, adds its own review checks, and its time is measured). The Claude models read every page as an "
         "image inside Claude Code with the same instructions and JSON format; their review flags use the same "
         "rules, applied afterwards, and their time is not comparable. Treat close numbers as a tie.",
-        "<b>Cost:</b> the Claude runs used the Claude plan, not the API. In the real service each model is billed "
-        "per page; Haiku is by far the cheapest Claude model, Opus the most expensive.",
+        "<b>Cost (paid prices, estimated):</b> " + ", ".join(
+            f"{m} ${sum(r.get('cost_usd') or 0 for r in rs):.2f}" for m, rs in data.items())
+        + " for all 105 files. Haiku and Gemini cost almost nothing; the most expensive model costs about "
+        + f"{max(cost.values()) / max(min(cost.values()), 1e-9):.0f}× the cheapest.",
     ]
     story += [Paragraph("•&nbsp; " + x, S["p"]) for x in f]
     story += [Paragraph("Side by side", S["h"]), t, Spacer(1, 4),
               Paragraph("* Only documents that come with their correct text. ** Average lab results pulled out of "
                         "each of the 5 Egyptian lab reports (no correct answer to compare with).", S["small"]),
               Paragraph("Time and cost", S["h"]), tt, Spacer(1, 4),
-              Paragraph("Gemini: time measured for every file; cost $0 (free Gemini key). Claude (≈): time is each "
-                        "worker's total time ÷ its files; cost is the estimated Claude API price per file (image and "
-                        "answer size × the published prices). This test itself ran on the Claude plan, not billed "
-                        "per file.", S["small"])]
+              Paragraph("Cost = estimated price per file at each provider's published paid prices (checked "
+                        "2026-12-02/03): input (prompt + page images, or the PDF text) and output (the answer) × "
+                        "price per token. Gemini 3.5 Flash-Lite: $0.30 / $2.50 per million tokens, 1,120 tokens per "
+                        "page image. Nothing was actually paid: Gemini ran on the free key, Claude on the Claude "
+                        "plan. Time: measured per file for Gemini; for Claude (≈) each worker's total time ÷ its "
+                        "files.", S["small"])]
     story += why_flags(data, W)
     story += [PageBreak(), Paragraph("Text accuracy by difficulty", S["h"]),
               R.img(grouped_chart(data, "kind", "Text accuracy (%)", acc, "%", 100), W)]
