@@ -169,6 +169,16 @@ def main() -> int:
                      str(sum(r["labs"] + r["medications"] for r in rs)),
                      f"{R.avg([r['labs'] for r in egypt]):.1f} per report" if egypt else "—"])
     t = R.table(rows, [W * x for x in (.24, .12, .15, .12, .17, .20)])
+    trows = [["Model", "Total time", "Time per file", "Cost per file", "Total cost (105 files)"]]
+    for m, rs in data.items():
+        secs = [r["seconds"] for r in rs if r["seconds"] is not None]
+        costs = [r["cost_usd"] for r in rs if r.get("cost_usd") is not None]
+        gem = m.startswith("Gemini")
+        trows.append([m, f"{sum(secs) / 60:.1f} min" + ("" if gem else " ≈"),
+                      f"{sum(secs) / len(secs):.1f} s" + ("" if gem else " ≈"),
+                      "free (free key)" if gem else f"${sum(costs) / len(costs):.4f}",
+                      "$0" if gem else f"${sum(costs):.2f}"])
+    tt = R.table(trows, [W * x for x in (.24, .16, .16, .2, .24)])
 
     hard = {}
     for m, rs in data.items():
@@ -206,7 +216,12 @@ def main() -> int:
     story += [Paragraph("•&nbsp; " + x, S["p"]) for x in f]
     story += [Paragraph("Side by side", S["h"]), t, Spacer(1, 4),
               Paragraph("* Only documents that come with their correct text. ** Average lab results pulled out of "
-                        "each of the 5 Egyptian lab reports (no correct answer to compare with).", S["small"])]
+                        "each of the 5 Egyptian lab reports (no correct answer to compare with).", S["small"]),
+              Paragraph("Time and cost", S["h"]), tt, Spacer(1, 4),
+              Paragraph("Gemini: time measured for every file; cost $0 (free Gemini key). Claude (≈): time is each "
+                        "worker's total time ÷ its files; cost is the estimated Claude API price per file (image and "
+                        "answer size × the published prices). This test itself ran on the Claude plan, not billed "
+                        "per file.", S["small"])]
     story += why_flags(data, W)
     story += [PageBreak(), Paragraph("Text accuracy by difficulty", S["h"]),
               R.img(grouped_chart(data, "kind", "Text accuracy (%)", acc, "%", 100), W)]

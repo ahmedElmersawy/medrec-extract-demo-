@@ -190,8 +190,7 @@ def build_pdf(rows: list[dict]) -> None:
         Paragraph("* Only for the documents that come with their correct text (scans, iPhone photos, Arabic pages).",
                   S["small"]),
         Spacer(1, 6),
-        Paragraph("<b>What we tested:</b> real documents covering " + ", ".join(k.lower() for k, _ in by_kind)
-                  + f" (file types: {', '.join(k for k, _ in by_type)}). Each answer was saved as JSON.", S["p"]),
+        Paragraph(time_cost_line(rows), S["p"]),
         Paragraph("Main findings", S["h"]),
     ]
     findings = [
@@ -217,14 +216,15 @@ def build_pdf(rows: list[dict]) -> None:
     findings.append("<b>Note:</b> " + note)
     story += [Paragraph("•&nbsp; " + f, S["p"]) for f in findings]
 
-    summary = [["Difficulty", "Files", "Worked", "Text accuracy", "Flagged", "Avg time"]]
+    summary = [["Difficulty", "Files", "Worked", "Text accuracy", "Flagged", "Avg time", "Cost / file"]]
     for k, rs in by_kind:
         a = avg([r["text_accuracy"] for r in rs if r["text_accuracy"] is not None])
         summary.append([k, len(rs), f"{sum(r['ok'] for r in rs)}/{len(rs)}", "—" if a is None else f"{a:.0f}%",
                         f"{sum(r['needs_review'] for r in rs)}/{len(rs)}",
-                        fmt_s(avg([r['seconds'] for r in rs if r['seconds'] is not None]))])
+                        fmt_s(avg([r['seconds'] for r in rs if r['seconds'] is not None])),
+                        fmt_cost(avg([r["cost_usd"] for r in rs if r.get("cost_usd") is not None]))])
     story += [KeepTogether([Paragraph("Results at a glance", S["h"]),
-                            table(summary, [W * x for x in (.36, .1, .12, .16, .12, .14)])])]
+                            table(summary, [W * x for x in (.33, .08, .1, .14, .1, .12, .13)])])]
     story += [PageBreak(), Paragraph("Results by difficulty", S["h"]),
               Paragraph("Each bar is one kind of document. n = number of files tested.", S["small"]), Spacer(1, 6),
               img(charts_png(by_kind), W)]
@@ -241,7 +241,7 @@ def build_pdf(rows: list[dict]) -> None:
               Paragraph("Accuracy = share of the correct text the AI read (— = the dataset has no correct text). "
                         f"The files and their JSON answers are in the folder “{OUT.name}”.", S["small"]),
               Spacer(1, 6)]
-    data = [["File", "Difficulty", "Type", "Result", "Accuracy", "Time", "Labs", "Meds"]]
+    data = [["File", "Difficulty", "Type", "Result", "Accuracy", "Time", "Cost", "Labs", "Meds"]]
     styles = []
     for i, r in enumerate(sorted(rows, key=lambda r: (r["kind"], r["file"])), start=1):
         res = "worked" if r["ok"] else "failed"
@@ -250,8 +250,8 @@ def build_pdf(rows: list[dict]) -> None:
         styles.append(("TEXTCOLOR", (3, i), (3, i), GREEN if res == "worked" else AMBER if r["ok"] else RED))
         data.append([Paragraph(r["file"], S["cell"]), Paragraph(r["kind"], S["cell"]), r["file_type"], res,
                      "—" if r["text_accuracy"] is None else f"{r['text_accuracy']:.0f}%", fmt_s(r["seconds"], 0),
-                     r["labs"], r["medications"]])
-    t = table(data, [W * x for x in (.28, .21, .07, .14, .09, .07, .07, .07)])
+                     fmt_cost(r.get("cost_usd")), r["labs"], r["medications"]])
+    t = table(data, [W * x for x in (.25, .19, .07, .13, .09, .07, .09, .055, .055)])
     t.setStyle(TableStyle(styles))
     story.append(t)
 
@@ -268,6 +268,28 @@ def build_pdf(rows: list[dict]) -> None:
     SimpleDocTemplate(str(PDF), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
                       bottomMargin=2 * cm, title="Test results report", author="Ahmed Elmersawy").build(
         story, onFirstPage=footer, onLaterPages=footer)
+
+
+def fmt_cost(v: float | None) -> str:
+    if v is None:
+        return "free" if MODEL.startswith("Google") else "—"
+    return f"${v:.4f}" if v < 0.01 else f"${v:.3f}"
+
+
+def time_cost_line(rows: list[dict]) -> str:
+    secs = [r["seconds"] for r in rows if r["seconds"] is not None]
+    costs = [r["cost_usd"] for r in rows if r.get("cost_usd") is not None]
+    approx = "" if MODEL.startswith("Google") else " (approximate: each worker's time ÷ its files)"
+    t = (f"<b>Time:</b> {sum(secs) / 60:.1f} minutes in total, {sum(secs) / len(secs):.1f} s per file on average"
+         f"{approx}." if secs else "<b>Time:</b> not measured.")
+    if costs:
+        c = (f" <b>Cost:</b> about ${sum(costs):.2f} in total, ${sum(costs) / len(costs):.4f} per file on average "
+             "(estimated API price; this test ran on the Claude plan, not billed per file).")
+    elif MODEL.startswith("Google"):
+        c = " <b>Cost:</b> $0, it ran on the free Gemini key."
+    else:
+        c = ""
+    return t + c
 
 
 def fmt_s(v: float | None, nd: int = 1) -> str:

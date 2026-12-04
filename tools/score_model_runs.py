@@ -19,7 +19,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
+from medrec.costs import image_tokens, llm_cost, text_tokens_estimate  # noqa: E402
 from tools.tester.app import kind_of, set_and_folder, text_accuracy  # noqa: E402
+
+PROMPT_TOKENS = 1500  # extraction rules + JSON schema sent with every request (estimate)
+API_MODEL = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
 
 SET = "real_data_for_test_v2"
 RUNS = REPO / "json_results_claude"
@@ -29,6 +33,32 @@ DOC_EXT = {".pdf", ".jpg", ".jpeg", ".png", ".heic"}
 
 def present(v: object) -> bool:
     return isinstance(v, str) and v.strip().casefold() not in PLACEHOLDERS
+
+
+def page_sizes(src: Path) -> list[tuple[int, int]]:
+    """Pixel size of every page as the model saw it (PDF pages rendered at 130 dpi, HEIC/JPG/PNG as is)."""
+    if src.suffix.lower() == ".pdf":
+        import pymupdf
+        return [(int(pg.rect.width * 130 / 72), int(pg.rect.height * 130 / 72)) for pg in pymupdf.open(src)]
+    from PIL import Image
+    if src.suffix.lower() == ".heic":
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+    with Image.open(src) as im:
+        return [im.size]
+
+
+def est_cost(model: str, src: Path, answer: dict | None) -> float | None:
+    """Estimated price if this file went through the Claude API (the plan run itself is not billed per file):
+    image tokens after the API's downscale (long edge <= 1568 px, <= 1.15 MP) + prompt, output = the answer."""
+    if model not in API_MODEL or answer is None:
+        return None
+    tokens_in = PROMPT_TOKENS
+    for w, h in page_sizes(src):
+        k = min(1.0, 1568 / max(w, h), (1_150_000 / (w * h)) ** 0.5)
+        tokens_in += image_tokens(int(w * k), int(h * k))
+    tokens_out = text_tokens_estimate(json.dumps(answer, ensure_ascii=False))
+    return round(llm_cost(API_MODEL[model], input_tokens=tokens_in, output_tokens=tokens_out).usd, 5)
 
 
 def review(d: dict) -> list[str]:
@@ -53,7 +83,8 @@ def review(d: dict) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--durations", help="JSON {model: {stem: seconds}} (approximate per-file times)")
-    durations = json.loads(Path(ap.parse_args().durations).read_text()) if ap.parse_args().durations else {}
+    dur = ap.parse_args().durations or RUNS / "durations_approx.json"
+    durations = json.loads(Path(dur).read_text()) if Path(dur).exists() else {}
     files = [p for p in sorted((REPO / SET).rglob("*")) if p.is_file() and p.suffix.lower() in DOC_EXT]
     for model_dir in sorted(p for p in RUNS.iterdir() if p.is_dir() and not p.name.endswith("_pdf")):
         model = model_dir.name
@@ -80,13 +111,16 @@ def main() -> int:
                 "medications": len(d.get("medications") or []) if d else 0,
                 "has_date": bool(d and d.get("report_date")), "has_organization": bool(d and d.get("organization")),
                 "text_accuracy": text_accuracy(d.get("raw_text"), src) if ok else None,
-                "model": f"Claude {model.capitalize()} (via Claude plan)"})
+                "model": f"Claude {model.capitalize()} (via Claude plan)",
+                "cost_usd": est_cost(model, src, d), "cost_kind": "estimated API price"})
         out = REPO / "json_results" / f"_test_log_claude-{model}.jsonl"
         out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
         okn = sum(r["ok"] for r in rows)
         acc = [r["text_accuracy"] for r in rows if r["text_accuracy"] is not None]
         print(f"{model:7s} answers {okn}/{len(rows)}  text accuracy {sum(acc) / max(1, len(acc)):.1f}%  "
-              f"flagged {sum(r['needs_review'] for r in rows)}  -> {out.relative_to(REPO)}")
+              f"flagged {sum(r['needs_review'] for r in rows)}  "
+              f"time {sum(r['seconds'] or 0 for r in rows) / 60:.1f} min  "
+              f"est. API cost ${sum(r['cost_usd'] or 0 for r in rows):.2f}  -> {out.relative_to(REPO)}")
     return 0
 
 
