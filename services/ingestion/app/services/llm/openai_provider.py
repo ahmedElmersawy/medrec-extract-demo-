@@ -26,6 +26,7 @@ from app.services.llm.prompt import SYSTEM_PROMPT, extraction_schema, image_inst
 
 class OpenAIProvider(LLMProvider):
     name = "openai"
+    extra_body: dict | None = None  # vendor-specific request fields (OpenRouter routing)
 
     def __init__(self, settings: Settings, text_model: str, vision_model: str, client: Any = None) -> None:
         self.settings = settings
@@ -36,10 +37,15 @@ class OpenAIProvider(LLMProvider):
                 import openai
             except ImportError as e:  # fail at startup, not on the first request
                 raise RuntimeError("LLM_PROVIDER=openai needs `uv sync --extra service-openai`") from e
-            key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
-            client = openai.OpenAI(api_key=key, timeout=settings.llm_timeout_seconds,
-                                   max_retries=settings.llm_max_retries)
+            client = openai.OpenAI(api_key=self._key(settings), base_url=self._base_url(settings),
+                                   timeout=settings.llm_timeout_seconds, max_retries=settings.llm_max_retries)
         self.client = client
+
+    def _key(self, settings: Settings) -> str | None:
+        return settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
+
+    def _base_url(self, settings: Settings) -> str | None:
+        return None  # the SDK default (api.openai.com)
 
     def _call(self, model: str, content: list[dict], profile: str = "v1.1") -> LLMCallResult:
         t0 = time.perf_counter()
@@ -51,7 +57,8 @@ class OpenAIProvider(LLMProvider):
             try:
                 resp = self.client.chat.completions.create(
                     model=model, response_format=fmt, max_completion_tokens=self.settings.llm_max_output_tokens,
-                    messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": content}])
+                    messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": content}],
+                    **({"extra_body": self.extra_body} if self.extra_body else {}))
             except Exception as e:  # openai is optional: map by class name, no hard import
                 name = type(e).__name__
                 code = "provider_timeout" if "Timeout" in name else "provider_error"

@@ -52,6 +52,10 @@ def build_provider(settings: Settings) -> tuple[LLMProvider, ProviderChoice]:
         from app.services.llm.gemini_provider import GeminiProvider
 
         return GeminiProvider(settings, choice.text_model, choice.vision_model), choice
+    if choice.name == "openrouter":
+        from app.services.llm.openrouter_provider import OpenRouterProvider
+
+        return OpenRouterProvider(settings, choice.text_model, choice.vision_model), choice
     from app.services.llm.openai_provider import OpenAIProvider
 
     return OpenAIProvider(settings, choice.text_model, choice.vision_model), choice

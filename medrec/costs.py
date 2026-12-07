@@ -24,9 +24,18 @@ def prices(path: Path | None = None) -> dict:
     return yaml.safe_load((path or CONFIG_DIR / "prices.yaml").read_text(encoding="utf-8"))
 
 
+def price_entry(model: str) -> dict | None:
+    """Price row for a model id, also for router ids: 'anthropic/claude-sonnet-5.5' -> claude-sonnet-5-5."""
+    table = prices()["llm"]
+    if model in table:
+        return table[model]
+    name = model.split("/")[-1].split(":")[0]  # drop vendor prefix and ':variant' suffix
+    return table.get(name) or table.get(name.replace(".", "-"))
+
+
 def llm_cost(model: str, *, input_tokens: int, output_tokens: int, cache_read_tokens: int = 0,
              cache_write_tokens: int = 0) -> Cost:
-    p = prices()["llm"].get(model)
+    p = price_entry(model)
     if p is None:
         return Cost(0.0, False)
     prompt = input_tokens + cache_read_tokens + cache_write_tokens

@@ -19,6 +19,7 @@ from app.main import create_app
 from app.services.llm.anthropic_provider import FALLBACK_BETA, AnthropicProvider
 from app.services.llm.base import CallContext, ImageInput, TextInput
 from app.services.llm.openai_provider import OpenAIProvider
+from app.services.llm.openrouter_provider import OpenRouterProvider
 from app.services.llm.prompt import extraction_schema
 
 CTX = CallContext(request_id="r", doc_sha256="0" * 64, include_raw_text=True)
@@ -235,3 +236,41 @@ def test_gemini_retries_transient_errors():
     fake.models = SimpleNamespace(generate_content=lambda **kw: (_ for _ in ()).throw(Bad()))
     with pytest.raises(ServiceError):
         p.extract_from_text(TextInput(source="pdf", pages=[(1, "x")]), CTX)
+
+
+def test_openrouter_adapter_routes_safely():
+    fake = FakeOpenAI([GOOD])
+    p = OpenRouterProvider(make_settings(), "google/gemini-3.5-flash-lite", "anthropic/claude-sonnet-5-5", client=fake)
+    p.extract_from_images(ImageInput(pages=[(1, b"\xff\xd8", "image/jpeg")]), CTX)
+    call = fake.calls[0]
+    assert call["model"] == "anthropic/claude-sonnet-5-5"
+    assert call["response_format"]["json_schema"]["strict"] is True
+    # only hosts that honour structured output and do not keep or train on the data
+    assert call["extra_body"]["provider"] == {"require_parameters": True, "data_collection": "deny"}
+
+
+def test_openai_adapter_sends_no_router_fields():
+    fake = FakeOpenAI([GOOD])
+    OpenAIProvider(make_settings(), "t", "v", client=fake).extract_from_text(TextInput(source="pdf", pages=[(1, "x")]), CTX)
+    assert "extra_body" not in fake.calls[0]
+
+
+def test_openrouter_selected_from_key_needs_models():
+    from app.services.llm import resolve_provider
+
+    s = make_settings(llm_provider="openrouter", openrouter_api_key="k", text_model="google/gemini-3.5-flash-lite",
+                      vision_model="anthropic/claude-sonnet-5-5")
+    c = resolve_provider(s)
+    assert (c.name, c.fell_back_to_mock, c.vision_model) == ("openrouter", False, "anthropic/claude-sonnet-5-5")
+    assert s.openrouter_base_url == "https://openrouter.ai/api/v1"
+    with pytest.raises(ValueError):
+        resolve_provider(make_settings(llm_provider="openrouter", openrouter_api_key="k"))
+    assert resolve_provider(make_settings(llm_provider="openrouter")).fell_back_to_mock  # no key -> mock
+
+
+def test_router_model_ids_are_priced():
+    from medrec.costs import llm_cost
+
+    for mid in ("anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5.5", "google/gemini-3.5-flash-lite"):
+        assert llm_cost(mid, input_tokens=1_000_000, output_tokens=0).priced, mid
+    assert llm_cost("anthropic/claude-sonnet-5-5", input_tokens=1_000_000, output_tokens=0).usd == 2.0
