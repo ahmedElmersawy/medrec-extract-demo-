@@ -81,6 +81,22 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
                               provider_fallback_to_mock=choice.fell_back_to_mock,
                               text_model=choice.text_model, vision_model=choice.vision_model)
 
+    if settings.demo_page:
+        from pathlib import Path
+
+        from fastapi.responses import HTMLResponse
+
+        page = (Path(__file__).parent / "static" / "demo.html").read_text(encoding="utf-8")
+
+        @app.get("/demo", response_class=HTMLResponse, include_in_schema=False)
+        def demo() -> HTMLResponse:
+            # The page holds no secret: the tester types the access code, kept in this tab only.
+            return HTMLResponse(page, headers={
+                "Content-Security-Policy": "default-src 'none'; script-src 'self' 'unsafe-inline'; "
+                                           "style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; "
+                                           "frame-ancestors 'none'; base-uri 'none'",
+                "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+
     app.include_router(api)
     return app
 

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medical Records: Layer 0 test page</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#2457c5; --warn:#8a5a00; --warnbg:#fff6e0; --bad:#b3261e; --ok:#1e7a3c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#1f1f1d; --ink:#ececea; --muted:#a3a39c; --line:#33332f; --accent:#7ea3f2; --warn:#f0c46b; --warnbg:#2d2614; --bad:#f2867e; --ok:#7fcf98; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .warn { background:var(--warnbg); color:var(--warn); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:16px; }
+  .warn p { margin:2px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin:0 0 4px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
+  .row > div { flex:1 1 220px; }
+  input[type=password], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font:inherit; }
+  input[type=file] { width:100%; }
+  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
+  button { font:inherit; padding:9px 18px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { margin:0 0 8px; font-weight:600; }
+  #status.bad { color:var(--bad); } #status.ok { color:var(--ok); }
+  .meta { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  pre { margin:0; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:auto; max-height:70vh; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; }
+  .tools { display:flex; gap:8px; margin-bottom:8px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Medical Records: Layer 0 test page</h1>
+  <p class="sub">Upload a report and see the JSON the ingestion service returns.</p>
+
+  <div class="warn" role="note">
+    <p><strong>Test only.</strong> Upload made-up or fully anonymised documents. Do not upload real patient records.</p>
+    <p dir="rtl" lang="ar"><strong>للاختبار فقط.</strong> ارفع مستندات تجريبية أو مجهولة الهوية بالكامل. لا ترفع سجلات مرضى حقيقية.</p>
+  </div>
+
+  <form class="card" id="form">
+    <div class="row">
+      <div>
+        <label for="code">Access code</label>
+        <input type="password" id="code" autocomplete="off" required>
+        <div class="hint">Ask Ahmed for the code. It is kept in this tab only.</div>
+      </div>
+      <div>
+        <label for="profile">JSON format</label>
+        <select id="profile">
+          <option value="v1">v1: spec format (small)</option>
+          <option value="v1.1" selected>v1.1: full format (pages, review flags)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="files">File(s)</label>
+        <input type="file" id="files" multiple required
+               accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.tif,.tiff,.heic,.heif,.avif">
+        <div class="hint">PDF, Word (.docx) or photo. Several photos of one report: select them all, in page order (up to 10).</div>
+      </div>
+      <div style="flex:0 0 auto">
+        <label><input type="checkbox" id="raw" checked> Include raw text</label>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:0">
+      <div style="flex:0 0 auto"><button type="submit" id="go">Extract</button></div>
+    </div>
+  </form>
+
+  <section class="card" id="out" hidden>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="meta" id="meta"></div>
+    <div class="tools" id="tools" hidden>
+      <button type="button" class="secondary" id="copy">Copy JSON</button>
+      <button type="button" class="secondary" id="dl">Download JSON</button>
+    </div>
+    <pre id="json"></pre>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const code = $("code");
+  code.value = sessionStorage.getItem("demo_code") || "";
+  let lastText = "", lastName = "result";
+
+  function show(statusText, cls, meta, body) {
+    $("out").hidden = false;
+    $("status").textContent = statusText;
+    $("status").className = cls;
+    $("meta").textContent = meta || "";
+    $("json").textContent = body || "";
+    $("tools").hidden = !body;
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const files = [...$("files").files];
+    if (!files.length) return;
+    sessionStorage.setItem("demo_code", code.value);
+    const fd = new FormData();
+    if (files.length === 1) fd.append("file", files[0]);
+    else files.forEach((f) => fd.append("files", f));
+    fd.append("include_raw_text", $("raw").checked ? "true" : "false");
+    lastName = files[0].name.replace(/\.[^.]+$/, "") || "result";
+    $("go").disabled = true;
+    show("Working… (a photo or scanned PDF can take up to a minute)", "", "", "");
+    const t0 = performance.now();
+    try {
+      const r = await fetch("/api/v1/ai/ingest-upload?profile=" + encodeURIComponent($("profile").value), {
+        method: "POST", headers: { "X-Internal-API-Key": code.value }, body: fd,
+      });
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      const text = await r.text();
+      let pretty = text;
+      try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) {
+        // Not JSON: an error page from the tunnel (it replaces the service's 502/504 answers).
+        const why = { 502: "The AI model failed or is busy. Please try again in a minute.",
+                      504: "The AI model took too long. Please try again.",
+                      413: "The file is too large." }[r.status] || "Unexpected answer from the server.";
+        show(why, "bad", `HTTP ${r.status} · ${secs} s`, "");
+        return;
+      }
+      lastText = pretty;
+      const meta = [`HTTP ${r.status}`, `${secs} s`, `request id ${r.headers.get("x-request-id") || "-"}`];
+      const nr = r.headers.get("x-needs-review");
+      if (nr) meta.push(`needs review: ${nr}` + (r.headers.get("x-review-reasons") ? ` (${r.headers.get("x-review-reasons")})` : ""));
+      if (r.status === 401) sessionStorage.removeItem("demo_code");
+      show(r.ok ? "Done" : (r.status === 401 ? "Wrong access code" : "The service returned an error"),
+           r.ok ? "ok" : "bad", meta.join(" · "), pretty);
+    } catch (err) {
+      show("Could not reach the service. Check your connection and try again.", "bad", "", "");
+    } finally {
+      $("go").disabled = false;
+    }
+  });
+
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(lastText); $("copy").textContent = "Copied"; }
+    catch (_) { $("copy").textContent = "Copy failed"; }
+    setTimeout(() => ($("copy").textContent = "Copy JSON"), 1500);
+  });
+  $("dl").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lastText], { type: "application/json" }));
+    a.download = lastName + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+})();
+</script>
+</body>
+</html>
