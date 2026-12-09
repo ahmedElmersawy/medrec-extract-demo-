@@ -130,6 +130,14 @@ def score_document(doc_id: str, truth: dict, pred: dict | None, *, error_code: s
     if "error_code" in exp:
         s.expected_ok = error_code == exp["error_code"]
         return s
+    if "error_or_flagged" in exp:  # refused, or answered but flagged and with no values (blank page, tiny image)
+        if pred is None:
+            s.expected_ok = exp["error_or_flagged"] in (None, error_code)
+        else:
+            s.needs_review = bool(pred.get("needs_review"))
+            vals = [x for x in pred.get("labs", []) if present(x.get("value"))] + pred.get("medications", [])
+            s.expected_ok = s.needs_review and not vals
+        return s
     if pred is None:
         return s
     s.needs_review = bool(pred.get("needs_review"))
@@ -176,13 +184,22 @@ def score_document(doc_id: str, truth: dict, pred: dict | None, *, error_code: s
             s.med_dosage_ok += d_ok
             s.med_frequency_ok += f_ok
             s.wrong_values += (not d_ok) + (not f_ok)
-        s.meds_extra = len(p_meds) - len(pairs)
+        # a drug printed elsewhere in the document (given in hospital, stopped...) may be listed or not: never scored
+        also = [ntext(a) for a in truth.get("medications_also_mentioned") or []]
+        matched_p = {j for _, j in pairs}
+        extra = [p for j, p in enumerate(p_meds) if j not in matched_p
+                 and not any(fuzz.token_sort_ratio(a, ntext(p.get("name"))) >= NAME_MIN for a in also)]
+        s.meds_extra = len(extra)
         s.wrong_values += s.meds_extra
 
-    if "document_type" in fields and truth.get("document_type"):
+    if "document_type" in fields and truth.get("document_type_ok"):  # several types are right (pathology, ECG)
+        s.doc_type_ok = pred.get("document_type") in truth["document_type_ok"]
+    elif "document_type" in fields and truth.get("document_type"):
         s.doc_type_ok = pred.get("document_type") == truth["document_type"]
     if "report_date" in fields and "report_date_expected" in truth:
         s.report_date_ok = pred.get("report_date") == truth["report_date_expected"]
+    if "report_date_original" in fields and truth.get("report_date_original_expected"):
+        s.report_date_ok = nval(pred.get("report_date_original")) == nval(truth["report_date_original_expected"])
     if "language" in fields and truth.get("language"):
         s.language_ok = pred.get("language") == truth["language"]
     if "raw_text" in fields and truth.get("raw_text"):

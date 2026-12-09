@@ -21,6 +21,7 @@ data/truth/
 data/synthetic/*
 !data/synthetic/.gitkeep
 data/synthetic_f0/
+data/synthetic_gaps/
 data/manifest_full.csv
 data/originals/
 data/runs/
@@ -57,3 +58,5 @@ real_data_for_test_v2/
 real_data_for_test.zip
 json_results_claude/
 photos test by claude v2 - */
+downloaded_test_data/
+AI_test_files/

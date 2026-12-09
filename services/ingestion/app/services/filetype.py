@@ -48,9 +48,15 @@ class DetectedFile:
 
 
 def sniff(data: bytes) -> str:
-    """Return a kind, or one of: 'ole2', 'ole2_encrypted', 'zip_other', 'avif', 'unknown'."""
+    """Return a kind, or one of: 'ole2', 'ole2_encrypted', 'zip_other', 'avif', 'unknown'.
+
+    Formats with a fixed signature at offset 0 are checked first. A PDF header is accepted anywhere in the
+    first 1 KB (allowed by the PDF spec) only when the file starts with no other known signature: an
+    uncompressed ZIP holding a PDF also has "%PDF-" near its start and must stay a ZIP."""
     head = data[:64]
-    if b"%PDF-" in data[:1024]:
+    if data[128:132] == b"DICM":  # DICOM scan image; its preamble may look like TIFF
+        return "unknown"
+    if head.startswith(b"%PDF-"):
         return "pdf"
     if head.startswith(b"\xff\xd8\xff"):
         return "jpeg"
@@ -77,10 +83,17 @@ def sniff(data: bytes) -> str:
         except zipfile.BadZipFile:
             return "unknown"
         return "docx" if {"[Content_Types].xml", "word/document.xml"} <= names else "zip_other"
+    if b"%PDF-" in data[:1024]:
+        return "pdf"
     return "unknown"
 
 
 def _check_pdf(data: bytes, max_pages: int) -> int:
+    # A complete PDF ends with "%%EOF" (possibly followed by a little padding). Without it the file was cut off
+    # (interrupted download/upload): the PDF library would silently "repair" it and we would return a partial
+    # result with rows missing and no warning. Fail closed instead.
+    if b"%%EOF" not in data[-4096:]:
+        raise ServiceError("corrupt_file", "The PDF is incomplete (cut off); please upload it again.")
     try:
         doc = pymupdf.open(stream=data, filetype="pdf")
     except Exception as e:

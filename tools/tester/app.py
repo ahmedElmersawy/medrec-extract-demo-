@@ -225,6 +225,67 @@ def compare_clear() -> dict:
     return {"cleared": True}
 
 
+# ---- labelling sheet: a person checks the model-drafted answer key of each lab report ----
+LABEL = REPO / "downloaded_test_data" / "labelling_labs"
+LABEL_ID = re.compile(r"^L\d{3}$")
+
+
+def label_index() -> dict:
+    p = LABEL / "index.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def label_path(lid: str) -> Path:
+    if not LABEL_ID.match(lid) or lid not in label_index():
+        raise HTTPException(404, "not found")
+    return LABEL / "answers" / f"{lid}.json"
+
+
+@app.get("/label")
+def label_page() -> FileResponse:
+    return FileResponse(Path(__file__).with_name("label.html"))
+
+
+@app.get("/api/label/list")
+def label_list() -> list[dict]:
+    out = []
+    for lid, meta in label_index().items():
+        p = LABEL / "answers" / f"{lid}.json"
+        d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        rows = d.get("results") or []
+        out.append({"id": lid, "group": meta["group"], "status": d.get("status", "no draft"), "rows": len(rows),
+                    "to_check": sum(r.get("check") in ("differs", "one", "unsure") for r in rows)})
+    return out
+
+
+@app.get("/api/label/doc/{lid}")
+def label_doc(lid: str) -> JSONResponse:
+    p = label_path(lid)
+    if not p.exists():
+        raise HTTPException(404, "no draft yet")
+    return JSONResponse(json.loads(p.read_text(encoding="utf-8")))
+
+
+@app.get("/api/label/image/{lid}")
+def label_image(lid: str) -> FileResponse:
+    label_path(lid)
+    return FileResponse(LABEL / "images" / label_index()[lid]["image"])
+
+
+@app.post("/api/label/doc/{lid}")
+def label_save(lid: str, doc: dict = Body(...)) -> dict:
+    p = label_path(lid)
+    if doc.get("status") not in ("in_progress", "verified"):
+        raise HTTPException(422, "status must be in_progress or verified")
+    if doc.get("status") == "verified" and not (doc.get("reviewer") or "").strip():
+        raise HTTPException(422, "reviewer name needed to mark verified")
+    old = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    keep = {k: old.get(k) for k in ("id", "source", "group", "drafted_by")}
+    doc = {**doc, **keep, "saved_at": datetime.now().isoformat(timespec="seconds")}
+    p.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"saved": lid, "status": doc["status"]}
+
+
 @app.get("/api/results")
 def results() -> list[dict]:
     files = sorted(RESULTS.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True) if RESULTS.exists() else []

@@ -67,3 +67,40 @@ def test_size_and_pixel_limits():
 def test_avif_is_not_heif():
     head = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif"
     assert sniff(head + b"\x00" * 64) == "avif"
+
+
+def _stored_zip_with_pdf() -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as z:
+        z.writestr("report.pdf", d.pdf(["hemoglobin 13.5"]))
+    return buf.getvalue()
+
+
+def test_zip_holding_a_pdf_is_not_a_pdf():
+    # an uncompressed ZIP has "%PDF-" in its first 1 KB; it must still be refused as a ZIP
+    data = _stored_zip_with_pdf()
+    assert b"%PDF-" in data[:1024]
+    assert sniff(data) == "zip_other"
+    with pytest.raises(ServiceError) as e:
+        detect(data, **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("unsupported_file_type", 415)
+
+
+def test_dicom_is_unsupported_not_corrupt():
+    # DICOM: 128-byte preamble (here TIFF-like, as some scanners write) then "DICM"
+    data = b"II*\x00" + b"\x00" * 124 + b"DICM" + b"\x00" * 256
+    with pytest.raises(ServiceError) as e:
+        detect(data, **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("unsupported_file_type", 415)
+
+
+def test_cut_off_pdf_is_corrupt():
+    full = d.pdf(["line one", "line two"])
+    assert detect(full, **LIMITS).kind == "pdf"
+    with pytest.raises(ServiceError) as e:
+        detect(full[: len(full) * 2 // 3], **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("corrupt_file", 422)
+    # padding after %%EOF (some writers add it) is still a complete PDF
+    assert detect(full + b"\n" * 100, **LIMITS).kind == "pdf"
