@@ -47,7 +47,16 @@ fix it: password, wrong file type, too many pages); retry 502/504 later.
 - Logs carry IDs, timings, page counts, routes, token counts and error codes only: never text, names, URLs or
   values.
 
-## 5. Still open before production
+## 5. Status (product scheme of 2026-12-09)
+
+Layer 0 is "Vision / OCR LLM: Data Ingestion (PDF, Images, DOCX, FHIR → JSON)". PDF, images and DOCX are
+built and tested; the only step left for them is choosing the model. **FHIR input is now in the layer's
+scope and is not built yet** (it was deferred in the first spec).
+
+Team test page: run with `DEMO_PAGE=true` and open `/demo` (upload a file, see the JSON). The page asks for
+the access code (the internal key); use a separate code for testers.
+
+## 6. Still open before production
 
 | Item | Owner |
 |---|---|
@@ -57,6 +66,7 @@ fix it: password, wrong file type, too many pages); retry 502/504 later.
 | Freeze this JSON contract (v1.1) with the backend | Backend + AI |
 | Provider data terms (no retention / no training, DPA) and PDPL check for sending documents abroad | Owner / legal |
 | Replace exposed development keys (Kaggle, Gemini, internal key) | Owner |
+| FHIR input (R4 Bundle / Observation / MedicationRequest / DiagnosticReport → same JSON) | AI team |
 
 Deferred by the spec (not layer 0 MVP): Hijri → Gregorian, LOINC codes, unit conversion, review workflow UI,
-FHIR input, async/callback processing.
+async/callback processing. (FHIR input moved into layer 0 scope, see section 5.)
