@@ -104,3 +104,39 @@ def test_cut_off_pdf_is_corrupt():
     assert (e.value.error_code, e.value.http_status) == ("corrupt_file", 422)
     # padding after %%EOF (some writers add it) is still a complete PDF
     assert detect(full + b"\n" * 100, **LIMITS).kind == "pdf"
+
+
+def _avif(size=(400, 300), orientation: int | None = None) -> bytes:
+    import io
+
+    from PIL import Image
+
+    im = Image.new("RGB", size, "white")
+    im.paste((200, 0, 0), (0, 0, size[0] // 4, size[1]))  # a red band on the left edge
+    kw = {}
+    if orientation:
+        ex = Image.Exif()
+        ex[0x0112] = orientation
+        kw["exif"] = ex.tobytes()
+    buf = io.BytesIO()
+    im.save(buf, format="AVIF", **kw)
+    return buf.getvalue()
+
+
+def test_avif_photo_is_accepted():
+    det = detect(_avif(), max_bytes=10_000_000, max_pages=30, max_megapixels=80)
+    assert det.kind == "avif" and det.is_image and det.pages == 1 and det.mime == "image/avif"
+
+
+def test_damaged_avif_is_corrupt_not_unsupported():
+    head = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif"
+    with pytest.raises(ServiceError) as e:
+        detect(head + b"\x00" * 512, max_bytes=10_000_000, max_pages=30, max_megapixels=80)
+    assert e.value.error_code == "corrupt_file"
+
+
+def test_rotated_avif_is_sent_upright():
+    from app.services.image_prep import prepare_images
+
+    (img,) = prepare_images(_avif(orientation=6), kind="avif", max_edge=2000)
+    assert (img.width, img.height) == (300, 400)  # EXIF "rotate 90" applied: portrait

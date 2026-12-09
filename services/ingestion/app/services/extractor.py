@@ -147,13 +147,40 @@ def _read(data: bytes, detected: DetectedFile, settings: Settings, result_warnin
     return routes, text_pages, images, "image"
 
 
-def extract(data: bytes, detected: DetectedFile, provider: LLMProvider, settings: Settings,
-            ctx: CallContext) -> ExtractionResult:
+def _read_parts(parts: list[tuple[bytes, DetectedFile]], settings: Settings, warnings: list[str],
+                reasons: list[str], clock: _Clock, infos: list[dict],
+                ) -> tuple[list[PageRoute], list[tuple[int, str]], list[tuple[int, bytes, str]], str]:
+    """Several files of ONE report (e.g. a report sent as 3 photos): read each, number the pages in upload order."""
+    routes: list[PageRoute] = []
+    text_pages: list[tuple[int, str]] = []
+    images: list[tuple[int, bytes, str]] = []
+    sources: set[str] = set()
+    for data, det in parts:
+        off = len(routes)
+        part_infos: list[dict] = []
+        r, t, im, src = _read(data, det, settings, warnings, reasons, clock, part_infos)
+        for x in r:
+            x.page += off
+        routes += r
+        text_pages += [(p + off, s) for p, s in t]
+        images += [(p + off, b, m) for p, b, m in im]
+        infos += [dict(i, page=i["page"] + off) for i in part_infos]
+        sources.add(src)
+    return routes, text_pages, images, ("pdf" if "pdf" in sources else next(iter(sources)))
+
+
+def extract(data: bytes | list[tuple[bytes, DetectedFile]], detected: DetectedFile | None, provider: LLMProvider,
+            settings: Settings, ctx: CallContext) -> ExtractionResult:
+    """`data` is one file (with `detected`), or a list of (bytes, detected) parts of one report."""
     warnings: list[str] = []
     reasons: list[str] = []
     clock = _Clock()
     infos: list[dict] = []
-    routes, text_pages, images, source = _read(data, detected, settings, warnings, reasons, clock, infos)
+    if isinstance(data, list):
+        routes, text_pages, images, source = _read_parts(data, settings, warnings, reasons, clock, infos)
+        detected = data[0][1]
+    else:
+        routes, text_pages, images, source = _read(data, detected, settings, warnings, reasons, clock, infos)
     if all(r.branch == "skipped" for r in routes):
         raise ServiceError("empty_document", "No readable content: the document is blank.")
 

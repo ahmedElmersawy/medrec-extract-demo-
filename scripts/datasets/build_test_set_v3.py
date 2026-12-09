@@ -341,9 +341,12 @@ def behaviour() -> dict:
     (d / "old_word_file.doc").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 2048)
     fail("old_word_file.doc", 415, "legacy_doc_unsupported", "Old Word .doc: must ask for .docx or PDF.")
     fail("password_protected.docx", 422, "encrypted_document", "Word file locked with a password.")
+    Image.open(SYN / "18_photo_en.jpg").convert("RGB").save(d / "photo_18_photo_en.avif", quality=70)
+    copy_truth(SYN / "18_photo_en.truth.json", d / "photo_18_photo_en.avif", "avif_photo")
+    ok("photo_18_photo_en.avif", "AVIF photo (newer iPhones and Android phones save this format).")
     avif = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif" + b"\x00" * 512
-    (d / "photo.avif").write_bytes(avif)
-    fail("photo.avif", 415, "unsupported_file_type", "AVIF photo (newer phones): not supported yet, must be refused clearly.")
+    (d / "damaged.avif").write_bytes(avif)
+    fail("damaged.avif", 422, "corrupt_file", "AVIF header with no picture inside: damaged, must be refused clearly.")
     exp["tiny_image.png"] = {"expect": "error_or_flagged", "why": "40x30 px image: nothing readable."}
     (d / "expected.json").write_text(json.dumps(exp, indent=1), encoding="utf-8")
     return exp
@@ -363,7 +366,7 @@ Every document has its answer key next to it: `<file>.truth.json`. The full test
 
 ## Behaviour test results (2026-12-07, after the 3 fixes in services/ingestion/app/services/filetype.py)
 
-All 15 refuse/flag files pass: password PDF and Word, DICOM, Excel, ZIP, TXT, RTF, old .doc, AVIF, empty, cut-off
+All 15 refuse/flag files pass: password PDF and Word, DICOM, Excel, ZIP, TXT, RTF, old .doc, damaged AVIF, empty, cut-off
 PDF, blank page, 31 pages, 90-megapixel image, tiny image. Before the fixes, ZIP, cut-off PDF and DICOM failed.
 The 13 "must work" files (screenshots, WhatsApp, one report as 3 photos, screen photo, junk-before-header PDF,
 WEBP, fax TIFF) need an AI call and run with the model comparison.

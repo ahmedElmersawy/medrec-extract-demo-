@@ -29,20 +29,29 @@ def _run(request: Request, data: bytes, document_id: str | None, include_raw_tex
 
 
 @api.post("/ingest-upload", response_model=IngestResponseV1 | IngestResponse, responses=ERRORS,
-          summary="Upload a file (PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC) and get the extraction JSON")
+          summary="Upload a file (PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC, AVIF) and get the extraction JSON. "
+                  "Several photos or PDFs of ONE report: send them as repeated `files` parts, in page order.")
 def ingest_upload(
     request: Request,
-    file: UploadFile = File(..., description="The medical document. Type is detected from its bytes."),
+    file: UploadFile | None = File(None, description="The medical document. Type is detected from its bytes."),
+    files: list[UploadFile] | None = File(None, description="Several photos/PDFs of one report, in page order "
+                                                             "(after `file` if both are sent)."),
     document_id: str | None = Form(None),
     include_raw_text: bool | None = Form(None, description="Default from INCLUDE_RAW_TEXT."),
     profile: Profile | None = Query(None, description="Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE."),
     response: Response = None,  # type: ignore[assignment]
 ) -> IngestResponse | IngestResponseV1:
+    uploads = ([file] if file is not None else []) + list(files or [])
+    if not uploads:
+        raise ServiceError("validation_error", "Send the document as `file` (or several parts as `files`).")
+    parts: list[bytes] = []
     try:
-        data = file.file.read()  # in memory (see middleware / spool limit)
+        for u in uploads:
+            parts.append(u.file.read())  # in memory (see middleware / spool limit)
     finally:
-        file.file.close()
-    return _run(request, data, document_id, include_raw_text, profile, response)
+        for u in uploads:
+            u.file.close()
+    return _run(request, parts[0] if len(parts) == 1 else parts, document_id, include_raw_text, profile, response)
 
 
 @api.post("/ingest-document", response_model=IngestResponseV1 | IngestResponse, responses=ERRORS,

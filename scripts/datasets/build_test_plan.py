@@ -279,7 +279,7 @@ lines += [f"{i}. {t}" for i, t in enumerate(todo + [
           "into real-tested groups; they are not needed to choose the model.",
           "~~OK to send held documents~~ **Cleared by Ahmed on 2026-12-07:** the 100 held documents (real names) "
           "may go to the AI models under test, only through paid APIs that do not train on the data."], 1)]
-lines += ["", "Known product gaps found by the data (not data gaps): one report sent as several photos is read as "
-          "separate documents; AVIF photos are refused."]
+lines += ["", "Product gaps found by the data, fixed 2026-12-09: several photos or PDFs of one report can now be "
+          "sent in one upload (`files` parts, pages in upload order); AVIF photos are read."]
 (ROOT / "reports" / "data_stage_final.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))

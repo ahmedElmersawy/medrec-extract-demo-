@@ -20,12 +20,13 @@ from app.errors import ServiceError
 
 register_heif_opener()
 
-Kind = Literal["pdf", "docx", "jpeg", "png", "webp", "tiff", "heif"]
-IMAGE_KINDS: frozenset[str] = frozenset({"jpeg", "png", "webp", "tiff", "heif"})
+Kind = Literal["pdf", "docx", "jpeg", "png", "webp", "tiff", "heif", "avif"]
+IMAGE_KINDS: frozenset[str] = frozenset({"jpeg", "png", "webp", "tiff", "heif", "avif"})
 MIME: dict[str, str] = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "tiff": "image/tiff", "heif": "image/heif",
+    "avif": "image/avif",
 }
 
 OLE2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -148,9 +149,9 @@ def detect(data: bytes, *, max_bytes: int, max_pages: int, max_megapixels: float
                            "Legacy Office files (.doc) are not supported; save the file as .docx or PDF.")
     if kind == "ole2_encrypted":
         raise ServiceError("encrypted_document", "The document is password-protected.")
-    if kind in ("zip_other", "avif", "unknown"):
+    if kind in ("zip_other", "unknown"):
         raise ServiceError("unsupported_file_type",
-                           "Unsupported file type. Send PDF, DOCX, JPEG, PNG, WEBP, TIFF or HEIC.")
+                           "Unsupported file type. Send PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC or AVIF.")
     if kind == "pdf":
         pages: int | None = _check_pdf(data, max_pages)
     elif kind == "docx":
