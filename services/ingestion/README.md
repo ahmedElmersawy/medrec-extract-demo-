@@ -197,3 +197,8 @@ contain document text or the URL.
   load-tested in a clean environment instead.
 - **Several photos of one report** must be sent in ONE request (`files`); photos sent one by one are still
   separate documents.
+
+## Team test page
+
+`DEMO_PAGE=true` adds `GET /demo`: upload a file and see the JSON in the same tab. Off by default. The page holds
+no secret; testers type the access code (the `X-Internal-API-Key` value). Use a separate key for testers.

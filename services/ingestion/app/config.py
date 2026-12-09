@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     # --- limits ---
     max_file_mb: float = 20.0
     max_pages: int = 30
+    demo_page: bool = False  # GET /demo: upload page for team testing (calls still need the internal key)
     max_files_per_report: int = 10  # several photos/PDFs of ONE report in one upload (pages in upload order)
     max_image_megapixels: float = 80.0
     max_image_edge: int = 1568  # long edge sent to the vision model (D40)
