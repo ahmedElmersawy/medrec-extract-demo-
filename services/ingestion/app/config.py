@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     text_model: str | None = None
     vision_model: str | None = None
+    # Backup model (another provider is fine): used only when the main model fails or times out.
+    fallback_provider: ProviderName | None = None
+    fallback_text_model: str | None = None
+    fallback_vision_model: str | None = None
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 3  # SDK-level retries with backoff on 429/5xx
     llm_server_fallbacks: bool = True  # D53

@@ -119,6 +119,7 @@ class LLMCallResult:
     usage: Usage
     retried: bool = False  # output failed validation once and was retried
     latency_ms: float = 0.0
+    used_backup: bool = False  # the main model failed; the backup model (FALLBACK_*) answered
 
 
 @dataclass

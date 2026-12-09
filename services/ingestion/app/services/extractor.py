@@ -208,6 +208,8 @@ def extract(data: bytes | list[tuple[bytes, DetectedFile]], detected: DetectedFi
     for (branch, pages, _), res in zip(jobs, results):
         _record(result, res, branch, pages)
         answers.append((res, pages))
+    if any(getattr(res, "used_backup", False) for res in results):
+        result.warnings.append("backup_model_used: the main model failed; a backup model answered")
 
     _merge(result, answers, vision_pages={p for p, _, _ in images})
     return result
