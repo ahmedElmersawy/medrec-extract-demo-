@@ -1,5 +1,9 @@
 # Layer 1: Plain-Language Report Translator
 
+> **Scheme change (2026-12-09):** the product pyramid is now 0 Ingestion, 1 Speech-to-Text (AI scribe),
+> 2 Text LLM (RAG): AI Health Assistant & Plain-Language Summaries, 3 AI Doctor Visit Brief. This translator is
+> the first piece of **layer 2** (plain-language summaries). It is parked on this branch until layer 2 starts.
+
 Takes the JSON that Layer 0 (`services/ingestion`, profile v1.1) returns for a report and explains it to
 the patient in plain Arabic or English. Not for clinical use.
 
