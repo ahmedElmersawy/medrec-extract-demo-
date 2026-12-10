@@ -11,9 +11,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 DocumentType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
-ExtractionMethod = Literal["docx_text_llm", "pdf_text_llm", "vision_llm", "mixed"]
+ExtractionMethod = Literal["docx_text_llm", "pdf_text_llm", "vision_llm", "mixed", "fhir_structured",
+                           "apple_health_export", "health_link"]
 Language = Literal["ar", "en", "mixed"]
-Branch = Literal["docx_text", "pdf_text", "vision", "skipped"]  # skipped = blank page, not sent to any model
+Branch = Literal["docx_text", "pdf_text", "vision", "fhir", "apple_health", "health_link", "skipped"]
+# skipped = blank page; fhir / apple_health / health_link = structured data read by code, without a model
 
 
 class _Out(BaseModel):
@@ -45,6 +47,13 @@ class MedicationOut(_Out):
     page: int | None = None
 
 
+class VitalOut(_Out):
+    name: str | None
+    value: str | None = Field(description="As written in the source. Never converted.")
+    unit: str | None
+    measured_at: str | None = Field(default=None, description="When it was measured, as written in the source.")
+
+
 class IngestResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
@@ -62,6 +71,8 @@ class IngestResponse(_Out):
     raw_text: str | None = None
     labs: list[LabOut]
     medications: list[MedicationOut]
+    vitals: list[VitalOut] = Field(default_factory=list, description="Body measurements (blood pressure, heart "
+                                   "rate, weight...) from FHIR or Apple Health files only; empty for scans.")
     needs_review: bool
     review_reasons: list[str]
     warnings: list[str]
@@ -105,6 +116,28 @@ class ErrorResponse(_Out):
     error_code: str
     message: str
     request_id: str
+
+
+class ErrorDetail(_Out):
+    error_code: str
+    message: str
+
+
+class EmailDocument(_Out):
+    attachment: int = Field(description="Position among the email's attachments (1 = first), skipped ones counted.")
+    needs_review: bool | None = None
+    review_reasons: list[str] = Field(default_factory=list)
+    result: IngestResponseV1 | IngestResponse | None = None
+    error: ErrorDetail | None = None
+
+
+class EmailIngestResponse(_Out):
+    status: Literal["success"] = "success"
+    request_id: str
+    documents: list[EmailDocument] = Field(description="One per report attachment; each has a result OR an error.")
+    skipped_attachments: int = Field(description="Attachments of other types and small inline pictures (logos).")
+    sender_check: dict[str, str] = Field(default_factory=dict, description="spf/dkim/dmarc from the top "
+                                         "Authentication-Results header (trust it only if our provider added it).")
 
 
 class IngestDocumentRequest(BaseModel):

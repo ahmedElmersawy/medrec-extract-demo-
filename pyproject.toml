@@ -37,6 +37,9 @@ service = [
     "httpx>=0.27",
     "python-docx>=1.1",
     "pillow-heif>=0.18",
+    "defusedxml>=0.7",
+    "cryptography>=42",
+    "opencv-python-headless>=4.9",
 ]
 service-openai = ["openai>=1.50"]
 service-gemini = ["google-genai>=1.20"]

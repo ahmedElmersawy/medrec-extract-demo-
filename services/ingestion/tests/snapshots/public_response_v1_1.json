@@ -55,6 +55,7 @@
     }
   ],
   "status": "success",
+  "vitals": [],
   "warnings": [
     "report_date_hijri_not_converted"
   ]

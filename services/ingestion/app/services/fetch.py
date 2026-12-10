@@ -76,9 +76,11 @@ def pinned_transport(pins: dict[str, str]) -> httpx.HTTPTransport:
     return t
 
 
-def check_url(url: str, settings: Settings, resolver: Resolver, pins: dict[str, str] | None = None) -> str:
+def check_url(url: str, settings: Settings, resolver: Resolver, pins: dict[str, str] | None = None,
+              *, any_public_host: bool = False) -> str:
     """Validate one URL; returns its host and records the checked address in `pins`.
-    Raises ServiceError (400 url_not_allowed)."""
+    `any_public_host` skips the ALLOWED_URL_HOSTS list (health-link servers can be anywhere); every other
+    rule still applies. Raises ServiceError (400 url_not_allowed)."""
     try:
         parts = urlsplit(url)
         port = parts.port
@@ -96,7 +98,7 @@ def check_url(url: str, settings: Settings, resolver: Resolver, pins: dict[str, 
         raise ServiceError("url_not_allowed", "IP-address hosts are not allowed.")
     except ValueError:
         pass
-    if not host or not host_allowed(host, settings.allowed_hosts):
+    if not host or not (any_public_host or host_allowed(host, settings.allowed_hosts)):
         raise ServiceError("url_not_allowed", "The file host is not on the allowlist.")
     addrs = resolver(host)
     if not addrs or not all(_is_public(a) for a in addrs):
@@ -138,3 +140,28 @@ def fetch_bytes(url: str, settings: Settings, *, resolver: Resolver = resolve_ho
         raise ServiceError("fetch_timeout", "Downloading the file timed out.") from e
     except httpx.HTTPError as e:
         raise ServiceError("fetch_failed", "Downloading the file failed.") from e
+
+
+def public_request(method: str, url: str, settings: Settings, *, json_body: dict | None = None,
+                   max_bytes: int, headers: dict[str, str] | None = None, resolver: Resolver = resolve_host,
+                   transport: httpx.BaseTransport | None = None) -> tuple[bytes, str]:
+    """One GET/POST to any PUBLIC https host (health links, card issuers' keys): same SSRF rules as
+    fetch_bytes except the host allowlist; no redirects; byte cap; timeout. Returns (body, content type)."""
+    pins: dict[str, str] = {}
+    check_url(url, settings, resolver, pins, any_public_host=True)
+    try:
+        with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(settings.fetch_timeout_seconds),
+                          transport=transport or pinned_transport(pins)) as client:
+            with client.stream(method, url, json=json_body, headers=headers) as resp:
+                if resp.status_code != 200:
+                    raise ServiceError("fetch_failed", f"The link's server answered HTTP {resp.status_code}.")
+                buf = bytearray()
+                for chunk in resp.iter_bytes(64 * 1024):
+                    buf += chunk
+                    if len(buf) > max_bytes:
+                        raise ServiceError("file_too_large", "The linked data is too large.")
+                return bytes(buf), resp.headers.get("content-type", "").split(";")[0].strip().lower()
+    except httpx.TimeoutException as e:
+        raise ServiceError("fetch_timeout", "The link's server did not answer in time.") from e
+    except httpx.HTTPError as e:
+        raise ServiceError("fetch_failed", "The link's server could not be reached.") from e

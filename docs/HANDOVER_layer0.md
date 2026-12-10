@@ -50,8 +50,18 @@ fix it: password, wrong file type, too many pages); retry 502/504 later.
 ## 5. Status (product scheme of 2026-12-09)
 
 Layer 0 is "Vision / OCR LLM: Data Ingestion (PDF, Images, DOCX, FHIR → JSON)". PDF, images and DOCX are
-built and tested; the only step left for them is choosing the model. **FHIR input is now in the layer's
-scope and is not built yet** (it was deferred in the first spec).
+built and tested; the only step left for them is choosing the model. **FHIR input (JSON) is built** (2026-12-09):
+read by code without a model, same JSON, `extraction_method: "fhir_structured"`, on the upload endpoint, the URL
+endpoint and a new `POST /api/v1/ai/ingest-fhir` (JSON body). Details and mapping table: service README,
+"FHIR input".
+
+**Intake channels (2026-12-09)**, from the patient-data intake report, all built and tested with made-up data:
+Apple Health export.zip (vitals + clinical records), SMART Health Links / Cards and QR photos
+(`/ingest-health-link`), email forwarding for any inbound-email provider (`/ingest-email`), a WhatsApp Business
+webhook (built but OFF, on hold for legal review), and the test page as an installable web app (camera scan,
+Android "Share to app", records request letter). The v1.1 JSON gained `vitals[]` (the v1 JSON is unchanged) and
+new `extraction_method` values `fhir_structured`, `apple_health_export`, `health_link`. Service README,
+"Other intake channels".
 
 Team test page: run with `DEMO_PAGE=true` and open `/demo` (upload a file, see the JSON). The page asks for
 the access code (the internal key); use a separate code for testers.
@@ -66,7 +76,12 @@ the access code (the internal key); use a separate code for testers.
 | Freeze this JSON contract (v1.1) with the backend | Backend + AI |
 | Provider data terms (no retention / no training, DPA) and PDPL check for sending documents abroad | Owner / legal |
 | Replace exposed development keys (Kaggle, Gemini, internal key) | Owner |
-| FHIR input (R4 Bundle / Observation / MedicationRequest / DiagnosticReport → same JSON) | AI team |
+| FHIR / health links: test with real exports and a real SMART Health Link; FHIR XML not read | AI team |
+| Health cards: check issuers against a trusted list (e.g. the VCI directory) | AI team |
+| Email intake: pick the provider and domain, map each address to a user in the backend | Owner + backend |
+| WhatsApp bot: legal sign-off on Meta's health-data policy before `WHATSAPP_ENABLED=true` | Owner / legal |
+| Request letter: lawyer review of the PDPL wording | Owner / legal |
+| Native app: iPhone share extension, live HealthKit / Health Connect reading | App team |
 
 Deferred by the spec (not layer 0 MVP): Hijri → Gregorian, LOINC codes, unit conversion, review workflow UI,
-async/callback processing. (FHIR input moved into layer 0 scope, see section 5.)
+async/callback processing. (FHIR input moved into layer 0 scope and is built, see section 5.)

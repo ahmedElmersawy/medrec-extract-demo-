@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Medical Records: Layer 0 test page</title>
+<link rel="manifest" href="/demo/manifest.webmanifest">
+<link rel="icon" href="/demo/icon-192.png">
+<link rel="apple-touch-icon" href="/demo/icon-192.png">
+<meta name="theme-color" content="#2457c5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MedRec test">
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#2457c5; --warn:#8a5a00; --warnbg:#fff6e0; --bad:#b3261e; --ok:#1e7a3c; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#1f1f1d; --ink:#ececea; --muted:#a3a39c; --line:#33332f; --accent:#7ea3f2; --warn:#f0c46b; --warnbg:#2d2614; --bad:#f2867e; --ok:#7fcf98; } }
@@ -16,62 +22,138 @@
   .warn p { margin:2px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
   label { display:block; font-weight:600; margin:0 0 4px; }
+  label.inline { display:inline; font-weight:400; }
   .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
   .row > div { flex:1 1 220px; }
-  input[type=password], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font:inherit; }
-  input[type=file] { width:100%; }
+  input[type=password], input[type=text], input[type=date], input[type=email], select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font:inherit; }
   .hint { color:var(--muted); font-size:13px; margin-top:4px; }
   button { font:inherit; padding:9px 18px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button.secondary { background:transparent; color:var(--accent); }
   button:disabled { opacity:.5; cursor:default; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs button { background:transparent; color:var(--ink); border-color:var(--line); }
+  .tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .picked { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+  .picked li { display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:6px; padding:4px 6px; font-size:13px; max-width:100%; }
+  .picked img { width:40px; height:40px; object-fit:cover; border-radius:4px; }
+  .picked .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px; }
+  .picked button { padding:0 8px; line-height:22px; }
   #status { margin:0 0 8px; font-weight:600; }
   #status.bad { color:var(--bad); } #status.ok { color:var(--ok); }
   .meta { color:var(--muted); font-size:13px; margin-bottom:8px; }
   pre { margin:0; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:auto; max-height:70vh; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; }
-  .tools { display:flex; gap:8px; margin-bottom:8px; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  #letter { max-height:none; white-space:pre-wrap; font:15px/1.7 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:var(--card); color:var(--ink); }
   [hidden] { display:none !important; }
+  @media print {
+    body * { visibility:hidden; }
+    #letter, #letter * { visibility:visible; }
+    #letter { position:absolute; inset:0; border:0; max-height:none; background:#fff; color:#000; padding:24mm; }
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>Medical Records: Layer 0 test page</h1>
-  <p class="sub">Upload a report and see the JSON the ingestion service returns.</p>
+  <p class="sub">Send a report in any of the ways a patient could, and see the JSON the ingestion service returns.</p>
 
   <div class="warn" role="note">
-    <p><strong>Test only.</strong> Upload made-up or fully anonymised documents. Do not upload real patient records.</p>
-    <p dir="rtl" lang="ar"><strong>للاختبار فقط.</strong> ارفع مستندات تجريبية أو مجهولة الهوية بالكامل. لا ترفع سجلات مرضى حقيقية.</p>
+    <p><strong>Test only.</strong> Use made-up or fully anonymised documents. Do not upload real patient records.</p>
+    <p dir="rtl" lang="ar"><strong>للاختبار فقط.</strong> استخدم مستندات تجريبية أو مجهولة الهوية بالكامل. لا ترفع سجلات مرضى حقيقية.</p>
   </div>
 
-  <form class="card" id="form">
+  <section class="card">
     <div class="row">
       <div>
         <label for="code">Access code</label>
-        <input type="password" id="code" autocomplete="off" required>
-        <div class="hint">Ask Ahmed for the code. It is kept in this tab only.</div>
+        <input type="password" id="code" autocomplete="off">
+        <div class="hint">Ask Ahmed for the code. <label class="inline"><input type="checkbox" id="remember"> Remember on this device</label> (needed for "Share to app")</div>
       </div>
       <div>
         <label for="profile">JSON format</label>
         <select id="profile">
           <option value="v1">v1: spec format (small)</option>
-          <option value="v1.1" selected>v1.1: full format (pages, review flags)</option>
+          <option value="v1.1" selected>v1.1: full format (pages, review flags, vitals)</option>
         </select>
       </div>
     </div>
-    <div class="row">
-      <div>
-        <label for="files">File(s)</label>
-        <input type="file" id="files" multiple required
-               accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.tif,.tiff,.heic,.heif,.avif">
-        <div class="hint">PDF, Word (.docx) or photo. Several photos of one report: select them all, in page order (up to 10).</div>
-      </div>
-      <div style="flex:0 0 auto">
-        <label><input type="checkbox" id="raw" checked> Include raw text</label>
-      </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="t-file" aria-controls="p-file" aria-selected="true">Upload / scan</button>
+      <button type="button" role="tab" id="t-link" aria-controls="p-link" aria-selected="false">Health link / QR</button>
+      <button type="button" role="tab" id="t-letter" aria-controls="p-letter" aria-selected="false">Request my records</button>
     </div>
-    <div class="row" style="margin-bottom:0">
-      <div style="flex:0 0 auto"><button type="submit" id="go">Extract</button></div>
+
+    <form id="p-file" role="tabpanel" aria-labelledby="t-file">
+      <div class="row">
+        <div>
+          <label for="files">Files</label>
+          <input type="file" id="files" multiple
+                 accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.tif,.tiff,.heic,.heif,.avif,.json,.ndjson,.zip">
+          <div class="hint">PDF, Word, photo, FHIR JSON, or Apple Health <em>export.zip</em> (Health app → your picture → Export All Health Data).</div>
+        </div>
+        <div style="flex:0 0 auto">
+          <button type="button" class="secondary" id="scan">Scan a page with the camera</button>
+          <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+        </div>
+      </div>
+      <ul class="picked" id="picked" aria-label="Pages to send"></ul>
+      <div class="hint" id="picked-hint">Several photos of one report: add them in page order (up to 10).</div>
+      <div class="row" style="margin:12px 0 0">
+        <div style="flex:0 0 auto"><button type="submit" id="go">Extract</button></div>
+        <div><label class="inline"><input type="checkbox" id="raw" checked> Include raw text</label></div>
+      </div>
+    </form>
+
+    <form id="p-link" role="tabpanel" aria-labelledby="t-link" hidden>
+      <div class="row">
+        <div>
+          <label for="link">SMART Health Link or Card</label>
+          <input type="text" id="link" autocomplete="off" spellcheck="false" placeholder="https://…#shlink:/…  or  shlink:/…  or  shc:/…">
+          <div class="hint">Paste the link, or take a photo of its QR code.</div>
+        </div>
+        <div style="flex:0 0 200px">
+          <label for="passcode">Passcode (if asked)</label>
+          <input type="password" id="passcode" autocomplete="off">
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <div style="flex:0 0 auto"><button type="submit" id="go-link">Read the link</button></div>
+        <div style="flex:0 0 auto">
+          <button type="button" class="secondary" id="qr">Photo of the QR code</button>
+          <input type="file" id="qr-cam" accept="image/*" capture="environment" hidden>
+        </div>
+      </div>
+    </form>
+
+    <form id="p-letter" role="tabpanel" aria-labelledby="t-letter" hidden>
+      <p class="hint" style="margin-top:0">Makes a letter asking a hospital or clinic for a copy of your records. Nothing typed here leaves this phone. <strong>Template: the legal wording still needs a lawyer's review.</strong></p>
+      <div class="row">
+        <div><label for="l-name">Full name</label><input type="text" id="l-name" autocomplete="name"></div>
+        <div><label for="l-id">National ID / Iqama (optional)</label><input type="text" id="l-id" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label for="l-hosp">Hospital or clinic</label><input type="text" id="l-hosp"></div>
+        <div><label for="l-mrn">Medical record number (optional)</label><input type="text" id="l-mrn" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label for="l-from">From (optional)</label><input type="date" id="l-from"></div>
+        <div><label for="l-to">To (optional)</label><input type="date" id="l-to"></div>
+        <div><label for="l-email">Send to my email (optional)</label><input type="email" id="l-email" autocomplete="email"></div>
+        <div><label for="l-lang">Language</label>
+          <select id="l-lang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+      </div>
+      <div class="row" style="margin-bottom:0"><div style="flex:0 0 auto"><button type="submit">Make the letter</button></div></div>
+    </form>
+  </section>
+
+  <section class="card" id="letter-out" hidden>
+    <div class="tools">
+      <button type="button" id="l-print">Print / save as PDF</button>
+      <button type="button" class="secondary" id="l-share">Share</button>
+      <button type="button" class="secondary" id="l-copy">Copy</button>
     </div>
-  </form>
+    <pre id="letter"></pre>
+  </section>
 
   <section class="card" id="out" hidden>
     <p id="status" role="status" aria-live="polite"></p>
@@ -87,9 +169,36 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const code = $("code");
-  code.value = sessionStorage.getItem("demo_code") || "";
+  code.value = sessionStorage.getItem("demo_code") || localStorage.getItem("demo_code") || "";
+  $("remember").checked = !!localStorage.getItem("demo_code");
   let lastText = "", lastName = "result";
+  let picked = [];  // Files to send, in page order
 
+  // ---------- tabs ----------
+  const tabs = ["file", "link", "letter"];
+  function openTab(name) {
+    tabs.forEach((t) => {
+      $("t-" + t).setAttribute("aria-selected", String(t === name));
+      $("p-" + t).hidden = t !== name;
+    });
+  }
+  tabs.forEach((t) => $("t-" + t).addEventListener("click", () => openTab(t)));
+
+  // ---------- access code ----------
+  function saveCode() {
+    sessionStorage.setItem("demo_code", code.value);
+    if ($("remember").checked) localStorage.setItem("demo_code", code.value);
+    else localStorage.removeItem("demo_code");
+  }
+  $("remember").addEventListener("change", saveCode);
+  function needCode() {
+    if (code.value) return false;
+    show("Type the access code first.", "bad", "", "");
+    code.focus();
+    return true;
+  }
+
+  // ---------- output ----------
   function show(statusText, cls, meta, body) {
     $("out").hidden = false;
     $("status").textContent = statusText;
@@ -97,23 +206,16 @@
     $("meta").textContent = meta || "";
     $("json").textContent = body || "";
     $("tools").hidden = !body;
+    $("out").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  $("form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const files = [...$("files").files];
-    if (!files.length) return;
-    sessionStorage.setItem("demo_code", code.value);
-    const fd = new FormData();
-    if (files.length === 1) fd.append("file", files[0]);
-    else files.forEach((f) => fd.append("files", f));
-    fd.append("include_raw_text", $("raw").checked ? "true" : "false");
-    lastName = files[0].name.replace(/\.[^.]+$/, "") || "result";
-    $("go").disabled = true;
+  async function send(url, fd, button) {
+    saveCode();
+    button.disabled = true;
     show("Working… (a photo or scanned PDF can take up to a minute)", "", "", "");
     const t0 = performance.now();
     try {
-      const r = await fetch("/api/v1/ai/ingest-upload?profile=" + encodeURIComponent($("profile").value), {
+      const r = await fetch(url + (url.includes("?") ? "&" : "?") + "profile=" + encodeURIComponent($("profile").value), {
         method: "POST", headers: { "X-Internal-API-Key": code.value }, body: fd,
       });
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
@@ -131,16 +233,148 @@
       const meta = [`HTTP ${r.status}`, `${secs} s`, `request id ${r.headers.get("x-request-id") || "-"}`];
       const nr = r.headers.get("x-needs-review");
       if (nr) meta.push(`needs review: ${nr}` + (r.headers.get("x-review-reasons") ? ` (${r.headers.get("x-review-reasons")})` : ""));
-      if (r.status === 401) sessionStorage.removeItem("demo_code");
+      if (r.status === 401) { sessionStorage.removeItem("demo_code"); localStorage.removeItem("demo_code"); }
       show(r.ok ? "Done" : (r.status === 401 ? "Wrong access code" : "The service returned an error"),
            r.ok ? "ok" : "bad", meta.join(" · "), pretty);
     } catch (err) {
       show("Could not reach the service. Check your connection and try again.", "bad", "", "");
     } finally {
-      $("go").disabled = false;
+      button.disabled = false;
     }
+  }
+
+  // ---------- upload / camera scan ----------
+  function renderPicked() {
+    const ul = $("picked");
+    ul.querySelectorAll("img").forEach((im) => URL.revokeObjectURL(im.src));
+    ul.textContent = "";
+    picked.forEach((f, i) => {
+      const li = document.createElement("li");
+      if (f.type.startsWith("image/")) {
+        const im = document.createElement("img");
+        im.src = URL.createObjectURL(f);
+        im.alt = "";
+        li.append(im);
+      }
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = `${i + 1}. ${f.name || "page.jpg"}`;
+      const rm = document.createElement("button");
+      rm.type = "button"; rm.className = "secondary"; rm.textContent = "×";
+      rm.setAttribute("aria-label", `Remove ${f.name || "page"}`);
+      rm.addEventListener("click", () => { picked.splice(i, 1); renderPicked(); });
+      li.append(name, rm);
+      ul.append(li);
+    });
+  }
+  function addFiles(list) {
+    picked = picked.concat([...list]).slice(0, 10);
+    renderPicked();
+  }
+  $("files").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+  $("scan").addEventListener("click", () => $("cam").click());
+  $("cam").addEventListener("change", (e) => {
+    const n = picked.length + 1;
+    addFiles([...e.target.files].map((f) => new File([f], `page-${n}.jpg`, { type: f.type || "image/jpeg" })));
+    e.target.value = "";
+  });
+  $("p-file").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (needCode()) return;
+    if (!picked.length) { show("Add a file or scan a page first.", "bad", "", ""); return; }
+    const fd = new FormData();
+    if (picked.length === 1) fd.append("file", picked[0]);
+    else picked.forEach((f) => fd.append("files", f));
+    fd.append("include_raw_text", $("raw").checked ? "true" : "false");
+    lastName = (picked[0].name || "result").replace(/\.[^.]+$/, "") || "result";
+    send("/api/v1/ai/ingest-upload", fd, $("go"));
   });
 
+  // ---------- health link / QR ----------
+  function linkForm() {
+    const fd = new FormData();
+    if ($("passcode").value) fd.append("passcode", $("passcode").value);
+    lastName = "health-link";
+    return fd;
+  }
+  $("p-link").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (needCode()) return;
+    if (!$("link").value.trim()) { show("Paste a link, or take a photo of the QR code.", "bad", "", ""); return; }
+    const fd = linkForm();
+    fd.append("link", $("link").value.trim());
+    send("/api/v1/ai/ingest-health-link", fd, $("go-link"));
+  });
+  $("qr").addEventListener("click", () => { if (!needCode()) $("qr-cam").click(); });
+  $("qr-cam").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const fd = linkForm();
+    fd.append("qr_image", f);
+    send("/api/v1/ai/ingest-health-link", fd, $("qr"));
+  });
+
+  // ---------- request letter (all on this phone) ----------
+  const LETTER = {
+    en: (v) => [
+      v.today, "",
+      "To: Medical Records Department (Health Information Management)", v.hosp || "[hospital or clinic]", "",
+      "Subject: Request for a copy of my medical records", "",
+      "Dear Sir or Madam,", "",
+      `I, ${v.name || "[full name]"}${v.id ? `, ID/Iqama no. ${v.id}` : ""}${v.mrn ? `, medical record no. ${v.mrn}` : ""}, ` +
+        `request a copy of my medical records held by your facility${v.from || v.to ? ` for the period ${v.from ? "from " + v.from : ""}${v.to ? " to " + v.to : ""}` : ""}.`, "",
+      "Please include, where available: laboratory results, radiology and imaging reports, prescriptions and " +
+        "medication lists, discharge summaries, and visit and clinic notes.", "",
+      `I would like to receive them as PDF files${v.email ? ` by email at ${v.email}` : ""}, and, if your system ` +
+        "supports it, also in an electronic structured format (HL7 FHIR).", "",
+      "This request is made under my right, as the data subject, to access my personal data and to obtain a copy " +
+        "of it under the Personal Data Protection Law (Royal Decree No. M/19 of 9/2/1443H), Article 4.", "",
+      "Thank you.", "",
+      `Name: ${v.name || ""}`, "Signature:", "Mobile:",
+    ],
+    ar: (v) => [
+      `التاريخ: ${v.today}`, "",
+      "إلى: إدارة السجلات الطبية (إدارة المعلومات الصحية)", v.hosp || "[اسم المستشفى أو العيادة]", "",
+      "الموضوع: طلب نسخة من سجلي الطبي", "",
+      "السلام عليكم ورحمة الله وبركاته،", "",
+      `أنا ${v.name || "[الاسم الكامل]"}${v.id ? `، رقم الهوية/الإقامة: ${v.id}` : ""}${v.mrn ? `، رقم الملف الطبي: ${v.mrn}` : ""}، ` +
+        `أطلب نسخة من سجلاتي الطبية المحفوظة لديكم${v.from || v.to ? ` للفترة${v.from ? " من " + v.from : ""}${v.to ? " إلى " + v.to : ""}` : ""}.`, "",
+      "وأرجو أن تشمل، حسب المتوفر: نتائج التحاليل المخبرية، وتقارير الأشعة، والوصفات الطبية وقائمة الأدوية، " +
+        "وملخصات الخروج، وملاحظات الزيارات والعيادات.", "",
+      `وأرغب في استلامها بصيغة ملفات PDF${v.email ? ` عبر البريد الإلكتروني: ${v.email}` : ""}، ` +
+        "وإن أمكن أيضاً بصيغة إلكترونية منظمة (HL7 FHIR).", "",
+      "ويأتي هذا الطلب استناداً إلى حقي، بصفتي صاحب البيانات، في الوصول إلى بياناتي الشخصية والحصول على نسخة منها " +
+        "وفق نظام حماية البيانات الشخصية الصادر بالمرسوم الملكي رقم (م/19) وتاريخ 9/2/1443هـ، المادة الرابعة.", "",
+      "وتقبلوا خالص الشكر والتقدير.", "",
+      `الاسم: ${v.name || ""}`, "التوقيع:", "الجوال:",
+    ],
+  };
+  let letterText = "";
+  $("p-letter").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const lang = $("l-lang").value;
+    const v = { name: $("l-name").value.trim(), id: $("l-id").value.trim(), hosp: $("l-hosp").value.trim(),
+                mrn: $("l-mrn").value.trim(), from: $("l-from").value, to: $("l-to").value, email: $("l-email").value.trim(),
+                today: new Date().toLocaleDateString(lang === "ar" ? "ar-SA-u-ca-gregory" : "en-GB") };
+    letterText = LETTER[lang](v).join("\n");
+    const box = $("letter");
+    box.textContent = letterText;
+    box.dir = lang === "ar" ? "rtl" : "ltr";
+    box.lang = lang;
+    $("l-share").hidden = !navigator.share;
+    $("letter-out").hidden = false;
+    $("letter-out").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("l-print").addEventListener("click", () => window.print());
+  $("l-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(letterText); $("l-copy").textContent = "Copied"; }
+    catch (_) { $("l-copy").textContent = "Copy failed"; }
+    setTimeout(() => ($("l-copy").textContent = "Copy"), 1500);
+  });
+  $("l-share").addEventListener("click", () => navigator.share({ text: letterText }).catch(() => {}));
+
+  // ---------- JSON tools ----------
   $("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(lastText); $("copy").textContent = "Copied"; }
     catch (_) { $("copy").textContent = "Copy failed"; }
@@ -153,6 +387,26 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+
+  // ---------- installable app + "Share to app" (Android) ----------
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/demo/sw.js", { scope: "/demo" }).catch(() => {});
+    if (new URLSearchParams(location.search).has("shared")) {
+      history.replaceState(null, "", "/demo");
+      navigator.serviceWorker.ready.then((reg) => {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (ev) => {
+          const { files = [], text = "" } = ev.data || {};
+          const link = (text.match(/\S*(shlink:\/|shc:\/)\S+/) || [])[0];
+          if (link) { openTab("link"); $("link").value = link; }
+          if (files.length) { openTab("file"); addFiles(files); }
+          if (!files.length && !link) show("Nothing usable was shared. Please share the file again.", "bad", "", "");
+          else show(files.length ? `${files.length} shared file(s) ready: press Extract.` : "Shared link ready: press Read the link.", "ok", "", "");
+        };
+        (navigator.serviceWorker.controller || reg.active).postMessage("get-shared", [ch.port2]);
+      });
+    }
+  }
 })();
 </script>
 </body>

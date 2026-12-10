@@ -1,6 +1,6 @@
 """File-type detection from magic bytes (never the extension or the client's MIME type) + limits.
 
-Accepted: PDF, DOCX, JPEG, PNG, WEBP, TIFF (multi-page), HEIC/HEIF.
+Accepted: PDF, DOCX, JPEG, PNG, WEBP, TIFF (multi-page), HEIC/HEIF, AVIF, FHIR JSON (read without a model).
 Rejected: empty (400); over size/pages/pixels (413); .doc and other legacy OLE2 files,
 unknown types (415); encrypted PDF or DOCX, corrupt files (422).
 """
@@ -17,16 +17,19 @@ from PIL import Image
 from pillow_heif import register_heif_opener
 
 from app.errors import ServiceError
+from app.services.fhir_reader import looks_like_fhir
 
 register_heif_opener()
 
-Kind = Literal["pdf", "docx", "jpeg", "png", "webp", "tiff", "heif", "avif"]
+Kind = Literal["pdf", "docx", "jpeg", "png", "webp", "tiff", "heif", "avif", "fhir", "apple_health"]
+STRUCTURED_KINDS: tuple[str, ...] = ("fhir", "apple_health")  # read by code, never sent to a model
 IMAGE_KINDS: frozenset[str] = frozenset({"jpeg", "png", "webp", "tiff", "heif", "avif"})
 MIME: dict[str, str] = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "tiff": "image/tiff", "heif": "image/heif",
-    "avif": "image/avif",
+    "avif": "image/avif", "fhir": "application/fhir+json",
+    "apple_health": "application/zip",
 }
 
 OLE2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -41,7 +44,7 @@ class DetectedFile:
     kind: Kind
     mime: str
     size: int
-    pages: int | None  # None for docx (no fixed pages)
+    pages: int | None  # None for docx and FHIR (no fixed pages)
 
     @property
     def is_image(self) -> bool:
@@ -83,10 +86,13 @@ def sniff(data: bytes) -> str:
                 names = set(z.namelist())
         except zipfile.BadZipFile:
             return "unknown"
-        return "docx" if {"[Content_Types].xml", "word/document.xml"} <= names else "zip_other"
+        if {"[Content_Types].xml", "word/document.xml"} <= names:
+            return "docx"
+        # Apple Health "Export All Health Data": <folder>/export.xml (+ clinical-records/*.json)
+        return "apple_health" if any(n == "export.xml" or n.endswith("/export.xml") for n in names) else "zip_other"
     if b"%PDF-" in data[:1024]:
         return "pdf"
-    return "unknown"
+    return looks_like_fhir(data) or "unknown"
 
 
 def _check_pdf(data: bytes, max_pages: int) -> int:
@@ -137,23 +143,32 @@ def _check_image(data: bytes, max_pages: int, max_megapixels: float) -> int:
     return frames
 
 
-def detect(data: bytes, *, max_bytes: int, max_pages: int, max_megapixels: float) -> DetectedFile:
-    """Detect the type and enforce limits. Raises ServiceError (fail closed) on any problem."""
+def detect(data: bytes, *, max_bytes: int, max_pages: int, max_megapixels: float,
+           max_export_bytes: int = 0) -> DetectedFile:
+    """Detect the type and enforce limits. Raises ServiceError (fail closed) on any problem.
+    `max_export_bytes`: the (larger) size limit for an Apple Health export zip."""
     if not data:
         raise ServiceError("empty_file", "The file is empty.")
-    if len(data) > max_bytes:
+    if len(data) > max(max_bytes, max_export_bytes):
         raise ServiceError("file_too_large", f"The file exceeds {max_bytes // (1024 * 1024)} MB.")
     kind = sniff(data)
+    if len(data) > max_bytes and kind != "apple_health":
+        raise ServiceError("file_too_large", f"The file exceeds {max_bytes // (1024 * 1024)} MB.")
     if kind == "ole2":
         raise ServiceError("legacy_doc_unsupported",
                            "Legacy Office files (.doc) are not supported; save the file as .docx or PDF.")
     if kind == "ole2_encrypted":
         raise ServiceError("encrypted_document", "The document is password-protected.")
+    if kind == "fhir_xml":
+        raise ServiceError("unsupported_file_type", "FHIR XML is not supported; send the FHIR data as JSON.")
     if kind in ("zip_other", "unknown"):
         raise ServiceError("unsupported_file_type",
-                           "Unsupported file type. Send PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC or AVIF.")
-    if kind == "pdf":
-        pages: int | None = _check_pdf(data, max_pages)
+                           "Unsupported file type. Send PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC, AVIF, FHIR JSON "
+                           "or an Apple Health export.zip.")
+    if kind in STRUCTURED_KINDS:
+        pages: int | None = None  # parsed (and checked) by fhir_reader / apple_health
+    elif kind == "pdf":
+        pages = _check_pdf(data, max_pages)
     elif kind == "docx":
         _check_docx(data)
         pages = None

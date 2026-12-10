@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     demo_page: bool = False  # GET /demo: upload page for team testing (calls still need the internal key)
     max_files_per_report: int = 10  # several photos/PDFs of ONE report in one upload (pages in upload order)
     max_image_megapixels: float = 80.0
+    max_fhir_resources: int = 10000  # resources in one FHIR upload (Bundle entries, nested Bundles included)
+    max_health_export_mb: float = 100.0  # Apple Health export.zip (bigger than reports; read as a stream, in memory)
+    vitals_per_type: int = 10  # Apple Health: keep the latest N readings of each vital (heart rate, weight...)
     max_image_edge: int = 1568  # long edge sent to the vision model (D40)
     render_dpi: int = 300
 
@@ -77,6 +80,22 @@ class Settings(BaseSettings):
     allowed_url_hosts: str = "*.amazonaws.com,storage.googleapis.com"
     fetch_timeout_seconds: float = 20.0
     fetch_max_redirects: int = 3  # same host only
+
+    # --- health links / health cards (/ingest-health-link) ---
+    health_card_verify: bool = True  # fetch the issuer's public keys and check each card's signature
+    health_link_recipient: str = "Medical Records app"  # the name a SMART Health Link server is told
+
+    # --- email intake (/ingest-email) ---
+    email_min_inline_image_kb: int = 50  # smaller inline pictures (logos, signatures) are not read
+
+    # --- WhatsApp Business bot (OFF by default: Meta's policy on health data needs legal review first) ---
+    whatsapp_enabled: bool = False
+    whatsapp_verify_token: SecretStr | None = None  # the token typed in Meta's webhook setup
+    whatsapp_app_secret: SecretStr | None = None  # signs every webhook call (X-Hub-Signature-256)
+    whatsapp_access_token: SecretStr | None = None  # downloads the media files
+    whatsapp_graph_url: str = "https://graph.facebook.com/v21.0"
+    whatsapp_result_url: str | None = None  # the backend URL that receives each result (with the internal key)
+    whatsapp_reply: bool = False  # send "received" back to the sender (never any health content)
 
     # --- behaviour ---
     date_day_first: bool = False  # D41: ambiguous dd/mm vs mm/dd -> null unless true
@@ -86,6 +105,10 @@ class Settings(BaseSettings):
     @property
     def max_file_bytes(self) -> int:
         return int(self.max_file_mb * 1024 * 1024)
+
+    @property
+    def max_health_export_bytes(self) -> int:
+        return int(self.max_health_export_mb * 1024 * 1024)
 
     @property
     def allowed_hosts(self) -> list[str]:
