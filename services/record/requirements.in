@@ -1,0 +1,7 @@
+# Direct runtime dependencies of the record service (Layer 1). It imports the shared `medrec` package (catalog,
+# value parsing), which needs pyyaml. No AI model SDK: this layer uses no model.
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+pyyaml

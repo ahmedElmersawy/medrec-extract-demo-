@@ -258,6 +258,12 @@ It is an installable web app (phone: browser menu → "Add to Home Screen" / "In
 - **Request my records**: makes a letter (Arabic or English) asking a hospital for a copy of the patient's
   records under the PDPL right of access; print / save as PDF, share or copy. Made on the phone: nothing typed is
   sent. The legal wording needs a lawyer's review before launch.
+- **My record** (layer 1): every report sent in the other tabs is added here (held in the browser tab's memory only;
+  a reload clears it). "Build my record" posts them to `POST /demo/build-record`, which runs the layer 1 builder
+  (`services/record`) in this process, and shows the timeline, tests over time, medicine history and vitals.
+  "Load sample patient" adds a made-up patient (`app/static/sample-patient.json`) that hits every layer 1 rule:
+  English/Arabic names merged, a duplicate, a missing date, two values on one day, two units, a dose change.
+  "Add saved JSON files" accepts downloaded layer 0 answers. Production calls the record service itself.
 
 The service worker (`/demo/sw.js`) caches nothing; it only passes shared files to the page, in memory. Live
 Apple HealthKit / Android Health Connect reading needs the native app (web apps cannot reach them); until then,

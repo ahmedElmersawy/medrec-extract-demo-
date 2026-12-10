@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Medical Records: Layer 0 test page</title>
+<title>Medical Records: test page (layers 0 and 1)</title>
 <link rel="manifest" href="/demo/manifest.webmanifest">
 <link rel="icon" href="/demo/icon-192.png">
 <link rel="apple-touch-icon" href="/demo/icon-192.png">
@@ -44,18 +44,37 @@
   pre { margin:0; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:auto; max-height:70vh; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; }
   .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
   #letter { max-height:none; white-space:pre-wrap; font:15px/1.7 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:var(--card); color:var(--ink); }
+  table.rec { width:100%; border-collapse:collapse; font-size:14px; margin:4px 0 8px; }
+  table.rec th, table.rec td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.rec th { color:var(--muted); font-weight:600; font-size:13px; }
+  .scroll { overflow-x:auto; }
+  details.item { border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-bottom:8px; }
+  details.item summary { cursor:pointer; }
+  details.item summary .v { font-weight:700; }
+  .muted { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; border:1px solid var(--line); margin-inline-start:6px; }
+  .pill.warn { background:var(--warnbg); color:var(--warn); border-color:transparent; }
+  ul.reasons { margin:4px 0 0; padding-inline-start:20px; }
+  h2 { font-size:17px; margin:18px 0 6px; }
+  .count { color:var(--muted); font-weight:400; }
+  .tabs button[aria-selected=true] .count { color:inherit; }
+  table.rec td:first-child { white-space:nowrap; }
   [hidden] { display:none !important; }
   @media print {
     body * { visibility:hidden; }
-    #letter, #letter * { visibility:visible; }
-    #letter { position:absolute; inset:0; border:0; max-height:none; background:#fff; color:#000; padding:24mm; }
+    body.print-letter #letter, body.print-letter #letter * { visibility:visible; }
+    body.print-letter #letter { position:absolute; inset:0; border:0; max-height:none; background:#fff; color:#000; padding:24mm; }
+    body.print-record #rec-out, body.print-record #rec-out * { visibility:visible; }
+    body.print-record #rec-out { position:absolute; inset:0; border:0; background:#fff; color:#000; }
+    body.print-record #rec-out .tools { display:none; }
+    details.item > :not(summary) { display:block; }
   }
 </style>
 </head>
 <body>
 <main>
-  <h1>Medical Records: Layer 0 test page</h1>
-  <p class="sub">Send a report in any of the ways a patient could, and see the JSON the ingestion service returns.</p>
+  <h1>Medical Records: test page</h1>
+  <p class="sub">Send a report in any of the ways a patient could and see the JSON (layer 0). Every report you send is added to <strong>My record</strong>, which merges them into one patient record (layer 1).</p>
 
   <div class="warn" role="note">
     <p><strong>Test only.</strong> Use made-up or fully anonymised documents. Do not upload real patient records.</p>
@@ -81,6 +100,7 @@
       <button type="button" role="tab" id="t-file" aria-controls="p-file" aria-selected="true">Upload / scan</button>
       <button type="button" role="tab" id="t-link" aria-controls="p-link" aria-selected="false">Health link / QR</button>
       <button type="button" role="tab" id="t-letter" aria-controls="p-letter" aria-selected="false">Request my records</button>
+      <button type="button" role="tab" id="t-record" aria-controls="p-record" aria-selected="false">My record <span id="rec-n" class="count">(0)</span></button>
     </div>
 
     <form id="p-file" role="tabpanel" aria-labelledby="t-file">
@@ -144,6 +164,30 @@
       </div>
       <div class="row" style="margin-bottom:0"><div style="flex:0 0 auto"><button type="submit">Make the letter</button></div></div>
     </form>
+
+    <form id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
+      <p class="hint" style="margin-top:0">Layer 1 merges all the reports below into one record: a timeline, each test over time, medicine history and vitals. The reports stay in this browser tab only: closing or reloading the page clears them.</p>
+      <ul class="picked" id="rec-docs" aria-label="Reports in my record"></ul>
+      <p class="hint" id="rec-empty">No reports yet. Send reports in the other tabs, load saved JSON files, or load the made-up sample patient.</p>
+      <div class="row" style="margin:12px 0 0">
+        <div style="flex:0 0 auto"><button type="submit" id="go-rec">Build my record</button></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="rec-sample">Load sample patient</button></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="rec-add">Add saved JSON files</button>
+          <input type="file" id="rec-files" accept=".json,application/json" multiple hidden></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="rec-clear">Clear</button></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="rec-out" hidden>
+    <p id="rec-status" role="status" aria-live="polite"></p>
+    <div class="tools" id="rec-tools" hidden>
+      <button type="button" class="secondary" id="rec-print">Print / save as PDF</button>
+      <button type="button" class="secondary" id="rec-json">Show JSON</button>
+      <button type="button" class="secondary" id="rec-dl">Download JSON</button>
+    </div>
+    <div id="rec-view"></div>
+    <pre id="rec-raw" hidden></pre>
   </section>
 
   <section class="card" id="letter-out" hidden>
@@ -171,11 +215,11 @@
   const code = $("code");
   code.value = sessionStorage.getItem("demo_code") || localStorage.getItem("demo_code") || "";
   $("remember").checked = !!localStorage.getItem("demo_code");
-  let lastText = "", lastName = "result";
+  let lastText = "", lastName = "result", lastLabel = "";
   let picked = [];  // Files to send, in page order
 
   // ---------- tabs ----------
-  const tabs = ["file", "link", "letter"];
+  const tabs = ["file", "link", "letter", "record"];
   function openTab(name) {
     tabs.forEach((t) => {
       $("t-" + t).setAttribute("aria-selected", String(t === name));
@@ -234,7 +278,15 @@
       const nr = r.headers.get("x-needs-review");
       if (nr) meta.push(`needs review: ${nr}` + (r.headers.get("x-review-reasons") ? ` (${r.headers.get("x-review-reasons")})` : ""));
       if (r.status === 401) { sessionStorage.removeItem("demo_code"); localStorage.removeItem("demo_code"); }
-      show(r.ok ? "Done" : (r.status === 401 ? "Wrong access code" : "The service returned an error"),
+      let added = "";
+      if (r.ok) {
+        const data = JSON.parse(text);
+        if (data && data.document_type) {
+          addToRecord(lastLabel || lastName, data, nr ? nr === "true" : null);
+          added = ` · added to My record (${recDocs.length})`;
+        }
+      }
+      show(r.ok ? "Done" + added : (r.status === 401 ? "Wrong access code" : "The service returned an error"),
            r.ok ? "ok" : "bad", meta.join(" · "), pretty);
     } catch (err) {
       show("Could not reach the service. Check your connection and try again.", "bad", "", "");
@@ -287,6 +339,7 @@
     else picked.forEach((f) => fd.append("files", f));
     fd.append("include_raw_text", $("raw").checked ? "true" : "false");
     lastName = (picked[0].name || "result").replace(/\.[^.]+$/, "") || "result";
+    lastLabel = picked.length > 1 ? `${picked[0].name || "page.jpg"} (+${picked.length - 1} pages)` : (picked[0].name || "page.jpg");
     send("/api/v1/ai/ingest-upload", fd, $("go"));
   });
 
@@ -295,6 +348,7 @@
     const fd = new FormData();
     if ($("passcode").value) fd.append("passcode", $("passcode").value);
     lastName = "health-link";
+    lastLabel = "Health link / QR";
     return fd;
   }
   $("p-link").addEventListener("submit", (e) => {
@@ -366,13 +420,211 @@
     $("letter-out").hidden = false;
     $("letter-out").scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  $("l-print").addEventListener("click", () => window.print());
+  function printOnly(cls) {
+    document.body.classList.add(cls);
+    const open = [...document.querySelectorAll("#rec-out details:not([open])")];
+    if (cls === "print-record") open.forEach((d) => (d.open = true));
+    window.print();
+    open.forEach((d) => (d.open = false));
+    document.body.classList.remove(cls);
+  }
+  $("l-print").addEventListener("click", () => printOnly("print-letter"));
   $("l-copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(letterText); $("l-copy").textContent = "Copied"; }
     catch (_) { $("l-copy").textContent = "Copy failed"; }
     setTimeout(() => ($("l-copy").textContent = "Copy"), 1500);
   });
   $("l-share").addEventListener("click", () => navigator.share({ text: letterText }).catch(() => {}));
+
+  // ---------- My record (layer 1) ----------
+  let recDocs = [];  // {document_id, label, needs_review, extraction}: in this tab's memory only
+  let recSeq = 0, recText = "";
+  function addToRecord(label, extraction, needsReview, id) {
+    recSeq += 1;
+    recDocs.push({ document_id: id || `doc-${recSeq}`, label: label || `Report ${recSeq}`,
+                   needs_review: needsReview, extraction });
+    renderRecDocs();
+  }
+  function renderRecDocs() {
+    $("rec-n").textContent = `(${recDocs.length})`;
+    $("rec-empty").hidden = recDocs.length > 0;
+    const ul = $("rec-docs");
+    ul.textContent = "";
+    recDocs.forEach((d, i) => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "name"; name.dir = "auto"; name.style.maxWidth = "260px";
+      name.textContent = `${i + 1}. ${d.label}`;
+      name.title = d.label;
+      const rm = document.createElement("button");
+      rm.type = "button"; rm.className = "secondary"; rm.textContent = "×";
+      rm.setAttribute("aria-label", `Remove ${d.label}`);
+      rm.addEventListener("click", () => { recDocs.splice(i, 1); renderRecDocs(); });
+      li.append(name, rm);
+      ul.append(li);
+    });
+  }
+  function recShow(text, cls) {
+    $("rec-out").hidden = false;
+    $("rec-status").textContent = text;
+    $("rec-status").className = cls || "";
+  }
+  function takeJson(obj, fallbackLabel) {
+    // A saved layer 0 answer, a list of them, or a {documents: [...]} file like the sample patient.
+    if (Array.isArray(obj)) return obj.reduce((n, o) => n + takeJson(o, fallbackLabel), 0);
+    if (obj && Array.isArray(obj.documents)) {
+      obj.documents.forEach((d) => d && d.extraction && addToRecord(d.label || d.document_id, d.extraction,
+                                                                     d.needs_review ?? null));
+      return obj.documents.length;
+    }
+    if (obj && obj.document_type) { addToRecord(fallbackLabel, obj, obj.needs_review ?? null); return 1; }
+    return 0;
+  }
+  $("rec-sample").addEventListener("click", async () => {
+    try {
+      const r = await fetch("/demo/sample-patient.json");
+      const n = takeJson(await r.json());
+      recShow(`Added ${n} made-up reports. Press "Build my record".`, "ok");
+    } catch (_) { recShow("Could not load the sample patient.", "bad"); }
+  });
+  $("rec-add").addEventListener("click", () => $("rec-files").click());
+  $("rec-files").addEventListener("change", async (e) => {
+    let n = 0, bad = 0;
+    for (const f of e.target.files) {
+      try { const k = takeJson(JSON.parse(await f.text()), f.name.replace(/\.json$/i, "")); n += k; if (!k) bad += 1; }
+      catch (_) { bad += 1; }
+    }
+    e.target.value = "";
+    recShow(`Added ${n} report(s)` + (bad ? `; ${bad} file(s) were not layer 0 JSON and were skipped.` : "."), bad ? "bad" : "ok");
+  });
+  $("rec-clear").addEventListener("click", () => {
+    recDocs = []; renderRecDocs();
+    $("rec-view").textContent = ""; $("rec-raw").textContent = ""; recText = "";
+    $("rec-out").hidden = true;
+  });
+
+  const REASONS = {
+    conflicting_values: "A test has different values on the same day. Both are kept; check which is right.",
+    undated_results: "Some results have no date. They are kept but not used to work out changes.",
+    same_test_in_different_units: "The same test was reported in different units. They are shown separately and never converted.",
+    results_without_test_name: "Some results have no test name.",
+    source_needs_review: "Some reports were flagged for a person to check.",
+    duplicate_documents: "The same report was added more than once. It is counted once.",
+  };
+  const TYPES = { lab_report: "Lab report", prescription: "Prescription", radiology_report: "Radiology report",
+                  discharge_summary: "Discharge summary", other: "Other" };
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => (v != null && (k === "class" ? (n.className = v) : n.setAttribute(k, v))));
+    kids.flat().forEach((k) => k != null && n.append(k instanceof Node ? k : String(k)));
+    return n;
+  }
+  const bidi = (s) => el("span", { dir: "auto" }, s ?? "—");
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const minus = (s) => String(s).replace(/^-/, "−");
+  function table(head, rows) {
+    return el("div", { class: "scroll" }, el("table", { class: "rec" },
+      el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))),
+      el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c) => el("td", {}, c)))))));
+  }
+  function renderRecord(rec) {
+    const label = Object.fromEntries(recDocs.map((d) => [d.document_id, d.label]));
+    const names = (ids) => ids.map((i) => label[i] || i).join("; ");
+    const v = $("rec-view");
+    v.textContent = "";
+    v.append(el("p", { class: "muted" }, rec.notice));
+    if (rec.review_reasons.length) {
+      v.append(el("div", { class: "warn", role: "note" }, el("strong", {}, "Please check:"),
+        el("ul", { class: "reasons" }, rec.review_reasons.map((r) => el("li", {}, REASONS[r] || r)))));
+    }
+    // tests
+    v.append(el("h2", {}, "Tests over time ", el("span", { class: "count" }, `(${rec.tests.length})`)));
+    if (!rec.tests.length) v.append(el("p", { class: "muted" }, "No lab results."));
+    rec.tests.forEach((t) => {
+      const unit = t.unit ? " " + t.unit : "";
+      const latest = t.latest || t.results[t.results.length - 1];
+      const ch = t.change;
+      const sum = el("summary", {}, el("strong", { dir: "auto" }, t.name), " · ",
+        el("span", { class: "v", dir: "auto" }, latest ? (latest.value ?? "—") + unit : "—"),
+        latest && latest.date ? el("span", { class: "muted" }, ` on ${latest.date}`) : el("span", { class: "muted" }, " (no date)"),
+        ch ? el("span", { class: "muted" }, ` · ${minus(ch.difference)}${unit}${ch.percent != null ? ` (${minus(ch.percent)} %)` : ""} since ${ch.from_date}, ${ch.days} days`) : null,
+        el("span", { class: "pill" }, `${t.results.length} result${t.results.length === 1 ? "" : "s"}`),
+        t.conflicting_dates.length ? el("span", { class: "pill warn" }, "different values on one day") : null);
+      const body = [];
+      if (t.other_names.length) body.push(el("p", { class: "muted" }, "Also printed as: ", bidi(t.other_names.join(" · "))));
+      body.push(table(["Date", "Value", "Range printed", "Flag printed", "From"],
+        t.results.map((p) => [p.date || "no date", bidi((p.value ?? "—") + unit), bidi(p.reference_range), p.flag || "—", names(p.document_ids)])));
+      v.append(el("details", { class: "item" }, sum, ...body));
+    });
+    // medicines
+    v.append(el("h2", {}, "Medicines ", el("span", { class: "count" }, `(${rec.medications.length})`)));
+    if (!rec.medications.length) v.append(el("p", { class: "muted" }, "No medicines."));
+    rec.medications.forEach((m) => {
+      const cur = m.history[m.history.length - 1] || {};
+      const sum = el("summary", {}, el("strong", { dir: "auto" }, m.name), " · ",
+        el("span", { dir: "auto" }, [cur.dosage, cur.frequency].filter(Boolean).join(", ") || "—"),
+        el("span", { class: "muted" }, m.last_seen ? ` · last listed ${m.last_seen}` : ""),
+        m.history.length > 1 ? el("span", { class: "pill warn" }, `${m.history.length} different doses or times`) : null);
+      const body = [];
+      if (m.other_names.length) body.push(el("p", { class: "muted" }, "Also printed as: ", bidi(m.other_names.join(" · "))));
+      body.push(table(["Dose", "How often", "Route", "First listed", "Last listed", "From"],
+        m.history.map((h) => [bidi(h.dosage), bidi(h.frequency), bidi(h.route), h.first_seen || "no date", h.last_seen || "no date", names(h.document_ids)])));
+      body.push(el("p", { class: "muted" }, "\"Last listed\" is the latest report that mentions it, not proof it is still taken."));
+      v.append(el("details", { class: "item" }, sum, ...body));
+    });
+    // vitals
+    v.append(el("h2", {}, "Vitals ", el("span", { class: "count" }, `(${rec.vitals.length})`)));
+    if (!rec.vitals.length) v.append(el("p", { class: "muted" }, "No vitals."));
+    else v.append(table(["Vital", "Latest", "When", "All readings (oldest first)"],
+      rec.vitals.map((s) => [s.name, s.latest ? `${s.latest.value}${s.unit ? " " + s.unit : ""}` : "—",
+                             s.latest ? (s.latest.measured_at || "—") : "—", s.readings.map((x) => x.value).join(", ")])));
+    // timeline
+    v.append(el("h2", {}, "Timeline ", el("span", { class: "count" }, `(${rec.documents.length} reports)`)));
+    v.append(table(["Date", "Report", "Type", "From", "Contains", "Notes"],
+      rec.documents.map((d) => [d.date || "no date", bidi(label[d.document_id] || d.document_id), TYPES[d.document_type] || d.document_type,
+        bidi(d.organization), [d.n_labs && plural(d.n_labs, "result"), d.n_medications && plural(d.n_medications, "medicine"), d.n_vitals && plural(d.n_vitals, "vital")].filter(Boolean).join(", ") || "—",
+        [d.needs_review ? "needs review" : "", d.duplicate_of ? `same as ${label[d.duplicate_of] || d.duplicate_of}` : ""].filter(Boolean).join("; ") || ""])));
+  }
+  $("p-record").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!recDocs.length) { recShow("Add reports first (or load the sample patient).", "bad"); return; }
+    if (!code.value) { recShow("Type the access code first.", "bad"); code.focus(); return; }
+    saveCode();
+    $("go-rec").disabled = true;
+    recShow("Building the record…", "");
+    $("rec-tools").hidden = true; $("rec-raw").hidden = true; $("rec-view").textContent = "";
+    const t0 = performance.now();
+    try {
+      const body = { documents: recDocs.map(({ document_id, needs_review, extraction }) => ({ document_id, needs_review, extraction })) };
+      const r = await fetch("/demo/build-record", { method: "POST",
+        headers: { "X-Internal-API-Key": code.value, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const secs = ((performance.now() - t0) / 1000).toFixed(2);
+      let data;
+      try { data = await r.json(); } catch (_) { recShow(`Unexpected answer from the server (HTTP ${r.status}).`, "bad"); return; }
+      if (r.status === 401) { sessionStorage.removeItem("demo_code"); localStorage.removeItem("demo_code"); }
+      if (!r.ok) { recShow((r.status === 401 ? "Wrong access code" : data.message || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      recText = JSON.stringify(data, null, 2);
+      $("rec-raw").textContent = recText;
+      renderRecord(data);
+      recShow(`Record built from ${recDocs.length} report(s) in ${secs} s.`, "ok");
+      $("rec-tools").hidden = false;
+      $("rec-out").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_) {
+      recShow("Could not reach the service. Check your connection and try again.", "bad");
+    } finally { $("go-rec").disabled = false; }
+  });
+  $("rec-print").addEventListener("click", () => printOnly("print-record"));
+  $("rec-json").addEventListener("click", () => {
+    $("rec-raw").hidden = !$("rec-raw").hidden;
+    $("rec-json").textContent = $("rec-raw").hidden ? "Show JSON" : "Hide JSON";
+  });
+  $("rec-dl").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([recText], { type: "application/json" }));
+    a.download = "my-record.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
 
   // ---------- JSON tools ----------
   $("copy").addEventListener("click", async () => {

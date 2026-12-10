@@ -43,3 +43,53 @@ def test_installable_app_files():
 def test_installable_app_off_by_default():
     c = TestClient(create_app(make_settings()))
     assert c.get("/demo/manifest.webmanifest").status_code == 404 and c.get("/demo/sw.js").status_code == 404
+
+
+def _demo_client():
+    s = make_settings(demo_page=True)
+    return TestClient(create_app(s)), {"X-Internal-API-Key": s.internal_api_key.get_secret_value()}
+
+
+def test_my_record_tab_builds_record_from_sample_patient():
+    c, h = _demo_client()
+    page = c.get("/demo").text
+    assert 'id="t-record"' in page and "/demo/build-record" in page
+    sample = c.get("/demo/sample-patient.json").json()
+    assert "Not real data" in sample["about"]
+    r = c.post("/demo/build-record", json={"documents": sample["documents"]}, headers=h)
+    assert r.status_code == 200, r.text
+    rec = r.json()
+    hba1c = next(t for t in rec["tests"] if t["name"] == "HbA1c")
+    assert "الهيموجلوبين السكري التراكمي" in hba1c["other_names"]  # English and Arabic merged
+    assert hba1c["change"]["difference"] == "-0.8" and hba1c["change"]["days"] == 91
+    assert set(rec["review_reasons"]) >= {"duplicate_documents", "conflicting_values", "undated_results",
+                                           "same_test_in_different_units", "source_needs_review"}
+    metformin = next(m for m in rec["medications"] if m["name"].startswith("Metformin"))
+    assert [e["frequency"] for e in metformin["history"]] == ["twice a day", "three times a day"]
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_my_record_needs_key_and_valid_body():
+    c, h = _demo_client()
+    assert c.post("/demo/build-record", json={"documents": []}).status_code == 401
+    bad = c.post("/demo/build-record", json={"documents": []}, headers=h)
+    assert bad.status_code == 422 and bad.json()["error_code"] == "validation_error"
+    junk = c.post("/demo/build-record", content=b"not json", headers=h)
+    assert junk.status_code == 422 and "not json" not in junk.text
+
+
+def test_my_record_accepts_a_real_layer0_answer():
+    c, h = _demo_client()
+    from pathlib import Path
+    fhir = (Path(__file__).resolve().parents[1] / "samples" / "fhir_lab_and_meds_synthetic.json").read_bytes()
+    ans = c.post("/api/v1/ai/ingest-fhir?profile=v1.1", content=fhir,
+                 headers={**h, "Content-Type": "application/fhir+json"})
+    assert ans.status_code == 200
+    r = c.post("/demo/build-record", json={"documents": [{"document_id": "a", "extraction": ans.json()}]}, headers=h)
+    assert r.status_code == 200 and r.json()["tests"]
+
+
+def test_record_routes_off_without_demo_page():
+    c = TestClient(create_app(make_settings()))
+    assert c.post("/demo/build-record", json={}).status_code == 404
+    assert c.get("/demo/sample-patient.json").status_code == 404

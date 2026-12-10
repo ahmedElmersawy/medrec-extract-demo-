@@ -92,7 +92,7 @@ tests:
     units: {"mg/dL": [10, 2000], "mmol/L": [0.5, 111]}
   hba1c:
     display: HbA1c
-    synonyms: [HbA1c, HbA1C, Hemoglobin A1c, Haemoglobin A1c, Glycated Hemoglobin, Glycosylated Hemoglobin, A1C, السكر التراكمي, الهيموجلوبين السكري, سكر تراكمي]
+    synonyms: [HbA1c, HbA1C, Hemoglobin A1c, Haemoglobin A1c, Glycated Hemoglobin, Glycosylated Hemoglobin, A1C, السكر التراكمي, الهيموجلوبين السكري, الهيموجلوبين السكري التراكمي, سكر تراكمي]
     units: {"%": [2, 20], "mmol/mol": [5, 200]}
 
   # ---------------- Thyroid ----------------

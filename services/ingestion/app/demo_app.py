@@ -5,11 +5,16 @@ The page holds no secret: the tester types the access code. Nothing here stores 
 from __future__ import annotations
 
 import io
+import json
+import sys
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from pydantic import ValidationError
+
+from app.security import require_internal_key
 
 STATIC = Path(__file__).parent / "static"
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
@@ -72,3 +77,57 @@ def install(app: FastAPI) -> None:
     def share_fallback() -> RedirectResponse:
         # Normally the service worker answers this; if it was not running, the shared file is dropped unread.
         return RedirectResponse("/demo?shared=0", status_code=303)
+
+    sample = (STATIC / "sample-patient.json").read_bytes()
+
+    @app.get("/demo/sample-patient.json", include_in_schema=False)
+    def sample_patient() -> Response:
+        return Response(sample, media_type="application/json", headers=SAFE)
+
+    @app.post("/demo/build-record", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_build_record(request: Request) -> JSONResponse:
+        """'My record' tab: runs Layer 1 (services/record) in this process, so the team can test layers 0 and 1
+        together from one page. Production calls the record service itself (POST /api/v1/ai/build-record)."""
+        rid = getattr(request.state, "request_id", "")
+
+        def err(status: int, code: str, message: str) -> JSONResponse:
+            return JSONResponse({"status": "error", "error_code": code, "message": message, "request_id": rid},
+                                status_code=status, headers=SAFE)
+
+        layer1 = _layer1()
+        if layer1 is None:
+            return err(503, "record_unavailable", "The patient-record service (layer 1) is not installed here.")
+        build_record, BuildRecordRequest, RecordServiceError, RECORD_STATUS = layer1
+        try:
+            body = BuildRecordRequest.model_validate(json.loads(await request.body()))
+        except (ValueError, ValidationError) as e:
+            # Field locations only: never echo submitted values (they are medical data).
+            where = sorted({".".join(map(str, x.get("loc", ()))) for x in e.errors()}) if isinstance(
+                e, ValidationError) else ["body"]
+            return err(422, "validation_error", f"Invalid request fields: {', '.join(where)[:300]}")
+        try:
+            rec = build_record(body, request_id=rid, max_documents=500, max_items=50_000)
+        except RecordServiceError as e:
+            return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
+        return JSONResponse(rec.model_dump(mode="json"), headers=SAFE)
+
+
+@lru_cache
+def _layer1():
+    """Import the layer 1 builder; in the repo it sits next to this service (services/record)."""
+    try:
+        import record.build
+    except ImportError:
+        here = Path(__file__).resolve().parents[2] / "record"
+        if not (here / "record" / "build.py").is_file():
+            return None
+        sys.path.append(str(here))
+        try:
+            import record.build  # noqa: F401
+        except ImportError:
+            return None
+    from record.build import build_record
+    from record.errors import STATUS, ServiceError
+    from record.schemas import BuildRecordRequest
+
+    return build_record, BuildRecordRequest, ServiceError, STATUS

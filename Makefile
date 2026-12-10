@@ -3,7 +3,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset test check-keys translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
+.PHONY: setup dataset test check-keys record record-test translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
@@ -79,7 +79,14 @@ RUN ?=
 report:
 	$(UV) run python -m tools.report $(RUN)
 
-# ---- Layer 1: Plain-Language Report Translator (services/translator) ----
+# ---- Layer 1: Patient record & timeline (services/record) ----
+record:  ## run locally with reload on port 8002; Swagger UI at http://localhost:8002/docs
+	cd services/record && PYTHONPATH=.:../.. $(UV) run uvicorn record.main:app --reload --port 8002
+
+record-test:
+	$(UV) run pytest services/record/tests
+
+# ---- Plain-Language Report Translator (services/translator; parked, belongs to layer 4) ----
 translator:  ## run locally with reload on port 8001; Swagger UI at http://localhost:8001/docs
 	cd services/translator && PYTHONPATH=.:../.. $(UV) run uvicorn translator.main:app --reload --port 8001
 
