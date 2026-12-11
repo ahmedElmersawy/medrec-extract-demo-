@@ -10,7 +10,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import ValidationError
 
@@ -18,7 +18,7 @@ from app.security import require_internal_key
 
 STATIC = Path(__file__).parent / "static"
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
-       "img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; "
+       "img-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; form-action 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")
 SAFE = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
 SHARE_ACCEPT = ["application/pdf", "image/*", "application/json", "application/fhir+json", "application/zip",
@@ -110,6 +110,59 @@ def install(app: FastAPI) -> None:
         except RecordServiceError as e:
             return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
         return JSONResponse(rec.model_dump(mode="json"), headers=SAFE)
+
+    install_scribe(app)
+
+
+def install_scribe(app: FastAPI) -> None:
+    """'Record a visit' tab: runs the Feature 1 scribe (services/scribe) in this process with its own SCRIBE_*
+    settings (stand-in models unless keys are set). Production calls the scribe service itself."""
+
+    @app.post("/demo/scribe", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    def demo_scribe(request: Request, file: UploadFile = File(...), consent_confirmed: bool = Form(False),
+                    summary_language: str = Form("auto"), language_hint: str = Form("auto"),
+                    approach: str | None = Form(None)) -> JSONResponse:
+        rid = getattr(request.state, "request_id", "")
+        sc = _scribe()
+        if sc is None:
+            return JSONResponse({"status": "error", "error_code": "scribe_unavailable", "request_id": rid,
+                                 "message": "The visit scribe (feature 1) is not installed here."}, status_code=503,
+                                headers=SAFE)
+        check, Options, process, ScribeError, settings, providers = sc
+        try:
+            if not consent_confirmed:
+                raise ScribeError("consent_required", "Tick the box: everyone recorded agreed to the recording.")
+            opts = Options(None, language_hint if language_hint in ("ar", "en", "auto") else "auto",
+                           summary_language if summary_language in ("ar", "en", "auto") else "auto", True,
+                           approach if approach in ("A", "B") else None)
+            res = process(check(file.file.read(), "visit", settings.max_audio_bytes), opts, settings, providers, rid)
+        except ScribeError as e:
+            return JSONResponse({"status": "error", "error_code": e.error_code, "message": e.message,
+                                 "request_id": rid}, status_code=e.http_status, headers=SAFE)
+        return JSONResponse(res.model_dump(mode="json"), headers=SAFE)
+
+
+@lru_cache
+def _scribe():
+    """Import the scribe; in the repo it sits next to this service (services/scribe)."""
+    here = Path(__file__).resolve().parents[2] / "scribe"
+    try:
+        import scribe.pipeline
+    except ImportError:
+        if not (here / "scribe" / "pipeline.py").is_file():
+            return None
+        sys.path.append(str(here))
+        try:
+            import scribe.pipeline  # noqa: F401
+        except ImportError:
+            return None
+    from scribe.audio import check
+    from scribe.config import Settings
+    from scribe.errors import ServiceError
+    from scribe.pipeline import Options, build_providers, process
+
+    settings = Settings(allow_approach_override=True)
+    return check, Options, process, ServiceError, settings, build_providers(settings)
 
 
 @lru_cache

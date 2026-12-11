@@ -100,6 +100,7 @@
       <button type="button" role="tab" id="t-file" aria-controls="p-file" aria-selected="true">Upload / scan</button>
       <button type="button" role="tab" id="t-link" aria-controls="p-link" aria-selected="false">Health link / QR</button>
       <button type="button" role="tab" id="t-letter" aria-controls="p-letter" aria-selected="false">Request my records</button>
+      <button type="button" role="tab" id="t-visit" aria-controls="p-visit" aria-selected="false">Record a visit</button>
       <button type="button" role="tab" id="t-record" aria-controls="p-record" aria-selected="false">My record <span id="rec-n" class="count">(0)</span></button>
     </div>
 
@@ -165,6 +166,36 @@
       <div class="row" style="margin-bottom:0"><div style="flex:0 0 auto"><button type="submit">Make the letter</button></div></div>
     </form>
 
+    <form id="p-visit" role="tabpanel" aria-labelledby="t-visit" hidden>
+      <p class="hint" style="margin-top:0">Feature 1, the visit scribe: record the doctor visit (or upload a recording) and get the medicines, tests and instructions, plus a plain-language summary. The recording is sent once and never stored.</p>
+      <div class="warn" role="note" style="margin-bottom:12px">
+        <label class="inline"><input type="checkbox" id="v-consent"> <strong>The doctor and everyone recorded agreed to this recording.</strong></label>
+        <p dir="rtl" lang="ar" style="margin-top:4px">وافق الطبيب وكل من في التسجيل على تسجيل هذه الزيارة.</p>
+      </div>
+      <div class="row">
+        <div style="flex:0 0 auto">
+          <button type="button" id="v-rec">● Start recording</button>
+          <span id="v-time" class="muted" aria-live="polite"></span>
+        </div>
+        <div>
+          <label for="v-file">…or a recording file</label>
+          <input type="file" id="v-file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.webm,.aac,.amr,.flac">
+        </div>
+      </div>
+      <audio id="v-play" controls hidden style="width:100%;margin-bottom:12px"></audio>
+      <div class="row">
+        <div><label for="v-sum">Summary language</label>
+          <select id="v-sum"><option value="auto">Same as the visit</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+        <div><label for="v-lang">Visit language</label>
+          <select id="v-lang"><option value="auto">Detect</option><option value="ar">Mostly Arabic</option><option value="en">Mostly English</option></select></div>
+        <div><label for="v-appr">Method</label>
+          <select id="v-appr"><option value="B">B: speech-to-text, then text model</option><option value="A">A: one audio-model call</option></select></div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <div style="flex:0 0 auto"><button type="submit" id="go-visit">Make the visit summary</button></div>
+      </div>
+    </form>
+
     <form id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
       <p class="hint" style="margin-top:0">Layer 1 merges all the reports below into one record: a timeline, each test over time, medicine history and vitals. The reports stay in this browser tab only: closing or reloading the page clears them.</p>
       <ul class="picked" id="rec-docs" aria-label="Reports in my record"></ul>
@@ -177,6 +208,16 @@
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="rec-clear">Clear</button></div>
       </div>
     </form>
+  </section>
+
+  <section class="card" id="visit-out" hidden>
+    <p id="v-status" role="status" aria-live="polite"></p>
+    <div class="tools" id="v-tools" hidden>
+      <button type="button" class="secondary" id="v-add">Add medicines to My record</button>
+      <button type="button" class="secondary" id="v-json">Show JSON</button>
+    </div>
+    <div id="v-view"></div>
+    <pre id="v-raw" hidden></pre>
   </section>
 
   <section class="card" id="rec-out" hidden>
@@ -219,7 +260,7 @@
   let picked = [];  // Files to send, in page order
 
   // ---------- tabs ----------
-  const tabs = ["file", "link", "letter", "record"];
+  const tabs = ["file", "link", "letter", "visit", "record"];
   function openTab(name) {
     tabs.forEach((t) => {
       $("t-" + t).setAttribute("aria-selected", String(t === name));
@@ -624,6 +665,133 @@
     a.download = "my-record.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- Record a visit (feature 1: scribe) ----------
+  let visitAudio = null, recorder = null, chunks = [], timer = null, lastVisit = null;
+  function setAudio(blob, name) {
+    visitAudio = new File([blob], name, { type: blob.type || "audio/mp4" });
+    const pl = $("v-play");
+    if (pl.src) URL.revokeObjectURL(pl.src);
+    pl.src = URL.createObjectURL(visitAudio);
+    pl.hidden = false;
+  }
+  $("v-rec").addEventListener("click", async () => {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    if (!$("v-consent").checked) { vShow("Tick the consent box before recording.", "bad"); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { vShow("This browser cannot record. Upload a recording file instead.", "bad"); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (_) { vShow("Microphone permission was refused.", "bad"); return; }
+    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    chunks = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      clearInterval(timer);
+      const t = recorder.mimeType || type || "audio/mp4";
+      setAudio(new Blob(chunks, { type: t }), "visit." + (t.includes("webm") ? "webm" : t.includes("ogg") ? "ogg" : "m4a"));
+      $("v-rec").textContent = "● Record again";
+      $("v-time").textContent = "Recorded: press “Make the visit summary”.";
+    };
+    recorder.start(1000);
+    const t0 = Date.now();
+    $("v-rec").textContent = "■ Stop";
+    timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $("v-time").textContent = ` Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
+  });
+  $("v-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) setAudio(f, f.name); });
+  function vShow(text, cls) {
+    $("visit-out").hidden = false;
+    $("v-status").textContent = text;
+    $("v-status").className = cls || "";
+  }
+  const CTX = { prescribed: "new", continued: "continue", changed: "changed", stopped: "stopped", mentioned: "mentioned only" };
+  const VREASONS = {
+    unsupported_items_removed: "Some items the AI returned were not found in the recording and were removed (listed below).",
+    speakers_not_separated: "Doctor and patient voices could not be told apart: check who said what.",
+    prescription_in_patient_speech: "A 'new' medicine was found in the patient's words, not the doctor's: check it.",
+    number_not_in_transcript: "A dose or time is written in numbers that were said in words: check the numbers.",
+    mock_provider: "Stand-in model: this is NOT a real reading of the recording (no AI key is set on the server).",
+  };
+  function renderVisit(d) {
+    const v = $("v-view");
+    v.textContent = "";
+    if (d.review_reasons.length) v.append(el("div", { class: "warn", role: "note" }, el("strong", {}, "Please check:"),
+      el("ul", { class: "reasons" }, d.review_reasons.map((r) => el("li", {}, VREASONS[r] || r)))));
+    v.append(el("h2", { dir: "auto" }, d.visit_title || "Visit"));
+    if (d.chief_complaint) v.append(el("p", {}, el("strong", {}, "Complaint: "), bidi(d.chief_complaint)));
+    if (d.preliminary_assessment) v.append(el("p", {}, el("strong", {}, "Doctor's assessment: "), bidi(d.preliminary_assessment)));
+    v.append(el("h2", {}, "Medicines ", el("span", { class: "count" }, `(${d.medications.length})`)));
+    if (d.medications.length) v.append(table(["Medicine", "Dose", "How often", "How long", "Instructions", "Status", "Said by", "Quote"],
+      d.medications.map((m) => [el("strong", { dir: "auto" }, m.name), bidi(m.dosage), bidi(m.frequency), bidi(m.duration),
+        bidi(m.instructions), CTX[m.context] || m.context, m.speaker_role, el("span", { class: "muted", dir: "auto" }, `“${m.evidence}”`)])));
+    else v.append(el("p", { class: "muted" }, "None."));
+    v.append(el("h2", {}, "Tests ordered ", el("span", { class: "count" }, `(${d.ordered_tests.length})`)));
+    v.append(d.ordered_tests.length ? el("ul", {}, d.ordered_tests.map((x) => el("li", { dir: "auto" }, x.name, el("span", { class: "muted" }, ` “${x.evidence}”`))))
+                                    : el("p", { class: "muted" }, "None."));
+    v.append(el("h2", {}, "Instructions and follow-up"));
+    v.append(d.lifestyle_and_followup.length ? el("ul", {}, d.lifestyle_and_followup.map((x) => el("li", { dir: "auto" }, x.text)))
+                                             : el("p", { class: "muted" }, "None."));
+    const ex = d.explanations;
+    const box = el("div", { class: "card", style: "background:var(--bg)", dir: ex.language === "ar" ? "rtl" : "ltr", lang: ex.language },
+      el("h2", { style: "margin-top:0" }, ex.language === "ar" ? "ملخص الزيارة (كتبه الذكاء الاصطناعي)" : "Visit summary (written by AI)"),
+      el("p", {}, ex.patient_summary || "—"),
+      ex.simplified_terms.length ? el("ul", {}, ex.simplified_terms.map((x) => el("li", {}, el("strong", {}, x.term + ": "), x.simple_explanation))) : null,
+      el("p", { class: "muted" }, ex.notice));
+    v.append(box);
+    if (d.unverified_items.length) v.append(el("div", { class: "warn" }, el("strong", {}, "Removed (not found in the recording): "),
+      d.unverified_items.map((u) => `${u.kind}: ${u.text}`).join(" · ")));
+    if (d.warnings.length) v.append(el("p", { class: "muted" }, d.warnings.join(" ")));
+    if (d.transcript) v.append(el("details", { class: "item" }, el("summary", {}, `Transcript (${d.transcript.segments.length} parts)`),
+      table(["Speaker", "Said"], d.transcript.segments.map((s) => [`${s.speaker} (${s.role})`, bidi(s.text)]))));
+    const p = d.processing;
+    v.append(el("p", { class: "muted" }, `Method ${p.approach} · ${p.stt_provider ? `speech-to-text ${p.stt_provider} ${p.stt_model || ""} · ` : ""}model ${p.llm_provider} ${p.llm_model || ""} · ${(p.total_ms / 1000).toFixed(1)} s` + (p.audio_seconds ? ` · ${Math.round(p.audio_seconds)} s of audio` : "")));
+  }
+  $("p-visit").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (needCode()) return;
+    if (!$("v-consent").checked) { vShow("Tick the consent box first.", "bad"); return; }
+    if (!visitAudio) { vShow("Record the visit or choose a recording file first.", "bad"); return; }
+    saveCode();
+    const fd = new FormData();
+    fd.append("file", visitAudio);
+    fd.append("consent_confirmed", "true");
+    fd.append("summary_language", $("v-sum").value);
+    fd.append("language_hint", $("v-lang").value);
+    fd.append("approach", $("v-appr").value);
+    $("go-visit").disabled = true;
+    $("v-tools").hidden = true; $("v-view").textContent = ""; $("v-raw").hidden = true;
+    vShow("Working… (a 15-minute visit can take up to a minute)", "");
+    const t0 = performance.now();
+    try {
+      const r = await fetch("/demo/scribe", { method: "POST", headers: { "X-Internal-API-Key": code.value }, body: fd });
+      let d;
+      try { d = await r.json(); } catch (_) { vShow(`Unexpected answer from the server (HTTP ${r.status}).`, "bad"); return; }
+      if (r.status === 401) { sessionStorage.removeItem("demo_code"); localStorage.removeItem("demo_code"); }
+      if (!r.ok) { vShow((r.status === 401 ? "Wrong access code" : d.message || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      lastVisit = d;
+      $("v-raw").textContent = JSON.stringify(d, null, 2);
+      renderVisit(d);
+      vShow(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`, "ok");
+      $("v-tools").hidden = false;
+      $("visit-out").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_) { vShow("Could not reach the service. Check your connection and try again.", "bad"); }
+    finally { $("go-visit").disabled = false; }
+  });
+  $("v-json").addEventListener("click", () => {
+    $("v-raw").hidden = !$("v-raw").hidden;
+    $("v-json").textContent = $("v-raw").hidden ? "Show JSON" : "Hide JSON";
+  });
+  $("v-add").addEventListener("click", () => {
+    if (!lastVisit) return;
+    const keep = lastVisit.medications.filter((m) => ["prescribed", "continued", "changed"].includes(m.context));
+    const today = new Date().toISOString().slice(0, 10);
+    addToRecord(`Visit recording (${today})`, { document_type: "other", organization: null, report_date: today,
+      labs: [], vitals: [], medications: keep.map(({ name, dosage, frequency, route, duration, instructions }) =>
+        ({ name, dosage, frequency, route, duration, instructions })) }, lastVisit.needs_review);
+    $("v-add").textContent = `Added ${keep.length} medicine(s) to My record`;
+    setTimeout(() => ($("v-add").textContent = "Add medicines to My record"), 2500);
   });
 
   // ---------- JSON tools ----------

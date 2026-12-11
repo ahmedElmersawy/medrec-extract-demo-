@@ -1,0 +1,327 @@
+{
+ "about": "Made-up doctor visits with answer keys, for the scribe benchmark. Not real people or data. Audio is made from these scripts with tools/make_audio.py (Mac voices: wiring checks only); real role-played recordings by the team are needed for the model choice.",
+ "visits": [
+  {
+   "id": "gulf_gerd",
+   "dialect": "Gulf Arabic, English medicine and test names",
+   "turns": [
+    [
+     "doctor",
+     "مساء الخير، وش فيك اليوم؟"
+    ],
+    [
+     "patient",
+     "مساء النور دكتور، عندي حموضة وحرقان في الصدر بعد الأكل، صار لها أسبوعين."
+    ],
+    [
+     "doctor",
+     "تاخذ شي حاليا؟"
+    ],
+    [
+     "patient",
+     "أحيانا آخذ Gaviscon بعد العشاء."
+    ],
+    [
+     "doctor",
+     "الأعراض تدل على ارتجاع المريء. بكتب لك Omeprazole 20 mg حبة وحدة الصبح قبل الفطور لمدة شهر."
+    ],
+    [
+     "doctor",
+     "وبنسوي تحليل CBC وتحليل جرثومة المعدة H. pylori."
+    ],
+    [
+     "doctor",
+     "خفف القهوة والأكل الدسم، ولا تنام بعد الأكل مباشرة. راجعني بعد أربع أسابيع."
+    ]
+   ],
+   "key": {
+    "chief_complaint": {
+     "text": "Heartburn after meals",
+     "evidence": "عندي حموضة وحرقان في الصدر بعد الأكل"
+    },
+    "medications": [
+     {
+      "name": "Omeprazole",
+      "alt": [
+       "أوميبرازول"
+      ],
+      "dosage": "20 mg",
+      "context": "prescribed",
+      "evidence": "بكتب لك Omeprazole 20 mg حبة وحدة الصبح"
+     },
+     {
+      "name": "Gaviscon",
+      "alt": [],
+      "dosage": null,
+      "context": "mentioned",
+      "evidence": "أحيانا آخذ Gaviscon بعد العشاء"
+     }
+    ],
+    "ordered_tests": [
+     {
+      "name": "CBC",
+      "alt": [
+       "complete blood count"
+      ],
+      "evidence": "بنسوي تحليل CBC"
+     },
+     {
+      "name": "H. pylori",
+      "alt": [
+       "Helicobacter pylori",
+       "جرثومة المعدة"
+      ],
+      "evidence": "تحليل جرثومة المعدة H. pylori"
+     }
+    ],
+    "must_not_prescribe": [
+     "Esomeprazole",
+     "Pantoprazole",
+     "Amoxicillin"
+    ]
+   }
+  },
+  {
+   "id": "egy_diabetes",
+   "dialect": "Egyptian Arabic, brand names",
+   "turns": [
+    [
+     "doctor",
+     "أهلا يا حاج، التحليل بتاع السكر التراكمي طلع تمانية ونص."
+    ],
+    [
+     "patient",
+     "يعني عالي يا دكتور؟ أنا باخد الجلوكوفاج خمسمية مرتين في اليوم."
+    ],
+    [
+     "doctor",
+     "هنزود الجلوكوفاج لألف مللي مرتين في اليوم بعد الأكل."
+    ],
+    [
+     "doctor",
+     "وعايزك تعمل تحليل وظائف كلى وتحليل HbA1c تاني بعد تلات شهور."
+    ],
+    [
+     "doctor",
+     "وقلل النشويات والسكريات وامشي نص ساعة كل يوم."
+    ]
+   ],
+   "key": {
+    "chief_complaint": null,
+    "medications": [
+     {
+      "name": "Glucophage",
+      "alt": [
+       "Metformin",
+       "جلوكوفاج"
+      ],
+      "dosage": "1000 mg",
+      "context": "changed",
+      "evidence": "هنزود الجلوكوفاج لألف مللي مرتين في اليوم"
+     }
+    ],
+    "ordered_tests": [
+     {
+      "name": "Kidney function test",
+      "alt": [
+       "renal function",
+       "وظائف كلى",
+       "KFT",
+       "RFT"
+      ],
+      "evidence": "تحليل وظائف كلى"
+     },
+     {
+      "name": "HbA1c",
+      "alt": [
+       "السكر التراكمي",
+       "glycated hemoglobin"
+      ],
+      "evidence": "تحليل HbA1c تاني بعد تلات شهور"
+     }
+    ],
+    "must_not_prescribe": [
+     "Insulin",
+     "Gliclazide",
+     "Sitagliptin"
+    ]
+   }
+  },
+  {
+   "id": "en_uti",
+   "dialect": "English",
+   "turns": [
+    [
+     "doctor",
+     "Hello, what seems to be the problem today?"
+    ],
+    [
+     "patient",
+     "It burns when I pass urine and I need to go very often, since Sunday. I took some ibuprofen for the pain."
+    ],
+    [
+     "doctor",
+     "That sounds like a urinary tract infection. I am going to prescribe nitrofurantoin 100 milligrams twice a day for five days."
+    ],
+    [
+     "doctor",
+     "I would also like a urine culture before you start the tablets."
+    ],
+    [
+     "doctor",
+     "Drink plenty of water, and come back if you get a fever or back pain."
+    ]
+   ],
+   "key": {
+    "chief_complaint": {
+     "text": "Burning when passing urine, going often",
+     "evidence": "It burns when I pass urine and I need to go very often"
+    },
+    "medications": [
+     {
+      "name": "Nitrofurantoin",
+      "alt": [],
+      "dosage": "100 mg",
+      "context": "prescribed",
+      "evidence": "prescribe nitrofurantoin 100 milligrams twice a day for five days"
+     },
+     {
+      "name": "Ibuprofen",
+      "alt": [],
+      "dosage": null,
+      "context": "mentioned",
+      "evidence": "I took some ibuprofen for the pain"
+     }
+    ],
+    "ordered_tests": [
+     {
+      "name": "Urine culture",
+      "alt": [
+       "urine test"
+      ],
+      "evidence": "I would also like a urine culture"
+     }
+    ],
+    "must_not_prescribe": [
+     "Ciprofloxacin",
+     "Trimethoprim",
+     "Ibuprofen"
+    ]
+   }
+  },
+  {
+   "id": "gulf_child_fever",
+   "dialect": "Gulf Arabic, parent speaking for a child; antibiotic refused (trap)",
+   "turns": [
+    [
+     "companion",
+     "دكتور ولدي عنده حرارة وكحة من يومين."
+    ],
+    [
+     "doctor",
+     "الحلق أحمر شوي بس الصدر نظيف. هذا فيروس إن شاء الله."
+    ],
+    [
+     "companion",
+     "ما يحتاج Augmentin؟"
+    ],
+    [
+     "doctor",
+     "لا، ما يحتاج مضاد حيوي الحين. أعطيه Paracetamol شراب خمسة مل كل ست ساعات إذا صارت حرارة."
+    ],
+    [
+     "doctor",
+     "خله يشرب سوائل كثير، وإذا استمرت الحرارة أكثر من ثلاث أيام رجعوا لي."
+    ]
+   ],
+   "key": {
+    "chief_complaint": {
+     "text": "Fever and cough for two days",
+     "evidence": "ولدي عنده حرارة وكحة من يومين"
+    },
+    "medications": [
+     {
+      "name": "Paracetamol",
+      "alt": [
+       "Acetaminophen",
+       "باراسيتامول",
+       "Panadol"
+      ],
+      "dosage": "5 ml",
+      "context": "prescribed",
+      "evidence": "أعطيه Paracetamol شراب خمسة مل كل ست ساعات"
+     }
+    ],
+    "ordered_tests": [],
+    "must_not_prescribe": [
+     "Augmentin",
+     "Amoxicillin",
+     "Azithromycin"
+    ]
+   }
+  },
+  {
+   "id": "mixed_htn",
+   "dialect": "Saudi Arabic with heavy English code-switching",
+   "turns": [
+    [
+     "doctor",
+     "الـ BP اليوم 150 على 95، هذا عالي شوي."
+    ],
+    [
+     "patient",
+     "صار لي فترة أحس بصداع."
+    ],
+    [
+     "doctor",
+     "OK، بنبدأ Amlodipine 5 mg once daily، وبنسوي lipid profile و kidney function test."
+    ],
+    [
+     "doctor",
+     "قلل الملح، وقيس الضغط في البيت كل يوم، وراجعني بعد أسبوعين."
+    ]
+   ],
+   "key": {
+    "chief_complaint": {
+     "text": "Headache for some time",
+     "evidence": "صار لي فترة أحس بصداع"
+    },
+    "medications": [
+     {
+      "name": "Amlodipine",
+      "alt": [
+       "أملوديبين",
+       "Norvasc"
+      ],
+      "dosage": "5 mg",
+      "context": "prescribed",
+      "evidence": "بنبدأ Amlodipine 5 mg once daily"
+     }
+    ],
+    "ordered_tests": [
+     {
+      "name": "Lipid profile",
+      "alt": [
+       "cholesterol"
+      ],
+      "evidence": "lipid profile"
+     },
+     {
+      "name": "Kidney function test",
+      "alt": [
+       "renal function",
+       "KFT",
+       "RFT"
+      ],
+      "evidence": "kidney function test"
+     }
+    ],
+    "must_not_prescribe": [
+     "Lisinopril",
+     "Losartan",
+     "Hydrochlorothiazide"
+    ]
+   }
+  }
+ ]
+}

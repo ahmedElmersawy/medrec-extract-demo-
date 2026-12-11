@@ -93,3 +93,37 @@ def test_record_routes_off_without_demo_page():
     c = TestClient(create_app(make_settings()))
     assert c.post("/demo/build-record", json={}).status_code == 404
     assert c.get("/demo/sample-patient.json").status_code == 404
+
+
+def _wav() -> bytes:
+    import io
+    import wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\0\0" * 8000)
+    return b.getvalue()
+
+
+def test_record_a_visit_tab_runs_the_scribe(monkeypatch):
+    for k in ("SCRIBE_STT_PROVIDER", "SCRIBE_LLM_PROVIDER", "SCRIBE_AUDIO_PROVIDER", "SCRIBE_APPROACH"):
+        monkeypatch.delenv(k, raising=False)
+    c, h = _demo_client()
+    page = c.get("/demo")
+    assert 'id="t-visit"' in page.text and "/demo/scribe" in page.text
+    assert "media-src 'self' blob:" in page.headers["content-security-policy"]
+    f = {"file": ("visit.wav", _wav(), "audio/wav")}
+    assert c.post("/demo/scribe", files=f, data={"consent_confirmed": "true"}).status_code == 401
+    r = c.post("/demo/scribe", files=f, data={"consent_confirmed": "false"}, headers=h)
+    assert r.status_code == 422 and r.json()["error_code"] == "consent_required"
+    r = c.post("/demo/scribe", files=f, data={"consent_confirmed": "true", "summary_language": "en",
+                                              "approach": "A"}, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["processing"]["mock"] is True and d["processing"]["approach"] == "A"
+    assert d["explanations"]["language"] == "en" and d["medications"][0]["name"] == "Esomeprazole"
+    bad = c.post("/demo/scribe", files={"file": ("x.wav", b"not audio", "audio/wav")},
+                 data={"consent_confirmed": "true"}, headers=h)
+    assert bad.status_code == 415
