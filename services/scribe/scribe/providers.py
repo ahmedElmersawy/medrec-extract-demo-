@@ -292,7 +292,7 @@ class GeminiAudio:
                     {"inlineData": {"mimeType": audio.mime, "data": base64.b64encode(audio.data).decode()}},
                     {"text": audio_message(summary_language, language_hint)}]}],
                 "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": audio_schema(),
-                                     "maxOutputTokens": self.s.max_output_tokens, "temperature": 0}}
+                                     "maxOutputTokens": self.s.max_output_tokens}}
         for attempt in (1, 2):
             resp = _post(self.http, self.s, f"{self.BASE}/{self.model}:generateContent",
                          headers={"x-goog-api-key": self.key}, json=body)

@@ -59,3 +59,17 @@ The owner chose the **corrected plan** and **patient's choice** of summary langu
 - `POST /api/v1/ai/ingest-consultation`: JSON `{audio_url, consent_confirmed, consultation_id, language_hint,
   summary_language, include_transcript}`; https URL on `SCRIBE_ALLOWED_URL_HOSTS`, same SSRF rules as Layer 0.
 - `GET /health`. Header `X-Internal-API-Key` on `/api/v1/ai/*`. Errors `{status, error_code, message, request_id}`.
+
+## First benchmark (10 December 2026)
+
+Public Sully visits (12 Gulf Arabic, 6 English; no patient data), free Gemini key, judge Gemini 3.5 Flash-Lite.
+Report: `reports/Scribe model comparison 10 December 2026.pdf`; tools `services/scribe/tools/whisper_local.py`,
+`bench_sully.py`, `judge_sully.py`, `sully_report.py` (data and answers in `downloaded_test_data/`, git-ignored).
+
+- Arabic: approach A with Gemini 3.5 Flash-Lite found 96% of medicines and 90% of tests, 0 wrong items, ~19 s and
+  ~$0.035 per 15 minutes; Gemini 3.8 Flash 100% / 100% but ~88 s, ~$0.075, and 3 other people's medicines listed.
+  Approach B with local Whisper: 66% / 50% (Whisper errors in dialect, no speakers).
+- No made-up items: every wrong item was said in the visit (other people's medicines, the doctor's examples).
+- Gemini 2.5 and all Pro models: HTTP 404 on our key. Gemini 3.8 Flash ran out of free daily quota part-way.
+- Default for now: approach A, Gemini 3.5 Flash-Lite. Next: prompt fix for other people's medicines; keep the failed
+  quote of removed items; paid run of OpenAI / ElevenLabs speech-to-text with the owner's OK.
