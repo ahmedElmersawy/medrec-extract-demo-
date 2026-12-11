@@ -39,6 +39,8 @@ def test_invented_items_are_removed_and_flagged():
     assert d["chief_complaint"] == "Dry cough for ten days" and d["preliminary_assessment"] is None
     kinds = sorted(u["kind"] for u in d["unverified_items"])
     assert kinds == ["medication", "ordered_test", "preliminary_assessment"]
+    removed = {u["text"]: u["evidence"] for u in d["unverified_items"]}
+    assert removed["Amoxicillin"] == "take Amoxicillin twice a day"  # the failed quote is kept for review
     assert "unsupported_items_removed" in d["review_reasons"] and d["needs_review"]
 
 
@@ -91,6 +93,49 @@ def test_arabic_quote_matches_despite_spelling_variants():
     texts = ["الطبيب: بكتب لك أوميبرازول ٢٠ ملغ قبل الفطور", "المريض: إن شاء الله"]
     assert find("بكتب لك اوميبرازول 20 ملغ", texts) == 0
     assert find("بكتب لك أموكسيسيلين", texts) is None
+
+
+def test_quote_ignores_arabic_article_and_unit_spelling():
+    from scribe.textmatch import find
+    assert find("البانادول حبتين", ["وتاخذ له شي", "بانادول حبتين"]) == 1
+    assert find("give him aspirin 300 milligrams chewable", ["joy give him aspirin 300 mg chewable and gtn"]) == 0
+    assert find("give him aspirin 300 micrograms chewable", ["joy give him aspirin 300 mg chewable and gtn"]) is None
+    assert find("ثلاث مرات في اليوم 7 ايام", ["كريم فيوسيدين 3 مرات في يوم 7 ايام"]) == 0
+    assert find("خمس مرات في اليوم 7 ايام", ["كريم فيوسيدين 3 مرات في يوم 7 ايام"]) is None
+
+
+def test_quote_ignores_filler_sounds():
+    from scribe.textmatch import find
+    texts = ["Patient: I took some, um, um, Nurofen yesterday, uh, for the pain."]
+    assert find("I took some Nurofen yesterday for the pain", texts) == 0
+    assert find("I took some Ibuprofen yesterday for the pain", texts) is None
+
+
+def test_long_quote_may_miss_one_word_but_never_the_name():
+    from scribe.textmatch import find
+    texts = ["Doctor: we will stop Diamicron and give you instead a tablet called Sitagliptin 100 mg once a day"]
+    q = "we will stop Diamicron and hand you instead a tablet called Sitagliptin 100 mg once a day"
+    assert find(q, texts, "Sitagliptin") == 0  # one paraphrased word
+    swapped = "we will stop Diamicron and give you instead a tablet called Sitagliptan 100 mg once a day"
+    assert find(swapped.replace("Sitagliptan", "Vildagliptin"), texts, "Vildagliptin") is None  # name swapped
+    assert find("we will stop Diamicron and hand you instead a capsule called Sitagliptin", texts) is None  # 2 words
+
+
+def test_quote_may_run_over_three_segments():
+    from scribe.textmatch import find
+    texts = ["Doctor: so we will try", "a stronger cream,", "Betnovate, twice a day.", "Patient: okay"]
+    assert find("so we will try a stronger cream Betnovate twice a day", texts) == 0
+    assert find("so we will try a stronger cream Dermovate four times a day", texts) is None
+
+
+def test_quote_with_ellipsis_needs_every_part_close_together():
+    from scribe.textmatch import find
+    texts = ["Doctor: I'm going to prescribe you fexofenadine.", "Patient: right", "Doctor: one tablet a day",
+             "Patient: thanks", "Doctor: okay", "Doctor: okay", "Doctor: and Betnovate cream twice daily"]
+    assert find("I'm going to prescribe you fexofenadine... one tablet a day", texts) == 0
+    assert find("I'm going to prescribe you fexofenadine... two tablets at night", texts) is None  # made-up part
+    assert find("prescribe you fexofenadine... and Betnovate cream twice daily", texts) is None  # parts far apart
+    assert find("prescribe... Betnovate", texts) is None  # one-word scraps prove nothing
 
 
 def test_no_speech():

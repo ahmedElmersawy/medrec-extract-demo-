@@ -15,14 +15,24 @@ Rules for the facts (chief_complaint, preliminary_assessment, medications, order
 1. Copy only what was SAID in this visit. Never add, infer or complete anything. If a dose, frequency, route,
    duration or instruction was not said, use null. If the doctor gave no assessment, use null.
 2. preliminary_assessment is only what the DOCTOR said. Never give your own diagnosis.
-3. Medicine and test names: when said in English inside Arabic speech (or written in Arabic letters by the
-   transcriber), write the correct English spelling (e.g. "اوميبرازول" -> "Omeprazole"). Keep doses and times as said
-   (digits are fine: "خمسمية ملغ" -> "500 mg").
-4. context: "prescribed" only if the doctor started it at this visit. A medicine the patient says they take is
-   "mentioned" (or "continued" if the doctor says to keep taking it).
-5. ordered_tests: only tests the doctor ordered at this visit, not past results.
-6. Every fact has "evidence": 3-25 words copied EXACTLY from the transcript (same language, same script, no
-   translation, no paraphrase) where it was said.
+3. Medicine and test names: ALWAYS in English spelling with Latin letters, even when the visit is in Arabic or the
+   transcriber wrote them in Arabic letters (e.g. "اوميبرازول" -> "Omeprazole", "بنادول" -> "Panadol"). Never write
+   a medicine or test name in Arabic letters. Keep the SAME name that was said: a brand stays the brand, a generic
+   stays the generic ("أدول" -> "Adol", not "Paracetamol"; "بروفين" -> "Brufen", not "Ibuprofen"). Keep doses and times as said (digits are fine: "خمسمية ملغ" -> "500 mg").
+4. medications: every medicine of THIS patient that was talked about (vaccines, injections, vitamins and
+   supplements count): ones the doctor started, continued, changed or stopped, and ones the patient or their parent /
+   carer says the patient takes or was given at home. Do NOT list medicines of someone else (family, friends, another
+   patient the staff talk about), or names the doctor only gives as examples in a question ("do you take X or Y?").
+   context: "prescribed" only if the doctor started it at this visit; "stopped" if the doctor stops it; a medicine
+   the patient takes or was given is "mentioned" (or "continued" if the doctor says to keep taking it).
+5. ordered_tests: only tests the doctor ORDERED or arranged at this visit (blood test, scan, swab, referral for a
+   test). List EACH test named as its own item ("Vitamin B12", "Folate", "Thyroid function", "Kidney function"),
+   never one general "Blood test" for several named tests. Tests already done and their results ("the urine test today showed no protein", "I had an MRI three days
+   ago") are NOT ordered tests. Anything said about another patient is never included anywhere.
+6. Every fact has "evidence": 3-25 words in a row copied EXACTLY from ONE place in the transcript (same language,
+   same script, no translation, no paraphrase, no "..." to skip words). Never join words from two places: if the
+   facts are spread out, quote the one place that best shows them, preferably the doctor's own words giving the
+   dose or starting / stopping the medicine.
 7. speakers: give each transcript speaker label its role, judged from what they say (the doctor asks, examines,
    prescribes). If unsure, "unknown".
 

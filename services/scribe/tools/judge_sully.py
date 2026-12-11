@@ -57,7 +57,8 @@ SCRIBE OUTPUT (medicines with status; tests ordered; doctor's assessment):
 Tasks:
 1. key_medicines: list every medicine (or supplement / vaccine / injection) in the answer key that was started,
    continued, changed, stopped or given at THIS visit for THIS patient (not the "must NOT" traps). found = the
-   scribe output has it (any language or spelling, brand or generic). dose_right = the output's dose matches the
+   scribe output has it (any language or spelling; a brand and its generic are the SAME medicine, e.g. Adol =
+   Panadol = paracetamol, Brufen = Nurofen = ibuprofen, Glucophage = metformin). dose_right = the output's dose matches the
    key's dose (null if the key gives no dose or it was not found).
 2. key_tests: list every lab, imaging or other test the doctor ORDERED at this visit; found = in the scribe's tests.
 3. output_items: EVERY scribe medicine and test. verdict: correct (in the key for this patient); wrong_detail (right
@@ -122,11 +123,13 @@ def judge(model: str, gkey: str, prompt: str) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--judge", default="gemini-3.8-flash")
+    ap.add_argument("--results", default=str(DATA / "results"), help="folder of <config>/<visit>.json answers")
+    ap.add_argument("--scores", default=str(DATA / "scores.json"))
     a = ap.parse_args()
     gkey = key()
-    path = DATA / "scores.json"
+    path = Path(a.scores)
     scores = json.loads(path.read_text()) if path.exists() else {}
-    for f in sorted((DATA / "results").glob("*/*.json")):
+    for f in sorted(Path(a.results).glob("*/*.json")):
         rec = json.loads(f.read_text())
         sid = f"{rec['config']}/{rec['visit']}"
         if sid in scores and scores[sid].get("judge_model") == a.judge and "answer" in rec \

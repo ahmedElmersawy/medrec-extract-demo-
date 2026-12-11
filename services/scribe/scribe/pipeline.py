@@ -198,17 +198,18 @@ def check_visit(visit: LLMVisit, segs: list[Seg], *, diarized: bool, summary_lan
         if code not in reasons:
             reasons.append(code)
 
-    def where(quote: str) -> int | None:
-        return find(pii.mask(quote), texts)
+    def where(quote: str, name: str | None = None) -> int | None:
+        return find(pii.mask(quote), texts, name)
 
     def role_of(i: int) -> str:
         return roles.get(segs[i].speaker, "unknown") if diarized else "unknown"
 
     meds: list[Medication] = []
     for m in visit.medications:
-        i = where(m.evidence)
+        i = where(m.evidence, m.name)
         if i is None:
-            unverified.append(UnverifiedItem(kind="medication", text=" ".join(filter(None, [m.name, m.dosage]))))
+            unverified.append(UnverifiedItem(kind="medication", text=" ".join(filter(None, [m.name, m.dosage])),
+                                             evidence=pii.mask(m.evidence)))
             continue
         role = role_of(i)
         if m.context == "prescribed" and role == "patient":
@@ -219,14 +220,15 @@ def check_visit(visit: LLMVisit, segs: list[Seg], *, diarized: bool, summary_lan
                                speaker_role=role))
     tests: list[OrderedTest] = []
     for t in visit.ordered_tests:
-        if where(t.evidence) is None:
-            unverified.append(UnverifiedItem(kind="ordered_test", text=t.name))
+        if where(t.evidence, t.name) is None:
+            unverified.append(UnverifiedItem(kind="ordered_test", text=t.name, evidence=pii.mask(t.evidence)))
         else:
             tests.append(OrderedTest(name=t.name, evidence=pii.mask(t.evidence)))
     instructions: list[Instruction] = []
     for x in visit.lifestyle_and_followup:
         if where(x.evidence) is None:
-            unverified.append(UnverifiedItem(kind="instruction", text=pii.mask(x.text)))
+            unverified.append(UnverifiedItem(kind="instruction", text=pii.mask(x.text),
+                                             evidence=pii.mask(x.evidence)))
         else:
             instructions.append(Instruction(text=pii.mask(x.text), evidence=pii.mask(x.evidence)))
     single: dict[str, str | None] = {}
@@ -235,7 +237,8 @@ def check_visit(visit: LLMVisit, segs: list[Seg], *, diarized: bool, summary_lan
         if item is None:
             single[kind] = None
         elif where(item.evidence) is None:
-            unverified.append(UnverifiedItem(kind=kind, text=pii.mask(item.text)))  # type: ignore[arg-type]
+            unverified.append(UnverifiedItem(kind=kind, text=pii.mask(item.text),  # type: ignore[arg-type]
+                                             evidence=pii.mask(item.evidence)))
             single[kind] = None
         else:
             single[kind] = pii.mask(item.text)

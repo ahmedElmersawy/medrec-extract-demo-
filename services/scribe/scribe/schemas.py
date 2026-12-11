@@ -29,20 +29,23 @@ class LLMText(_M):
 
 
 class LLMMedication(_M):
-    name: str = Field(description="Medicine name. English spelling if spoken in English inside Arabic speech.")
+    name: str = Field(description="Medicine name in English spelling, Latin letters (e.g. 'Panadol', 'Omeprazole'), "
+                                  "even when said in Arabic.")
     dosage: str | None = Field(description="Strength / dose only if said, e.g. '40 mg'. Else null.")
     frequency: str | None = Field(description="Only if said. Else null.")
     route: str | None = Field(description="Only if said (by mouth, injection, eye drops...). Else null.")
     duration: str | None = Field(description="Only if said, e.g. '14 days'. Else null.")
     instructions: str | None = Field(description="Only if said, e.g. 'before breakfast'. Else null.")
     context: MedContext = Field(description="prescribed = started at this visit; continued; changed (dose/time "
-                                            "changed); stopped; mentioned = only talked about (e.g. by the patient).")
+                                            "changed); stopped; mentioned = the patient says they take it. Only "
+                                            "THIS patient's medicines.")
     evidence: str = Field(description=EVIDENCE)
 
 
 class LLMTest(_M):
-    name: str = Field(description="Lab or imaging test the doctor ORDERED at this visit. English spelling if "
-                                  "spoken in English.")
+    name: str = Field(description="Lab or imaging test the doctor ORDERED at this visit (not a past result), in "
+                                  "English, Latin letters, even when said in Arabic. One test per item (e.g. "
+                                  "'Vitamin D', 'Ferritin', 'Ultrasound').")
     evidence: str = Field(description=EVIDENCE)
 
 
@@ -128,6 +131,8 @@ class Transcript(_M):
 class UnverifiedItem(_M):
     kind: Literal["medication", "ordered_test", "instruction", "chief_complaint", "preliminary_assessment"]
     text: str
+    evidence: str = Field(description="The model's quote that was NOT found in the transcript (masked), so a person "
+                          "can see why the item was removed.")
 
 
 class Processing(_M):

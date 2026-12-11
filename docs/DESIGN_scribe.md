@@ -73,3 +73,42 @@ Report: `reports/Scribe model comparison 10 December 2026.pdf`; tools `services/
 - Gemini 2.5 and all Pro models: HTTP 404 on our key. Gemini 3.8 Flash ran out of free daily quota part-way.
 - Default for now: approach A, Gemini 3.5 Flash-Lite. Next: prompt fix for other people's medicines; keep the failed
   quote of removed items; paid run of OpenAI / ElevenLabs speech-to-text with the owner's OK.
+
+## Fixes after the first benchmark (11 December 2026)
+
+**Prompt (`scribe/prompt.py`, field descriptions in `scribe/schemas.py`).**
+- Leave out medicines of someone else, and names the doctor gives only as examples in a question.
+- Keep stopped medicines. Vaccines, injections and supplements count as medicines.
+- Medicine and test names always in Latin letters, with the same brand or generic name that was said.
+- One test per item. Past tests and results are not ordered tests.
+- Quotes must be words in a row from one place: no "..." and no joining of two places.
+- A longer list of "leave out" rules made Gemini 3.5 Flash-Lite drop real medicines, so the rule was kept short.
+
+**Quote check (`scribe/textmatch.py`).**
+- Filler sounds (um, uh) are ignored.
+- A quote may run over 3 transcript lines (Whisper splits speech into short lines).
+- A quote cut with "..." counts only if every part is found close together.
+- Arabic ال / وال, unit spellings (mg = milligrams = ملغ) and number words 1–10 are normalised.
+- New safety rule: a fuzzy match also needs the quote's words of 4+ letters in that part of the transcript.
+  - Small slips are allowed: one changed letter per 5.
+  - Numbers and units must match exactly.
+  - A long quote may miss one word, but never a word of the item's own name.
+  - So "I took some Ibuprofen" no longer matches "I took some Nurofen", which the old check accepted.
+- Removed items now keep the failed quote (`unverified_items[].evidence`) so a person can see why.
+
+**Measured** on the same 18 Sully visits, both runs scored by the same judge (Gemini 3.5 Flash-Lite, told that a brand
+and its generic are the same medicine). B English is on 3 of 6 visits: the free quota ran out.
+
+| Set-up | Medicines found | Tests found | Removed by quote check | Names in Arabic letters |
+|---|---|---|---|---|
+| A, Arabic | 96% → 89% | 88% → 91% | 5 → 5 | 23 → 0 |
+| A, English | 44% → 57% | – | 2 → 1 | 0 → 0 |
+| B (Whisper), Arabic | 70% → 80% | 55% → 85% | 47 → 16 | 15 → 0 |
+
+- Gemini 3.8 Flash on the four trap visits listed none of the trap items: friend's Xanax, sister's Vicks,
+  misnamed aspirin, the doctor's example antihistamines. Before the fix it listed all of them.
+- Replaying the new check on 563 quotes that passed before rejects 0 of them.
+- A's lower medicine figure comes mostly from one antenatal visit whose output changes from run to run.
+- Remaining work:
+  - repeat the runs a few times to average the noise;
+  - use a stronger judge (paid, with the owner's OK).
