@@ -36,6 +36,23 @@ def resolve_provider(settings: Settings) -> ProviderChoice:
 
 
 def build_provider(settings: Settings) -> tuple[LLMProvider, ProviderChoice]:
+    primary, choice = _build_one(settings)
+    fb = settings.fallback_provider
+    if choice.name == "mock" or not fb:
+        return primary, choice
+    sub = settings.model_copy(update={"llm_provider": fb, "text_model": settings.fallback_text_model,
+                                      "vision_model": settings.fallback_vision_model,
+                                      "fallback_provider": None})
+    if resolve_provider(sub).fell_back_to_mock:
+        log.warning("event=backup_model_disabled reason=no_api_key provider=%s", fb)
+        return primary, choice
+    from app.services.llm.fallback import FallbackProvider
+
+    backup, _ = _build_one(sub)
+    return FallbackProvider(primary, backup), choice
+
+
+def _build_one(settings: Settings) -> tuple[LLMProvider, ProviderChoice]:
     choice = resolve_provider(settings)
     if choice.fell_back_to_mock:
         log.warning("event=provider_fallback requested=%s used=mock reason=no_api_key "

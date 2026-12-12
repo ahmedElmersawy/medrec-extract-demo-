@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
-from app.schemas import IngestResponse, IngestResponseV1, LabOut, LabOutV1, MedicationOut, MedicationOutV1, RouteOut
+from app.schemas import (
+    IngestResponse,
+    IngestResponseV1,
+    LabOut,
+    LabOutV1,
+    MedicationOut,
+    MedicationOutV1,
+    RouteOut,
+    VitalOut,
+)
 from app.services.result import ExtractionResult
 
-_METHOD = {"docx_text": "docx_text_llm", "pdf_text": "pdf_text_llm", "vision": "vision_llm"}
+_METHOD = {"docx_text": "docx_text_llm", "pdf_text": "pdf_text_llm", "vision": "vision_llm", "fhir": "fhir_structured",
+           "apple_health": "apple_health_export", "health_link": "health_link"}
 
 
 def extraction_method(r: ExtractionResult) -> str:
@@ -37,6 +47,7 @@ def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, 
         medications=[MedicationOut(name=x.name, dosage=x.dosage, route=x.route, frequency=x.frequency,
                                    duration=x.duration, instructions=x.instructions, page=x.page)
                      for x in r.medications],
+        vitals=[VitalOut(name=x.name, value=x.value, unit=x.unit, measured_at=x.measured_at) for x in r.vitals],
         needs_review=bool(review_reasons),
         review_reasons=review_reasons,
         warnings=list(r.warnings),

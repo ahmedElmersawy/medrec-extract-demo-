@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab report labelling</title>
+<style>
+  :root { --ink:#1d2329; --muted:#5f6b76; --line:#dde3e8; --bg:#f6f8fa; --blue:#257de0;
+          --agree:#e8f5ee; --differs:#fff3d6; --one:#fde8e4; --unsure:#fff3d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg);
+         display:grid; grid-template-columns: 190px 1fr 1fr; height:100vh; }
+  #list { overflow:auto; border-right:1px solid var(--line); background:#fff; }
+  #list h1 { font-size:15px; margin:12px; }
+  #list .prog { margin:0 12px 8px; color:var(--muted); font-size:12px; }
+  .item { display:flex; justify-content:space-between; padding:6px 12px; cursor:pointer; border-bottom:1px solid var(--bg); }
+  .item.sel { background:#e7f0fb; }
+  .item small { color:var(--muted); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:#c9d1d8; }
+  .dot.verified { background:#00b894; } .dot.in_progress { background:#f2a600; }
+  #imgwrap { overflow:auto; background:#2b2f33; position:relative; }
+  #imgwrap img { display:block; transform-origin: top left; }
+  #imgbar { position:sticky; top:0; z-index:2; display:flex; gap:6px; padding:6px; background:#2b2f33; }
+  #imgbar button { background:#444b52; color:#fff; border:0; border-radius:4px; padding:4px 9px; cursor:pointer; }
+  #form { overflow:auto; padding:12px 16px 80px; }
+  #form h2 { font-size:16px; margin:0 0 4px; }
+  .meta { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  .head { display:grid; grid-template-columns:110px 1fr; gap:6px; align-items:center; margin-bottom:10px; }
+  input[type=text] { width:100%; border:1px solid var(--line); border-radius:4px; padding:4px 6px; font:inherit; background:#fff; }
+  table { border-collapse:collapse; width:100%; }
+  th { text-align:left; font-size:12px; color:var(--muted); font-weight:600; padding:4px; position:sticky; top:0; background:var(--bg); }
+  td { padding:3px; vertical-align:top; }
+  tr.agree td { background:var(--agree); } tr.differs td, tr.unsure td { background:var(--differs); } tr.one td { background:var(--one); }
+  tr.ok td { background:#fff !important; }
+  .badge { font-size:11px; padding:1px 5px; border-radius:8px; background:#fff; border:1px solid var(--line); white-space:nowrap; }
+  .other { font-size:12px; color:#7a5300; margin-top:2px; }
+  .other button, .rowbtn { font-size:11px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; padding:1px 6px; }
+  #bar { position:fixed; bottom:0; right:0; width:50%; background:#fff; border-top:1px solid var(--line); padding:8px 16px;
+         display:flex; gap:8px; align-items:center; }
+  #bar button { border:0; border-radius:5px; padding:7px 12px; cursor:pointer; font:inherit; }
+  .primary { background:var(--blue); color:#fff; } .secondary { background:#e9eef2; }
+  #msg { color:var(--muted); font-size:12px; }
+  .help { font-size:12px; color:var(--muted); margin:8px 0; }
+  .legend span { display:inline-block; padding:1px 6px; border-radius:3px; margin-right:4px; }
+</style>
+</head>
+<body>
+<div id="list"><h1>Lab reports</h1><div class="prog" id="prog"></div><div id="items"></div></div>
+<div id="imgwrap">
+  <div id="imgbar"><button onclick="zoom(1.25)">Zoom +</button><button onclick="zoom(0.8)">Zoom −</button>
+    <button onclick="rotate()">Rotate</button><button onclick="fit()">Fit</button></div>
+  <img id="img" alt="report">
+</div>
+<div id="form"><p class="help">Pick a report on the left.</p></div>
+<div id="bar">
+  <label>Your name <input type="text" id="reviewer" style="width:140px"></label>
+  <button class="secondary" onclick="save('in_progress')">Save progress</button>
+  <button class="primary" onclick="save('verified')">All correct: mark verified</button>
+  <span id="msg"></span>
+</div>
+<script>
+const F = ["test_name_raw","value_raw","unit_raw","ref_range_raw","flag_printed"];
+const LABEL = {test_name_raw:"Test name", value_raw:"Value", unit_raw:"Unit", ref_range_raw:"Reference range", flag_printed:"Flag"};
+const CHECK = {agree:"both models agree", differs:"models differ", one:"only one model found it", unsure:"hard to read"};
+let list = [], cur = null, doc = null, scale = 1, rot = 0;
+const $ = id => document.getElementById(id);
+$("reviewer").value = localStorage.getItem("reviewer") || "";
+$("reviewer").onchange = e => localStorage.setItem("reviewer", e.target.value);
+
+async function loadList(sel) {
+  list = await (await fetch("/api/label/list")).json();
+  const done = list.filter(x => x.status === "verified").length;
+  $("prog").textContent = `${done} of ${list.length} verified`;
+  $("items").innerHTML = list.map(x => `<div class="item ${x.id===cur?'sel':''}" onclick="openDoc('${x.id}')">
+    <span><span class="dot ${x.status}"></span>${x.id}</span>
+    <small>${x.group.includes('egypt') ? 'Egypt' : 'ClinOCR'} · ${x.to_check}</small></div>`).join("");
+  if (sel) openDoc(sel);
+}
+
+async function openDoc(id) {
+  cur = id; rot = 0;
+  const r = await fetch(`/api/label/doc/${id}`);
+  if (!r.ok) { $("form").innerHTML = `<p class="help">No draft yet for ${id}.</p>`; return; }
+  doc = await r.json();
+  $("img").src = `/api/label/image/${id}`; $("img").onload = fit;
+  render(); loadList();
+}
+
+function esc(s) { return (s ?? "").toString().replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render() {
+  const h = k => doc[k] || {value:null};
+  const headRow = (k, label) => `<label>${label}</label><div><input type="text" data-head="${k}" value="${esc(h(k).value)}">
+    ${h(k).check === "differs" && h(k).other ? `<div class="other">2nd model read: <b>${esc(h(k).other)}</b> <button onclick="useHead('${k}')">use this</button></div>` : ""}</div>`;
+  const n = doc.results.filter(r => ["differs","one","unsure"].includes(r.check) && !r.confirmed).length;
+  $("form").innerHTML = `<h2>${doc.id} <span class="badge">${doc.status}</span></h2>
+    <div class="meta">${esc(doc.source)}<br>drafted by: ${(doc.drafted_by||[]).join(" + ")}</div>
+    <div class="legend help"><span style="background:var(--agree)">green: models agree, glance</span>
+      <span style="background:var(--differs)">yellow: models differ or hard to read</span>
+      <span style="background:var(--one)">red: only one model saw it — is it on the page?</span></div>
+    <div class="head">${headRow("organization","Lab name")}${headRow("report_date_raw","Report date")}</div>
+    <p class="help"><b>${n}</b> coloured rows still to confirm. Fix any cell by typing; click ✓ when a row matches the page.</p>
+    <table><thead><tr><th></th>${F.map(f => `<th>${LABEL[f]}</th>`).join("")}<th></th></tr></thead><tbody>
+    ${doc.results.map((r, i) => `<tr class="${r.confirmed ? 'ok' : r.check}">
+      <td><button class="rowbtn" title="${CHECK[r.check]||''}" onclick="confirmRow(${i})">${r.confirmed ? '✔' : '✓'}</button></td>
+      ${F.map(f => `<td><input type="text" data-i="${i}" data-f="${f}" value="${esc(r[f])}">
+        ${r.other && f in r.other && !r.confirmed ? `<div class="other">other: <b>${esc(r.other[f])}</b> <button onclick="useOther(${i},'${f}')">use</button></div>` : ""}</td>`).join("")}
+      <td><button class="rowbtn" title="not on the page: delete" onclick="delRow(${i})">✕</button></td></tr>`).join("")}
+    </tbody></table>
+    <p><button class="rowbtn" onclick="addRow()">+ Add a row the models missed</button></p>
+    <div class="head"><label>Your notes</label><input type="text" id="rnotes" value="${esc(doc.reviewer_notes)}"></div>
+    ${doc.model_notes ? `<p class="help">Model notes: ${esc(doc.model_notes)}</p>` : ""}`;
+  document.querySelectorAll("input[data-f]").forEach(el => el.oninput = e => {
+    const r = doc.results[+e.target.dataset.i]; r[e.target.dataset.f] = e.target.value || null; });
+  document.querySelectorAll("input[data-head]").forEach(el => el.oninput = e => {
+    doc[e.target.dataset.head] = {...(doc[e.target.dataset.head]||{}), value: e.target.value || null, check: "agree", other: null}; });
+  $("rnotes").oninput = e => doc.reviewer_notes = e.target.value;
+}
+function confirmRow(i) { doc.results[i].confirmed = !doc.results[i].confirmed; render(); }
+function useOther(i, f) { doc.results[i][f] = doc.results[i].other[f]; render(); }
+function useHead(k) { doc[k] = {value: doc[k].other, check: "agree", other: null}; render(); }
+function delRow(i) { doc.results.splice(i, 1); render(); }
+function addRow() { doc.results.push({test_name_raw:null,value_raw:null,unit_raw:null,ref_range_raw:null,flag_printed:null,check:"added",confirmed:true}); render(); }
+
+async function save(status) {
+  const reviewer = $("reviewer").value.trim();
+  if (status === "verified") {
+    const left = doc.results.filter(r => ["differs","one","unsure"].includes(r.check) && !r.confirmed).length;
+    if (left && !confirm(`${left} coloured rows are not confirmed yet. Mark verified anyway?`)) return;
+    if (!reviewer) { alert("Type your name first."); return; }
+  }
+  const r = await fetch(`/api/label/doc/${cur}`, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({...doc, status, reviewer})});
+  const j = await r.json();
+  $("msg").textContent = r.ok ? `Saved ${cur} as ${j.status}` : (j.detail || "error");
+  if (r.ok) { doc.status = status; render();
+    if (status === "verified") { const next = list.find(x => x.status !== "verified" && x.id !== cur); loadList(next && next.id); }
+    else loadList(); }
+}
+function zoom(k) { scale *= k; apply(); }
+function rotate() { rot = (rot + 90) % 360; apply(); }
+function fit() { const w = $("imgwrap").clientWidth - 4, img = $("img"); scale = img.naturalWidth ? w / img.naturalWidth : 1; apply(); }
+function apply() { const img = $("img");
+  img.style.width = (img.naturalWidth * scale) + "px";
+  img.style.transform = rot ? `rotate(${rot}deg)` + (rot===90 ? " translateY(-100%)" : rot===180 ? " translate(-100%,-100%)" : " translateX(-100%)") : ""; }
+loadList();
+</script>
+</body>
+</html>

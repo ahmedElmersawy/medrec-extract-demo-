@@ -1,0 +1,75 @@
+# Layer 1: Patient record & timeline
+
+Merges all of a patient's Layer 0 JSON documents into one record: a dated timeline of documents, each test as a
+series over time (the same test from different labs and languages together), medicines with their dose
+history, and vitals. Layer 2 (doctor visit brief) and Layer 4 (assistant) read this record.
+
+**Code only, no AI model.** Values are copied as printed and never converted. Nothing is compared with normal
+ranges; the only arithmetic is the change between the two latest results. The service stores nothing: the
+backend sends the documents and stores the record. Design and rules: `docs/DESIGN_layer1_record.md`.
+
+## Run it
+
+```bash
+make record          # http://localhost:8002/docs   (needs INTERNAL_API_KEY in the environment)
+make record-test
+docker build -f services/record/Dockerfile -t medrec-record .   # from the repo root
+```
+
+## API
+
+`POST /api/v1/ai/build-record` with header `X-Internal-API-Key`.
+
+```json
+{"documents": [
+  {"document_id": "doc_1", "extraction": { "...": "the Layer 0 JSON, v1 or v1.1, as returned" }},
+  {"document_id": "doc_2", "needs_review": true, "extraction": { "...": "a v1 answer; needs_review from its X-Needs-Review header" }}
+]}
+```
+
+Answer (shortened):
+
+```json
+{
+  "status": "success",
+  "notice": "Merged from the patient's documents. Values are copied as printed; ...",
+  "documents": [{"document_id": "doc_2", "date": "2026-04-12", "document_type": "laboratory_report",
+                 "organization": "...", "n_labs": 12, "n_medications": 0, "n_vitals": 0,
+                 "needs_review": false, "duplicate_of": null}],
+  "tests": [{
+    "test_key": "cat:hba1c|%", "name": "HbA1c", "other_names": ["Glycated hemoglobin"], "catalog_id": "hba1c",
+    "unit": "%",
+    "results": [{"date": "2026-01-10", "value": "7.2", "reference_range": "4 - 5.6", "flag": "H",
+                 "document_ids": ["doc_1"]},
+                {"date": "2026-04-12", "value": "6.4", "reference_range": null, "flag": null,
+                 "document_ids": ["doc_2"]}],
+    "latest": {"date": "2026-04-12", "value": "6.4", "...": "..."},
+    "change": {"from_date": "2026-01-10", "to_date": "2026-04-12", "from_value": "7.2", "to_value": "6.4",
+               "difference": "-0.8", "percent": "-11.1", "days": 92},
+    "conflicting_dates": []
+  }],
+  "medications": [{"medication_key": "metformin 500mg", "name": "Metformin 500 mg", "other_names": [],
+                   "history": [{"dosage": "500 mg", "frequency": "1+0+1", "first_seen": "2026-01-10",
+                                "last_seen": "2026-04-12", "document_ids": ["doc_1", "doc_2"], "...": "..."}],
+                   "last_seen": "2026-04-12"}],
+  "vitals": [{"vital_key": "heart rate|count/min", "name": "Heart rate", "unit": "count/min",
+              "readings": [{"measured_at": "2026-03-03 08:00:00 +0300", "value": "68"}], "latest": {"...": "..."}}],
+  "review_reasons": []
+}
+```
+
+### Rules in short
+
+| Topic | Rule |
+|---|---|
+| Same test | Test catalog (Arabic + English synonyms; the unit breaks ties), else exact match after normalization |
+| Units | One series per unit; never converted; the same test in two units → `same_test_in_different_units` |
+| Change | Only between the two latest dated plain numbers in one unit (no `<0.5`, no text); decimals as printed |
+| Dates | The document's `report_date` (ISO). None → the result is undated, never used for change → `undated_results` |
+| Same report twice | One point listing both documents; the later document gets `duplicate_of` → `duplicate_documents` |
+| Different values, same day | Both kept → `conflicting_values` |
+| Medicines | Grouped by name with strength ("500 mg" = "500mg"; "tablet" ignored); one history entry per dose/frequency/route |
+| Layer 0 flagged a document | `source_needs_review` |
+
+Limits: `MAX_DOCUMENTS` (500), `MAX_ITEMS` (50 000 results + medicines + vitals), 20 MB body → 413.
+Errors: `{"status": "error", "error_code", "message", "request_id"}`; messages and logs never contain medical data.

@@ -6,9 +6,9 @@ from __future__ import annotations
 import logging
 
 ALLOWED_FIELDS = frozenset({
-    "request_id", "method", "path", "status", "duration_ms", "kind", "size_bytes", "pages", "routes",
+    "request_id", "method", "path", "status", "duration_ms", "kind", "files", "size_bytes", "pages", "routes",
     "calls", "input_tokens", "output_tokens", "provider", "models", "needs_review", "n_labs", "n_meds",
-    "error_code",
+    "error_code", "n_vitals", "media_messages",
 })
 
 log = logging.getLogger("ingestion")

@@ -1,0 +1,164 @@
+"""Request and response of POST /api/v1/ai/build-record. Input = Layer 0 JSON (v1 or v1.1), read leniently."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# ---------- input: Layer 0 documents ----------
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class InLab(_In):
+    test_name: str | None = None
+    value: str | None = None
+    unit: str | None = None
+    reference_range: str | None = None
+    flag: str | None = None  # v1.1 only
+
+
+class InMedication(_In):
+    name: str | None = None
+    dosage: str | None = None
+    frequency: str | None = None
+    route: str | None = None
+    duration: str | None = None
+    instructions: str | None = None
+
+
+class InVital(_In):
+    name: str | None = None
+    value: str | None = None
+    unit: str | None = None
+    measured_at: str | None = None
+
+
+class InExtraction(_In):
+    document_type: str = "other"
+    organization: str | None = None
+    report_date: str | None = None
+    extraction_method: str | None = None
+    labs: list[InLab] = Field(default_factory=list)
+    medications: list[InMedication] = Field(default_factory=list)
+    vitals: list[InVital] = Field(default_factory=list)
+    needs_review: bool | None = None  # v1.1 only (v1 sends it in a header the backend can store)
+
+
+class InDocument(_In):
+    document_id: str = Field(min_length=1, max_length=128)
+    needs_review: bool | None = Field(default=None, description="For v1 documents: the X-Needs-Review header.")
+    extraction: InExtraction
+
+
+class BuildRecordRequest(_In):
+    documents: list[InDocument] = Field(min_length=1)
+
+
+# ---------- output: the record ----------
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class TimelineDocument(_Out):
+    document_id: str
+    date: str | None = Field(description="The report date (ISO), or null when the document has none.")
+    document_type: str
+    organization: str | None
+    n_labs: int
+    n_medications: int
+    n_vitals: int
+    needs_review: bool | None
+    duplicate_of: str | None = Field(default=None, description="An earlier document with exactly the same content.")
+
+
+class ResultPoint(_Out):
+    date: str | None
+    value: str | None = Field(description="As printed. Never converted.")
+    reference_range: str | None
+    flag: str | None = Field(description="The flag printed on the report, copied as printed.")
+    document_ids: list[str]
+
+
+class Change(_Out):
+    """Arithmetic between the two latest dated numeric results. Not a judgement."""
+    from_date: str
+    to_date: str
+    from_value: str
+    to_value: str
+    difference: str
+    percent: str | None = Field(description="Difference as a percent of the earlier value; null when that is 0.")
+    days: int
+
+
+class TestSeries(_Out):
+    test_key: str = Field(description="Stable id: 'cat:<catalog id>' or 'name:<normalized name>', plus the unit.")
+    name: str
+    other_names: list[str] = Field(description="Other names this test was printed under.")
+    catalog_id: str | None
+    unit: str | None
+    results: list[ResultPoint] = Field(description="Oldest first; undated results last.")
+    latest: ResultPoint | None = Field(description="The most recent dated result.")
+    change: Change | None
+    conflicting_dates: list[str] = Field(description="Dates with different values for this test.")
+
+
+class MedicationEntry(_Out):
+    dosage: str | None
+    frequency: str | None
+    route: str | None
+    duration: str | None
+    instructions: str | None
+    first_seen: str | None
+    last_seen: str | None
+    document_ids: list[str]
+
+
+class MedicationSeries(_Out):
+    medication_key: str
+    name: str
+    other_names: list[str]
+    history: list[MedicationEntry] = Field(description="Each distinct dose / frequency / route, oldest first.")
+    last_seen: str | None = Field(description="Latest document date that lists it. Not proof it is taken now.")
+
+
+class VitalReading(_Out):
+    measured_at: str | None
+    value: str | None
+
+
+class VitalSeries(_Out):
+    vital_key: str
+    name: str
+    unit: str | None
+    readings: list[VitalReading] = Field(description="Oldest first.")
+    latest: VitalReading | None
+
+
+class RecordResponse(_Out):
+    status: Literal["success"] = "success"
+    request_id: str
+    notice: str = ("Merged from the patient's documents. Values are copied as printed; nothing is compared with "
+                   "normal ranges. Not medical advice.")
+    documents: list[TimelineDocument] = Field(description="Newest first; undated last.")
+    tests: list[TestSeries] = Field(description="Most recently tested first.")
+    medications: list[MedicationSeries]
+    vitals: list[VitalSeries]
+    review_reasons: list[str]
+
+
+class ErrorResponse(_Out):
+    status: Literal["error"] = "error"
+    error_code: str
+    message: str
+    request_id: str
+
+
+class HealthResponse(_Out):
+    status: Literal["ok"] = "ok"
+    version: str

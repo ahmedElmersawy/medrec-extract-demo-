@@ -3,7 +3,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset test check-keys service service-test service-requirements service-docker datasets eval-ingestion try subset report
+.PHONY: setup dataset test check-keys record record-test scribe scribe-test scribe-audio scribe-eval translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
@@ -78,3 +78,30 @@ subset:
 RUN ?=
 report:
 	$(UV) run python -m tools.report $(RUN)
+
+# ---- Layer 1: Patient record & timeline (services/record) ----
+record:  ## run locally with reload on port 8002; Swagger UI at http://localhost:8002/docs
+	cd services/record && PYTHONPATH=.:../.. $(UV) run uvicorn record.main:app --reload --port 8002
+
+record-test:
+	$(UV) run pytest services/record/tests
+
+# ---- Feature 1: Visit scribe, audio -> JSON (services/scribe) ----
+scribe:  ## run locally with reload on port 8003; Swagger UI at http://localhost:8003/docs
+	cd services/scribe && PYTHONPATH=.:../.. $(UV) run uvicorn scribe.main:app --reload --port 8003
+
+scribe-test:
+	$(UV) run pytest services/scribe/tests
+
+scribe-audio:  ## macOS: made-up test visits -> services/scribe/testset/audio (git-ignored)
+	$(UV) run python services/scribe/tools/make_audio.py
+
+scribe-eval:  ## free wiring check; real providers need --yes after the owner's OK
+	$(UV) run python services/scribe/tools/eval_scribe.py --mock-truth
+
+# ---- Plain-Language Report Translator (services/translator; parked, belongs to layer 4) ----
+translator:  ## run locally with reload on port 8001; Swagger UI at http://localhost:8001/docs
+	cd services/translator && PYTHONPATH=.:../.. $(UV) run uvicorn translator.main:app --reload --port 8001
+
+translator-test:
+	$(UV) run pytest services/translator/tests

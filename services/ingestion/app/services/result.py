@@ -8,7 +8,8 @@ from typing import Literal
 
 DocType = Literal["laboratory_report", "prescription", "radiology_report", "discharge_summary", "other"]
 Lang = Literal["ar", "en", "mixed"]
-BranchName = Literal["docx_text", "pdf_text", "vision", "skipped"]  # skipped: blank page, no LLM call
+BranchName = Literal["docx_text", "pdf_text", "vision", "fhir", "apple_health", "health_link", "skipped"]
+STRUCTURED = ("fhir", "apple_health", "health_link")  # read by code, no LLM call
 
 
 @dataclass
@@ -38,6 +39,15 @@ class Medication:
     duration: str | None
     instructions: str | None
     page: int
+
+
+@dataclass
+class Vital:
+    """A body measurement from a structured source (FHIR vital signs, Apple Health): never from a model."""
+    name: str | None
+    value: str | None
+    unit: str | None
+    measured_at: str | None  # as written in the source (ISO date-time)
 
 
 @dataclass
@@ -71,6 +81,7 @@ class ExtractionResult:
     handwriting_present: bool = False
     labs: list[Lab] = field(default_factory=list)
     medications: list[Medication] = field(default_factory=list)
+    vitals: list[Vital] = field(default_factory=list)
     page_texts: dict[int, str] = field(default_factory=dict)
     calls: list[CallStats] = field(default_factory=list)
     provider: str = ""

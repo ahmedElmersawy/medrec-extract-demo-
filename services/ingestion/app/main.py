@@ -37,7 +37,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
 
-    max_body = settings.max_file_bytes + MULTIPART_OVERHEAD
+    max_body = max(settings.max_file_bytes, settings.max_health_export_bytes) + MULTIPART_OVERHEAD
     # Zero disk retention: keep multipart files in memory up to the body cap (default spills >1 MB to disk).
     MultiPartParser.spool_max_size = max_body + 1
 
@@ -51,6 +51,9 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
 
     app.state.fetch_resolver = resolve_host  # injectable for tests
     app.state.fetch_transport = None
+    from app.services.fetch import public_request
+
+    app.state.health_link_requester = public_request  # injectable for tests
     app.add_middleware(RequestContextMiddleware, max_body_bytes=max_body)
 
     @app.exception_handler(ServiceError)
@@ -81,7 +84,17 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
                               provider_fallback_to_mock=choice.fell_back_to_mock,
                               text_model=choice.text_model, vision_model=choice.vision_model)
 
+    if settings.demo_page:
+        from app import demo_app
+
+        demo_app.install(app)
+
     app.include_router(api)
+    if settings.whatsapp_enabled:
+        from app import whatsapp
+
+        whatsapp.install(app)
+        logs.log.warning("event=config_warning WHATSAPP_ENABLED=true: the WhatsApp webhook is ON (needs legal OK)")
     return app
 
 

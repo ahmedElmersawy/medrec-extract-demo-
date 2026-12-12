@@ -185,6 +185,9 @@
             "docx_text",
             "pdf_text",
             "vision",
+            "fhir",
+            "apple_health",
+            "health_link",
             "skipped"
           ],
           "title": "Branch",
@@ -206,6 +209,65 @@
         "reason"
       ],
       "title": "RouteOut",
+      "type": "object"
+    },
+    "VitalOut": {
+      "additionalProperties": false,
+      "properties": {
+        "measured_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was measured, as written in the source.",
+          "title": "Measured At"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As written in the source. Never converted.",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "unit"
+      ],
+      "title": "VitalOut",
       "type": "object"
     }
   },
@@ -239,7 +301,10 @@
         "docx_text_llm",
         "pdf_text_llm",
         "vision_llm",
-        "mixed"
+        "mixed",
+        "fhir_structured",
+        "apple_health_export",
+        "health_link"
       ],
       "title": "Extraction Method",
       "type": "string"
@@ -356,6 +421,14 @@
       "default": "success",
       "title": "Status",
       "type": "string"
+    },
+    "vitals": {
+      "description": "Body measurements (blood pressure, heart rate, weight...) from FHIR or Apple Health files only; empty for scans.",
+      "items": {
+        "$ref": "#/$defs/VitalOut"
+      },
+      "title": "Vitals",
+      "type": "array"
     },
     "warnings": {
       "items": {

@@ -1,0 +1,342 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "documents": [
+  {
+   "document_id": "sample-lab-mar",
+   "label": "Lab report, English (2 Mar 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "lab_report",
+    "organization": "Example Lab, Riyadh",
+    "report_date": "2026-03-02",
+    "extraction_method": "vision",
+    "labs": [
+     {
+      "test_name": "HbA1c",
+      "value": "7.4",
+      "unit": "%",
+      "reference_range": "4.0 - 5.6",
+      "flag": "H"
+     },
+     {
+      "test_name": "Hemoglobin",
+      "value": "13.5",
+      "unit": "g/dL",
+      "reference_range": "13.0 - 17.0",
+      "flag": null
+     },
+     {
+      "test_name": "Fasting Blood Sugar",
+      "value": "142",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "H"
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "0.9",
+      "unit": "mg/dL",
+      "reference_range": "0.7 - 1.3",
+      "flag": null
+     },
+     {
+      "test_name": "LDL Cholesterol",
+      "value": "131",
+      "unit": "mg/dL",
+      "reference_range": "< 100",
+      "flag": "H"
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-rx-mar",
+   "label": "Prescription (2 Mar 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Example Clinic",
+    "report_date": "2026-03-02",
+    "extraction_method": "vision",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin 500 mg tablets",
+      "dosage": "500 mg",
+      "frequency": "twice a day",
+      "route": "oral",
+      "duration": null,
+      "instructions": null
+     },
+     {
+      "name": "Atorvastatin 20mg",
+      "dosage": "20 mg",
+      "frequency": "once a day at night",
+      "route": "oral",
+      "duration": null,
+      "instructions": null
+     }
+    ],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-lab-jun-ar",
+   "label": "Lab report, Arabic (1 Jun 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "lab_report",
+    "organization": "مختبر تجريبي، جدة",
+    "report_date": "2026-06-01",
+    "extraction_method": "vision",
+    "labs": [
+     {
+      "test_name": "الهيموجلوبين السكري التراكمي",
+      "value": "٦٫٦",
+      "unit": "%",
+      "reference_range": "4.0 - 5.6",
+      "flag": "H"
+     },
+     {
+      "test_name": "الهيموجلوبين",
+      "value": "١٣٫٢",
+      "unit": "g/dL",
+      "reference_range": "13.0 - 17.0",
+      "flag": null
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "6.1",
+      "unit": "mmol/L",
+      "reference_range": "3.9 - 5.6",
+      "flag": "H"
+     },
+     {
+      "test_name": "الكرياتينين",
+      "value": "0.95",
+      "unit": "mg/dL",
+      "reference_range": "0.7 - 1.3",
+      "flag": null
+     },
+     {
+      "test_name": "LDL Cholesterol",
+      "value": "104",
+      "unit": "mg/dL",
+      "reference_range": "< 100",
+      "flag": "H"
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-email-jun",
+   "label": "Same Arabic report again, forwarded by email",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "lab_report",
+    "organization": "مختبر تجريبي، جدة",
+    "report_date": "2026-06-01",
+    "extraction_method": "vision",
+    "labs": [
+     {
+      "test_name": "الهيموجلوبين السكري التراكمي",
+      "value": "٦٫٦",
+      "unit": "%",
+      "reference_range": "4.0 - 5.6",
+      "flag": "H"
+     },
+     {
+      "test_name": "الهيموجلوبين",
+      "value": "١٣٫٢",
+      "unit": "g/dL",
+      "reference_range": "13.0 - 17.0",
+      "flag": null
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "6.1",
+      "unit": "mmol/L",
+      "reference_range": "3.9 - 5.6",
+      "flag": "H"
+     },
+     {
+      "test_name": "الكرياتينين",
+      "value": "0.95",
+      "unit": "mg/dL",
+      "reference_range": "0.7 - 1.3",
+      "flag": null
+     },
+     {
+      "test_name": "LDL Cholesterol",
+      "value": "104",
+      "unit": "mg/dL",
+      "reference_range": "< 100",
+      "flag": "H"
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-lab-jun-other",
+   "label": "Second lab, same day, different creatinine",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "lab_report",
+    "organization": "Another Example Lab",
+    "report_date": "2026-06-01",
+    "extraction_method": "native_text",
+    "labs": [
+     {
+      "test_name": "Creatinine",
+      "value": "1.1",
+      "unit": "mg/dL",
+      "reference_range": "0.7 - 1.3",
+      "flag": null
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-rx-jun",
+   "label": "Prescription, dose changed (1 Jun 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Example Clinic",
+    "report_date": "2026-06-01",
+    "extraction_method": "vision",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin 500mg tab",
+      "dosage": "500 mg",
+      "frequency": "three times a day",
+      "route": "oral",
+      "duration": null,
+      "instructions": null
+     },
+     {
+      "name": "Atorvastatin 20 mg",
+      "dosage": "20 mg",
+      "frequency": "once a day at night",
+      "route": "oral",
+      "duration": null,
+      "instructions": null
+     }
+    ],
+    "vitals": [],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-photo-nodate",
+   "label": "Photo with no date (blurry), flagged",
+   "needs_review": true,
+   "extraction": {
+    "document_type": "lab_report",
+    "organization": null,
+    "report_date": null,
+    "extraction_method": "vision",
+    "labs": [
+     {
+      "test_name": "HbA1c",
+      "value": "6.9",
+      "unit": "%",
+      "reference_range": null,
+      "flag": null
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "needs_review": true,
+    "review_reasons": [
+     "low_confidence"
+    ]
+   }
+  },
+  {
+   "document_id": "sample-apple-health",
+   "label": "Apple Health export (vitals)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-06-05",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "138",
+      "unit": "mmHg",
+      "measured_at": "2026-05-20 08:00:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "131",
+      "unit": "mmHg",
+      "measured_at": "2026-05-28 08:05:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "127",
+      "unit": "mmHg",
+      "measured_at": "2026-06-04 07:55:00 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "88",
+      "unit": "mmHg",
+      "measured_at": "2026-05-20 08:00:00 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "84",
+      "unit": "mmHg",
+      "measured_at": "2026-05-28 08:05:00 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "81",
+      "unit": "mmHg",
+      "measured_at": "2026-06-04 07:55:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "86.4",
+      "unit": "kg",
+      "measured_at": "2026-05-01 07:30:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "85.1",
+      "unit": "kg",
+      "measured_at": "2026-06-01 07:30:00 +0300"
+     }
+    ],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  }
+ ]
+}

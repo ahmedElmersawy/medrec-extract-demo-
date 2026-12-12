@@ -121,3 +121,51 @@ def test_zero_disk_retention(fixtures_dir, tmp_path, monkeypatch):
     assert r.status_code == 200, r.text
     assert writes == []
     assert _snapshot(scratch, Path(os.getcwd())) == before
+
+
+# ---- several files of ONE report (a report sent as several photos) -------------------------------------------
+
+def _multi(client, parts, **form):
+    from svc_helpers import KEY
+    return client.post("/api/v1/ai/ingest-upload", files=[("files", (f"p{i}", b)) for i, b in enumerate(parts, 1)],
+                       data=form, headers={"X-Internal-API-Key": KEY})
+
+
+def test_several_photos_are_one_report(client, fixtures_dir):
+    import hashlib
+    import json
+
+    parts = [d.image("jpeg", noise=True), d.image("png", noise=True), d.pdf([None])]
+    sha = hashlib.sha256(b"".join(hashlib.sha256(p).digest() for p in parts)).hexdigest()
+    ext = dict(LAB_EXTRACTION, labs=[dict(x, page=p) for x, p in zip(LAB_EXTRACTION["labs"], (1, 2, 3))])
+    (fixtures_dir / f"{sha}.json").write_text(json.dumps(ext), encoding="utf-8")
+    body = _multi(client, parts, document_id="r1").json()
+    assert body["status"] == "success" and body["pages_processed"] == 3
+    assert [r["page"] for r in body["routes"]] == [1, 2, 3]  # pages in upload order
+    assert [x["page"] for x in body["labs"]] == [1, 2, 3]
+
+
+def test_one_file_in_files_is_the_same_as_file(client, fixtures_dir):
+    data = d.pdf([d.LAB_TEXT])
+    add_fixture(fixtures_dir, data, LAB_EXTRACTION)
+    a = upload(client, data).json()
+    b = _multi(client, [data]).json()
+    assert a["labs"] == b["labs"] and b["pages_processed"] == 1
+
+
+@pytest.mark.parametrize("parts,status,code", [
+    ([d.image("jpeg"), d.docx()], 415, "unsupported_combination"),
+    ([d.image("jpeg"), d.encrypted_pdf()], 422, "encrypted_document"),  # each file still gets every check
+    ([d.image("jpeg"), b""], 400, "empty_file"),
+    ([d.pdf(["p"] * 20), d.pdf(["p"] * 11)], 413, "too_many_pages"),  # pages count together
+    ([d.image("jpeg")] * 11, 413, "too_many_files"),
+])
+def test_several_files_errors(client, parts, status, code):
+    r = _multi(client, parts)
+    assert r.status_code == status and r.json()["error_code"] == code
+
+
+def test_no_file_at_all(client):
+    from svc_helpers import KEY
+    r = client.post("/api/v1/ai/ingest-upload", data={"document_id": "x"}, headers={"X-Internal-API-Key": KEY})
+    assert r.status_code == 422 and r.json()["error_code"] == "validation_error"  # same as before `files` existed

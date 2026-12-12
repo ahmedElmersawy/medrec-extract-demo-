@@ -67,3 +67,76 @@ def test_size_and_pixel_limits():
 def test_avif_is_not_heif():
     head = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif"
     assert sniff(head + b"\x00" * 64) == "avif"
+
+
+def _stored_zip_with_pdf() -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as z:
+        z.writestr("report.pdf", d.pdf(["hemoglobin 13.5"]))
+    return buf.getvalue()
+
+
+def test_zip_holding_a_pdf_is_not_a_pdf():
+    # an uncompressed ZIP has "%PDF-" in its first 1 KB; it must still be refused as a ZIP
+    data = _stored_zip_with_pdf()
+    assert b"%PDF-" in data[:1024]
+    assert sniff(data) == "zip_other"
+    with pytest.raises(ServiceError) as e:
+        detect(data, **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("unsupported_file_type", 415)
+
+
+def test_dicom_is_unsupported_not_corrupt():
+    # DICOM: 128-byte preamble (here TIFF-like, as some scanners write) then "DICM"
+    data = b"II*\x00" + b"\x00" * 124 + b"DICM" + b"\x00" * 256
+    with pytest.raises(ServiceError) as e:
+        detect(data, **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("unsupported_file_type", 415)
+
+
+def test_cut_off_pdf_is_corrupt():
+    full = d.pdf(["line one", "line two"])
+    assert detect(full, **LIMITS).kind == "pdf"
+    with pytest.raises(ServiceError) as e:
+        detect(full[: len(full) * 2 // 3], **LIMITS)
+    assert (e.value.error_code, e.value.http_status) == ("corrupt_file", 422)
+    # padding after %%EOF (some writers add it) is still a complete PDF
+    assert detect(full + b"\n" * 100, **LIMITS).kind == "pdf"
+
+
+def _avif(size=(400, 300), orientation: int | None = None) -> bytes:
+    import io
+
+    from PIL import Image
+
+    im = Image.new("RGB", size, "white")
+    im.paste((200, 0, 0), (0, 0, size[0] // 4, size[1]))  # a red band on the left edge
+    kw = {}
+    if orientation:
+        ex = Image.Exif()
+        ex[0x0112] = orientation
+        kw["exif"] = ex.tobytes()
+    buf = io.BytesIO()
+    im.save(buf, format="AVIF", **kw)
+    return buf.getvalue()
+
+
+def test_avif_photo_is_accepted():
+    det = detect(_avif(), max_bytes=10_000_000, max_pages=30, max_megapixels=80)
+    assert det.kind == "avif" and det.is_image and det.pages == 1 and det.mime == "image/avif"
+
+
+def test_damaged_avif_is_corrupt_not_unsupported():
+    head = (24).to_bytes(4, "big") + b"ftypavif" + b"\x00\x00\x00\x00" + b"mif1avif"
+    with pytest.raises(ServiceError) as e:
+        detect(head + b"\x00" * 512, max_bytes=10_000_000, max_pages=30, max_megapixels=80)
+    assert e.value.error_code == "corrupt_file"
+
+
+def test_rotated_avif_is_sent_upright():
+    from app.services.image_prep import prepare_images
+
+    (img,) = prepare_images(_avif(orientation=6), kind="avif", max_edge=2000)
+    assert (img.width, img.height) == (300, 400)  # EXIF "rotate 90" applied: portrait

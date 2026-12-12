@@ -14,3 +14,6 @@ pillow
 pillow-heif
 hijridate
 pyyaml
+defusedxml
+cryptography
+opencv-python-headless

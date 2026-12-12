@@ -158,3 +158,32 @@ def test_callback_rejected_and_auth(doc_client):
     assert post_doc(doc_client, {"file_url": GOOD}, key=None).status_code == 401
     r = post_doc(doc_client, {"document_id": "x"})
     assert (r.status_code, r.json()["error_code"]) == (422, "validation_error")
+
+
+def test_connection_uses_the_checked_address(monkeypatch):
+    """No DNS-rebinding window: the TCP connection goes to the address that passed the check, even if a second
+    DNS lookup would now answer with a private address. TLS still checks the certificate for the hostname."""
+    import httpcore
+    import socket
+
+    seen: dict = {}
+
+    def fake_connect(self, host, port, timeout=None, local_address=None, socket_options=None):
+        seen["host"], seen["port"] = host, port
+        raise httpcore.ConnectError("stop here")
+
+    monkeypatch.setattr(httpcore.SyncBackend, "connect_tcp", fake_connect)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 443))])  # rebinding
+    with pytest.raises(ServiceError) as e:
+        fetch_bytes(GOOD, settings(), resolver=resolver)
+    assert e.value.error_code == "fetch_failed"
+    assert seen == {"host": "52.216.0.10", "port": 443}
+
+
+def test_unchecked_host_is_never_connected():
+    import httpcore
+
+    from app.services.fetch import _PinnedBackend
+
+    with pytest.raises(httpcore.ConnectError):
+        _PinnedBackend({"phr-bucket.s3.amazonaws.com": "52.216.0.10"}).connect_tcp("other.example", 443)
