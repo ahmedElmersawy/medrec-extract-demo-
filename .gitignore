@@ -61,3 +61,9 @@ photos test by claude v2 - */
 downloaded_test_data/
 AI_test_files/
 services/scribe/testset/audio/
+
+# Shared reports folder and the script holding report text: local only, never pushed
+FWG firm/
+tools/firm/build_fwg_folder.py
+# Word / Excel temporary files of open documents
+~$*
