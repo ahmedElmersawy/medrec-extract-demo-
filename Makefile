@@ -3,7 +3,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset test check-keys record record-test scribe scribe-test scribe-audio scribe-eval translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
+.PHONY: setup dataset test check-keys record record-test brief brief-test brief-samples scribe scribe-test scribe-audio scribe-eval translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
@@ -85,6 +85,16 @@ record:  ## run locally with reload on port 8002; Swagger UI at http://localhost
 
 record-test:
 	$(UV) run pytest services/record/tests
+
+# ---- Layer 2: Doctor visit brief (services/brief) ----
+brief:  ## run locally with reload on port 8004; Swagger UI at http://localhost:8004/docs
+	cd services/brief && PYTHONPATH=. $(UV) run --extra brief uvicorn brief.main:app --reload --port 8004
+
+brief-test:
+	$(UV) run --extra brief pytest services/brief/tests
+
+brief-samples:  ## sample PDFs of the made-up test patients -> services/brief/samples (git-ignored)
+	$(UV) run --extra brief python services/brief/tools/make_samples.py
 
 # ---- Feature 1: Visit scribe, audio -> JSON (services/scribe) ----
 scribe:  ## run locally with reload on port 8003; Swagger UI at http://localhost:8003/docs

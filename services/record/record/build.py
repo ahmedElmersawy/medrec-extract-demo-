@@ -269,8 +269,10 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                 continue
             g = vit.setdefault((normalize_name(v.name), normalize_unit(v.unit or "")),  # type: ignore[arg-type]
                                {"name": v.name.strip(), "unit": v.unit, "readings": {}})  # type: ignore[union-attr]
-            g["readings"].setdefault((v.measured_at, _value_key(v.value)), VitalReading(measured_at=v.measured_at,
-                                                                                        value=v.value))
+            r = g["readings"].setdefault((v.measured_at, _value_key(v.value)),
+                                         VitalReading(measured_at=v.measured_at, value=v.value))
+            if d.document_id not in r.document_ids:
+                r.document_ids.append(d.document_id)
     vital_series = []
     for (nk, uk), g in vit.items():
         rs = sorted(g["readings"].values(), key=lambda r: _when_key(r.measured_at))

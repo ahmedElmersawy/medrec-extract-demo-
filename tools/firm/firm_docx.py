@@ -285,14 +285,65 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
     gap.add_run().font.size = Pt(4)
 
 
+def _style_num_id(doc, style_name: str) -> str | None:  # noqa: ANN001
+    num = doc.styles[style_name].element.find(qn("w:pPr") + "/" + qn("w:numPr") + "/" + qn("w:numId"))
+    return None if num is None else num.get(qn("w:val"))
+
+
+def _restart_numbering(doc, para) -> str | None:  # noqa: ANN001
+    """A new numbered list starts again at 1: a new w:num on the same list definition, with a start override."""
+    base = _style_num_id(doc, "List Number")
+    if base is None:
+        return None
+    numbering = doc.part.numbering_part.element
+    old = next((n for n in numbering.findall(qn("w:num")) if n.get(qn("w:numId")) == base), None)
+    if old is None:
+        return None
+    abstract = old.find(qn("w:abstractNumId")).get(qn("w:val"))
+    new_id = str(max(int(n.get(qn("w:numId"))) for n in numbering.findall(qn("w:num"))) + 1)
+    num = OxmlElement("w:num")
+    num.set(qn("w:numId"), new_id)
+    an = OxmlElement("w:abstractNumId")
+    an.set(qn("w:val"), abstract)
+    num.append(an)
+    ov = OxmlElement("w:lvlOverride")
+    ov.set(qn("w:ilvl"), "0")
+    so = OxmlElement("w:startOverride")
+    so.set(qn("w:val"), "1")
+    ov.append(so)
+    num.append(ov)
+    numbering.append(num)
+    return new_id
+
+
+def _set_num(para, num_id: str) -> None:  # noqa: ANN001
+    ppr = para._p.get_or_add_pPr()  # noqa: SLF001
+    numpr = OxmlElement("w:numPr")
+    ilvl = OxmlElement("w:ilvl")
+    ilvl.set(qn("w:val"), "0")
+    nid = OxmlElement("w:numId")
+    nid.set(qn("w:val"), num_id)
+    numpr.append(ilvl)
+    numpr.append(nid)
+    # numPr comes right after pStyle in pPr
+    style = ppr.find(qn("w:pStyle"))
+    if style is not None:
+        style.addnext(numpr)
+    else:
+        ppr.insert(0, numpr)
+
+
 def write_docx(blocks: list[tuple], path: Path, footer_title: str, landscape: bool = False) -> None:
     doc = Document()
     for z in doc.settings.element.findall(qn("w:zoom")):
         z.set(qn("w:percent"), "100")  # required by the schema; python-docx's template leaves it out
     _setup(doc, landscape)
     width = 9.0 if landscape else 6.5
-    for b in blocks:
+    prev, current_num = None, None
+    for i_block, b in enumerate(blocks):
         kind = b[0]
+        if i_block:
+            prev = blocks[i_block - 1][0]
         if kind in ("title", "subtitle"):
             p = doc.add_paragraph(style="Title" if kind == "title" else "Subtitle")
             _add_runs(p, runs_of(b[1]))
@@ -310,7 +361,12 @@ def write_docx(blocks: list[tuple], path: Path, footer_title: str, landscape: bo
             name = base if level == 0 else f"{base} {level + 1}"
             if name not in [s.name for s in doc.styles]:
                 name = base
-            _add_runs(doc.add_paragraph(style=name), runs_of(b[1]))
+            para = doc.add_paragraph(style=name)
+            if kind == "number" and level == 0 and prev != "number":
+                current_num = _restart_numbering(doc, para)
+            if kind == "number" and level == 0 and current_num is not None:
+                _set_num(para, current_num)
+            _add_runs(para, runs_of(b[1]))
         elif kind == "table":
             _table(doc, b[1], width, b[2] if len(b) > 2 else None)
         elif kind == "code":

@@ -127,3 +127,24 @@ def test_record_a_visit_tab_runs_the_scribe(monkeypatch):
     bad = c.post("/demo/scribe", files={"file": ("x.wav", b"not audio", "audio/wav")},
                  data={"consent_confirmed": "true"}, headers=h)
     assert bad.status_code == 415
+
+
+def test_prepare_for_my_visit_tab_makes_a_brief():
+    import base64
+
+    import pytest
+    pytest.importorskip("reportlab")
+    c, h = _demo_client()
+    page = c.get("/demo").text
+    assert 'id="t-brief"' in page and "/demo/visit-brief" in page
+    sample = c.get("/demo/sample-patient.json").json()
+    body = {"documents": sample["documents"], "patient": {"reason": "Follow-up (synthetic)", "questions": ["Q1?"]},
+            "options": {"language": "both", "as_of": "2026-12-12"}}
+    r = c.post("/demo/visit-brief", json=body, headers=h)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert base64.b64decode(j["pdf_base64"]).startswith(b"%PDF") and j["content"]["page1"]["tests"]
+    assert r.headers["cache-control"] == "no-store"
+    assert c.post("/demo/visit-brief", json=body).status_code == 401
+    junk = c.post("/demo/visit-brief", content=b"not json", headers=h)
+    assert junk.status_code == 422 and "not json" not in junk.text
