@@ -16,10 +16,10 @@ from app.services.llm.base import (
     CallContext,
     ImageInput,
     LLMCallResult,
-    parse_extraction,
     LLMProvider,
     TextInput,
     Usage,
+    parse_extraction,
 )
 from app.services.llm.prompt import SYSTEM_PROMPT, extraction_schema, image_instruction, text_user_message
 

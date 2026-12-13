@@ -177,7 +177,7 @@ AR_FORM = {"tablet": "أقراص", "capsule": "كبسولات", "syrup": "شرا
            "injection": "حقن", "cream": "كريم"}
 
 
-def write_medbox(doc_id: str, rng: random.Random, browser, out: Path) -> dict:  # noqa: ANN001
+def write_medbox(doc_id: str, rng: random.Random, browser, out: Path) -> dict:
     name, strength, form, route_en, _r, _k = rng.choice([x for x in V.DRUGS if x[1] != "—"])
     generic = name.split("(")[-1].rstrip(")") if "(" in name else name  # generic name only, no brand
     accent, bg = rng.choice([("#1d6fb8", "#f4f7fb"), ("#b8321d", "#fbf5f4"), ("#2c8a4b", "#f3faf5")])

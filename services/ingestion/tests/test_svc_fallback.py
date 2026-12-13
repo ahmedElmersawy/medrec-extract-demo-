@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import pytest
 import svc_docs as d
-from fastapi.testclient import TestClient
-from pydantic import SecretStr
-from svc_helpers import LAB_EXTRACTION, make_settings, upload
-
 from app.errors import ServiceError
 from app.main import create_app
 from app.services.llm import build_provider
 from app.services.llm.base import CallContext, LLMCallResult, LLMExtraction, LLMProvider, Usage
 from app.services.llm.fallback import FallbackProvider
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from svc_helpers import LAB_EXTRACTION, make_settings, upload
 
 
 class Stub(LLMProvider):
@@ -26,10 +25,10 @@ class Stub(LLMProvider):
         return LLMCallResult(LLMExtraction.model_validate(LAB_EXTRACTION), Usage(model=self.vision_model,
                                                                                  input_tokens=10, output_tokens=5))
 
-    def extract_from_text(self, inp, ctx):  # noqa: ANN001,ANN201
+    def extract_from_text(self, inp, ctx):
         return self._answer()
 
-    def extract_from_images(self, inp, ctx):  # noqa: ANN001,ANN201
+    def extract_from_images(self, inp, ctx):
         return self._answer()
 
 

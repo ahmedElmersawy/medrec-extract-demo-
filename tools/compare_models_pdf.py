@@ -15,13 +15,12 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from reportlab.lib.pagesizes import A4  # noqa: E402
-from reportlab.lib.units import cm  # noqa: E402
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer  # noqa: E402
-
-import results_pdf as R  # noqa: E402  (same styles, tiles, footer)
+import matplotlib.pyplot as plt
+import numpy as np
+import results_pdf as R
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import cm
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 REPO = Path(__file__).resolve().parents[1]
 SET = "real_data_for_test_v2"
@@ -57,7 +56,7 @@ def acc(rs: list[dict]) -> float | None:
     return R.avg([r["text_accuracy"] for r in rs if r["text_accuracy"] is not None])
 
 
-def grouped_chart(data: dict[str, list[dict]], key: str, title: str, fn, unit: str, vmax=None) -> io.BytesIO:  # noqa: ANN001
+def grouped_chart(data: dict[str, list[dict]], key: str, title: str, fn, unit: str, vmax=None) -> io.BytesIO:
     cats = sorted({r[key] for rs in data.values() for r in rs})
     vals = {m: [] for m in data}
     for m, rs in data.items():
@@ -102,8 +101,8 @@ def grouped_chart(data: dict[str, list[dict]], key: str, title: str, fn, unit: s
     return buf
 
 
-REASONS = [("document_type_other", "Document type is “other” (not a lab report, prescription, radiology report "
-             "or discharge summary)"),
+REASONS = [("document_type_other", ("Document type is “other” (not a lab report, prescription, radiology report "
+             "or discharge summary)")),
            ("no_items_extracted", "Called a lab report or prescription, but no results were pulled out"),
            ("medication_missing_dosage_or_frequency", "A medicine without its dose or how often to take it"),
            ("lab_value_without_test_name", "A lab value without a test name"),
@@ -203,17 +202,17 @@ def main() -> int:
     ]
     cost = {m: sum(r.get("cost_usd") or 0 for r in rs) for m, rs in data.items()}
     f = [
-        f"<b>Most accurate reader:</b> {best} ({acc(data[best]):.1f}%). The gap between models is small "
+        (f"<b>Most accurate reader:</b> {best} ({acc(data[best]):.1f}%). The gap between models is small "
         f"({min(acc(v) for v in data.values()):.1f}%–{max(acc(v) for v in data.values()):.1f}%): all four read "
-        "clear, poor and rotated scans well.",
+        "clear, poor and rotated scans well."),
         "<b>Hardest case for every model:</b> mixed print + handwriting ("
         + ", ".join(f"{m.split()[-1]} {v:.0f}%" for m, v in mixed.items() if v is not None) + ").",
         "<b>Errors:</b> " + "; ".join(f"{m}: {len(v)}" + (f" ({', '.join(v)})" if v else "") for m, v in
                                       failures.items()) + ".",
-        "<b>Not the same setup:</b> Gemini ran through the real service (it reads digital PDFs from their text "
+        ("<b>Not the same setup:</b> Gemini ran through the real service (it reads digital PDFs from their text "
         "layer, adds its own review checks, and its time is measured). The Claude models read every page as an "
         "image inside Claude Code with the same instructions and JSON format; their review flags use the same "
-        "rules, applied afterwards, and their time is not comparable. Treat close numbers as a tie.",
+        "rules, applied afterwards, and their time is not comparable. Treat close numbers as a tie."),
         "<b>Cost (paid prices, estimated):</b> " + ", ".join(
             f"{m} ${sum(r.get('cost_usd') or 0 for r in rs):.2f}" for m, rs in data.items())
         + " for all 105 files. Haiku and Gemini cost almost nothing; the most expensive model costs about "

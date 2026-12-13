@@ -25,19 +25,19 @@ import sys
 import time
 from collections import Counter, defaultdict
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from medrec.consent import SWITCHES
 from medrec import REPO_ROOT
+from medrec.consent import SWITCHES
 from medrec.costs import image_tokens, llm_cost, text_tokens_estimate
 from medrec.eval.scoring import DocScore, score_document
 
 sys.path.insert(0, str(REPO_ROOT / "services" / "ingestion"))
 
-from app.config import Settings  # noqa: E402
-from app.errors import ServiceError  # noqa: E402
-from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMExtraction, LLMProvider, TextInput, Usage  # noqa: E402,E501
+from app.config import Settings
+from app.errors import ServiceError
+from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMExtraction, LLMProvider, TextInput, Usage
 
 MANIFEST = REPO_ROOT / "data" / "manifest.csv"
 RUNS = REPO_ROOT / "data" / "runs"
@@ -99,7 +99,7 @@ class CachingProvider(LLMProvider):
                            + payload)
         return CACHE / f"{h.hexdigest()}.json"
 
-    def _cached(self, path: Path, call) -> LLMCallResult:  # noqa: ANN001
+    def _cached(self, path: Path, call) -> LLMCallResult:
         if path.exists():
             d = json.loads(path.read_text(encoding="utf-8"))
             self.hits += 1
@@ -173,13 +173,13 @@ def private_rows() -> list[dict]:
         t = json.loads(tp.read_text(encoding="utf-8"))
         f = tp.parent / t.get("file", "")
         if f.is_file():
-            rows.append(dict(doc_id=f"private_{t['document_id']}", dataset="private", path=str(f.relative_to(REPO_ROOT)),
-                             doc_type="other", source_format=t.get("source_format", "other"),
-                             language=t.get("language", "other"), hijri="y" if t.get("hijri") else "n",
-                             handwritten="y" if t.get("handwritten") else "n", pages=t.get("page_count", 1),
-                             labeled={"todo": "n"}.get(t.get("status", "n"), t.get("status", "n")), split="dev",
-                             licence="own", eval_only="y", group_id=t["document_id"],
-                             truth=str(tp.relative_to(REPO_ROOT)), real_patient_docs="yes", notes="private"))
+            rows.append({"doc_id": f"private_{t['document_id']}", "dataset": "private", "path": str(f.relative_to(REPO_ROOT)),
+                             "doc_type": "other", "source_format": t.get("source_format", "other"),
+                             "language": t.get("language", "other"), "hijri": "y" if t.get("hijri") else "n",
+                             "handwritten": "y" if t.get("handwritten") else "n", "pages": t.get("page_count", 1),
+                             "labeled": {"todo": "n"}.get(t.get("status", "n"), t.get("status", "n")), "split": "dev",
+                             "licence": "own", "eval_only": "y", "group_id": t["document_id"],
+                             "truth": str(tp.relative_to(REPO_ROOT)), "real_patient_docs": "yes", "notes": "private"})
     return rows
 
 
@@ -237,8 +237,9 @@ def plan(rows: list[dict], settings: Settings) -> tuple[list[dict], dict]:
             batch = images[i:i + settings.vision_batch_pages]
             img_tok = 0
             for _, b, _ in batch:
-                from PIL import Image
                 import io
+
+                from PIL import Image
 
                 with Image.open(io.BytesIO(b)) as im:
                     img_tok += image_tokens(*im.size)
@@ -287,7 +288,7 @@ def print_plan(recs: list[dict], assumptions: dict) -> float:
 
 # ------------------------------------------------------------------------------------------ real / mock run
 
-def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run_dir: Path,  # noqa: ANN001
+def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run_dir: Path,
         profile: str = "v1.1") -> list[dict]:
     from app.pipeline import run_pipeline
 
@@ -399,7 +400,7 @@ def aggregate(rows: list[dict], recs: list[dict], scores: dict[str, DocScore], k
         routes = Counter(r["branch"] for rec in answered for r in rec["response"]["routes"])
         per_page = [rec["latency_ms"] / max(1, rec["pages"]) for rec in answered]
         p50 = statistics.median(per_page) if per_page else 0
-        p95 = sorted(per_page)[max(0, int(round(0.95 * len(per_page))) - 1)] if per_page else 0
+        p95 = sorted(per_page)[max(0, round(0.95 * len(per_page)) - 1)] if per_page else 0
         pages = sum(rec["pages"] for rec in answered)
         cost = sum(rec["cost_usd"] for rec in answered)
         dt = [s.doc_type_ok for s in sc if s.doc_type_ok is not None]
@@ -417,21 +418,21 @@ def aggregate(rows: list[dict], recs: list[dict], scores: dict[str, DocScore], k
             f"{pct(sum(1 for rec in answered if rec['response']['needs_review']), len(answered))} | "
             f"{routes['pdf_text'] + routes['docx_text']}/{routes['vision']}/{routes['skipped']} | "
             f"{p50:.0f} / {p95:.0f} | {('%.4f' % (cost / pages)) if pages else '—'} | "
-            f"{('%.3f' % statistics.mean(cer)) if cer else '—'} |")
+            f"{f'{statistics.mean(cer):.3f}' if cer else '—'} |")
     return lines
 
 
-def write_reports(rows, recs, scores, run_dir: Path, mode: str) -> None:  # noqa: ANN001
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+def write_reports(rows, recs, scores, run_dir: Path, mode: str) -> None:
+    stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     banner = {"mock-truth": "**MOCK-TRUTH WIRING CHECK — the provider answered from the truth files. These numbers "
                             "test the pipeline and the scorer, they are NOT model results.**",
               "mock": "**MOCK PROVIDER (no API key) — NOT model results.**"}.get(mode, f"Real run, provider `{mode}`.")
     negatives = [(row, scores[row["doc_id"]]) for row in rows if scores.get(row["doc_id"]) and
                  scores[row["doc_id"]].expected_ok is not None]
     lines = [f"# Ingestion evaluation — {stamp}", "", banner, "",
-             f"Run directory: `{run_dir.relative_to(REPO_ROOT)}` · documents: {len(rows)} · "
+             (f"Run directory: `{run_dir.relative_to(REPO_ROOT)}` · documents: {len(rows)} · "
              f"headline: **silent-error rate** = share of scored documents with a wrong or invented value that was "
-             f"NOT flagged for review.", ""]
+             f"NOT flagged for review."), ""]
     for key in ("dataset", "source_format", "language", "handwritten"):
         lines += [f"## By {key}", ""] + aggregate(rows, recs, scores, key) + [""]
     if negatives:
@@ -459,9 +460,9 @@ def write_reports(rows, recs, scores, run_dir: Path, mode: str) -> None:  # noqa
         actual = rec.get("response") or {"error_code": rec.get("error_code")}
         actual = {k: v for k, v in actual.items() if k != "raw_text"}
         head = (f"## `{s.doc_id}` ({row['dataset']}, {row['source_format']}, {row['language']})", "",
-                f"silent error: **{s.silent_error}** · wrong/invented values: {s.wrong_values} · "
+                (f"silent error: **{s.silent_error}** · wrong/invented values: {s.wrong_values} · "
                 f"labs matched {s.labs_matched}/{s.labs_truth} (+{s.labs_extra} extra) · meds matched "
-                f"{s.meds_matched}/{s.meds_truth} · needs_review: {s.needs_review} · error: {s.error_code}", "",
+                f"{s.meds_matched}/{s.meds_truth} · needs_review: {s.needs_review} · error: {s.error_code}"), "",
                 f"Thumbnail: `{thumb.relative_to(REPO_ROOT)}`", "")
         body = ["<details><summary>expected vs actual JSON</summary>", "", "```json",
                 json.dumps({"expected": expected, "actual": actual}, ensure_ascii=False, indent=1)[:6000], "```",
@@ -556,16 +557,15 @@ def main(argv: list[str] | None = None) -> int:
               f"vision {settings.vision_model or 'claude-sonnet-5-5'}):\n")
         total = print_plan(recs, assumptions)
         if args.dry_run:
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
             RUNS.mkdir(parents=True, exist_ok=True)
             (RUNS / f"dryrun-{stamp}.json").write_text(json.dumps({"estimate_usd": total, "docs": recs,
                                                                     "assumptions": assumptions}, indent=1))
             print(f"\nDry run: no API calls made. Estimated total ${total:.2f}.")
             return 0
-        if not args.yes:
-            if input(f"\nThis real run is estimated at ${total:.2f}. Proceed? [y/N] ").strip().lower() != "y":
-                print("aborted")
-                return 1
+        if not args.yes and input(f"\nThis real run is estimated at ${total:.2f}. Proceed? [y/N] ").strip().lower() != "y":
+            print("aborted")
+            return 1
 
     if args.provider == "mock-truth":
         settings = settings.model_copy(update={"llm_provider": "mock", "mock_fixtures_dir": mock_truth_fixtures(sel)})
@@ -576,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
     provider, choice = build_provider(settings)
     if choice.name != "mock" and not args.no_cache:
         provider = CachingProvider(provider, settings)
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + f"-{mode}-{args.profile or settings.response_profile}"
+    run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S") + f"-{mode}-{args.profile or settings.response_profile}"
     run_dir = RUNS / run_id
     profile = args.profile or settings.response_profile
     print(f"profile: {profile}")

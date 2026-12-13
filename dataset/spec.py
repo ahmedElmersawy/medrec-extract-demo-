@@ -303,7 +303,7 @@ def random_dates(rng: random.Random) -> tuple[date, date]:
 def random_people(rng: random.Random) -> dict:
     i, j = rng.randrange(len(FIRST_EN)), rng.randrange(len(LAST_EN))
     lab = rng.choice(LABS)
-    return dict(
-        patient_en=f"{FIRST_EN[i]} {LAST_EN[j]}", patient_ar=f"{FIRST_AR[i]} {LAST_AR[j]}",
-        mrn=f"SYN-{rng.randint(100000, 999999)}", lab_en=lab[0], lab_ar=lab[1], doctor=rng.choice(DOCTORS),
-    )
+    return {
+        "patient_en": f"{FIRST_EN[i]} {LAST_EN[j]}", "patient_ar": f"{FIRST_AR[i]} {LAST_AR[j]}",
+        "mrn": f"SYN-{rng.randint(100000, 999999)}", "lab_en": lab[0], "lab_ar": lab[1], "doctor": rng.choice(DOCTORS),
+    }

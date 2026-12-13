@@ -7,14 +7,13 @@ import json
 import httpx
 import respx
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import KEY, LAB_EXTRACTION, add_fixture, make_settings, upload
-
 from app.config import Settings
 from app.main import create_app
 from app.mapper import to_public_v1
 from app.services.llm.base import LLMExtraction, LLMExtractionV1, parse_extraction
 from app.services.llm.prompt import extraction_schema
+from fastapi.testclient import TestClient
+from svc_helpers import KEY, LAB_EXTRACTION, add_fixture, make_settings, upload
 from test_svc_mapper import _check, sample_result
 
 V1_KEYS = {"status", "extraction_method", "document_type", "organization", "report_date", "raw_text", "labs",

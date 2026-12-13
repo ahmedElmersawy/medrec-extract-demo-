@@ -22,11 +22,9 @@ import json
 import random
 import shutil
 import tempfile
-from dataclasses import asdict
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pymupdf
 from docx import Document
 from docx.oxml import parse_xml
@@ -37,7 +35,7 @@ from pillow_heif import register_heif_opener
 from dataset import degrade
 from dataset.f0 import builders as B
 from dataset.f0.pdfwriters import fix_cmaps, write_rtl_lines
-from dataset.generate import _image_pdf, _page_rgb, make_reproducible, sha256
+from dataset.generate import _page_rgb, make_reproducible, sha256
 from dataset.render import A4_CSS_PX
 
 register_heif_opener()
@@ -108,7 +106,7 @@ _OVERFLOW_JS = """() => [...document.querySelectorAll('.page')].map((p, i) => {
   return maxB > r.bottom - 200 ? i + 1 : 0; }).filter(x => x)"""
 
 
-def render_checked(browser, html: str, html_path: Path, pdf_path: Path) -> None:  # noqa: ANN001
+def render_checked(browser, html: str, html_path: Path, pdf_path: Path) -> None:
     """HTML -> PDF; FAILS if any page's content runs into the footer or past the page (it would be cut off
     by overflow:hidden but still be in the truth)."""
     html_path.write_text(html, encoding="utf-8")
@@ -132,7 +130,7 @@ def degrade_pdf(pdf: Path, out: Path, rng: random.Random, pages: set[int] | None
     for i, page in enumerate(src, start=1):
         if pages is None or i in pages:
             img, _ = degrade.scan(_page_rgb(page, rng.choice([200, 240])), rng)
-            ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+            _ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
             p = doc.new_page(width=595.28, height=841.89)
             p.insert_image(p.rect, stream=buf.tobytes())
         else:
@@ -157,7 +155,7 @@ def heic_from_jpg(jpg: Path, out: Path, tag: int) -> None:
         out.write_bytes(mod.make_heic(im, tag, quality=85))
 
 
-def _rtl(paragraph) -> None:  # noqa: ANN001
+def _rtl(paragraph) -> None:
     paragraph.paragraph_format.element.get_or_add_pPr().append(parse_xml(f'<w:bidi xmlns:w="{W_NS}"/>'))
 
 

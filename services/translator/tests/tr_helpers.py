@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
-
 from translator.config import Settings
 from translator.llm.base import Explainer
 from translator.main import create_app

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
-
 from record.build import build_record
 from record.config import Settings
 from record.main import create_app

@@ -9,11 +9,10 @@ from pathlib import Path
 
 import pytest
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import LAB_EXTRACTION, add_fixture, make_settings, upload
-
 from app.main import create_app
 from app.middleware import RequestContextMiddleware
+from fastapi.testclient import TestClient
+from svc_helpers import LAB_EXTRACTION, add_fixture, make_settings, upload
 
 
 def test_mixed_pdf_with_fixture(client, fixtures_dir):

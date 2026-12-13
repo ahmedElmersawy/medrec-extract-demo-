@@ -6,13 +6,15 @@ Models by OpenRouter id (TEXT_MODEL / VISION_MODEL), e.g. anthropic/claude-sonne
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from app.config import Settings
 from app.services.llm.openai_provider import OpenAIProvider
 
 
 class OpenRouterProvider(OpenAIProvider):
     name = "openrouter"
-    extra_body = {"provider": {"require_parameters": True, "data_collection": "deny"}, "usage": {"include": True}}
+    extra_body: ClassVar[dict] = {"provider": {"require_parameters": True, "data_collection": "deny"}, "usage": {"include": True}}
 
     def _key(self, settings: Settings) -> str | None:
         return settings.openrouter_api_key.get_secret_value() if settings.openrouter_api_key else None

@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import pymupdf
 
+from app.services.result import PageRoute
 from medrec.textlayer import GARBLED_REASONS, TextLayerConfig, classify_page
 
-from app.services.result import PageRoute
-
-__all__ = ["GARBLED_REASONS", "route_pdf", "route_images", "route_docx"]
+__all__ = ["GARBLED_REASONS", "route_docx", "route_images", "route_pdf"]
 
 _BRANCH = {"text": "pdf_text", "vision": "vision", "blank": "skipped"}
 

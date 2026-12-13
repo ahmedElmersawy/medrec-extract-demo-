@@ -186,7 +186,7 @@ def sets() -> list[str]:
 
 
 @app.get("/api/real-files")
-def real_files(set: str = "real_data_for_test") -> list[dict]:  # noqa: A002
+def real_files(set: str = "real_data_for_test") -> list[dict]:
     root = REPO / Path(set).name
     if not root.is_dir() or not root.name.startswith("real_data_for_test"):
         return []

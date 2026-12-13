@@ -1,10 +1,8 @@
-import json
-import os
 
 import pytest
 from pydantic import ValidationError
 
-from medrec.schema import BBox, DocumentExtraction, LLMExtraction, LLMExtractionWithBox
+from medrec.schema import BBox, LLMExtraction, LLMExtractionWithBox
 
 
 def test_bbox_bounds():

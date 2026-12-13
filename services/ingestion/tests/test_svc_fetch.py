@@ -7,12 +7,11 @@ import httpx
 import pytest
 import respx
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import KEY, LAB_EXTRACTION, add_fixture, make_settings, upload
-
 from app.errors import ServiceError
 from app.main import create_app
 from app.services.fetch import check_url, fetch_bytes, host_allowed
+from fastapi.testclient import TestClient
+from svc_helpers import KEY, LAB_EXTRACTION, add_fixture, make_settings, upload
 
 GOOD = "https://phr-bucket.s3.amazonaws.com/usr_1/lab.pdf?X-Amz-Signature=SECRETSIG"
 PUBLIC = {"phr-bucket.s3.amazonaws.com": ["52.216.0.10"], "storage.googleapis.com": ["142.250.0.1"],
@@ -163,8 +162,9 @@ def test_callback_rejected_and_auth(doc_client):
 def test_connection_uses_the_checked_address(monkeypatch):
     """No DNS-rebinding window: the TCP connection goes to the address that passed the check, even if a second
     DNS lookup would now answer with a private address. TLS still checks the certificate for the hostname."""
-    import httpcore
     import socket
+
+    import httpcore
 
     seen: dict = {}
 
@@ -182,7 +182,6 @@ def test_connection_uses_the_checked_address(monkeypatch):
 
 def test_unchecked_host_is_never_connected():
     import httpcore
-
     from app.services.fetch import _PinnedBackend
 
     with pytest.raises(httpcore.ConnectError):

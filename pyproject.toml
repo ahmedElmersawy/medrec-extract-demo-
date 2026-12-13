@@ -65,3 +65,17 @@ packages = ["medrec", "dataset"]
 testpaths = ["tests", "services/ingestion/tests", "services/translator/tests", "services/record/tests", "services/scribe/tests", "services/brief/tests"]
 pythonpath = ["services/ingestion", "services/translator", "services/record", "services/scribe", "services/brief", "."]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120  # the code is written to about 120 columns; also how imports are wrapped
+extend-exclude = ["docs/archive"]  # archived part-1 code, kept for reference only
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI parameters are declared this way on purpose
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Header", "fastapi.Query",
+                          "fastapi.Body", "fastapi.Path"]
+
+[tool.ruff.lint.per-file-ignores]
+# one-off scripts and report tools: a broad except that reports and moves on, plain open() and subprocess
+# calls whose return code is checked by hand are fine there
+"{scripts,tools,dataset,medrec/eval}/**" = ["BLE001", "S110", "SIM115", "PLW1510"]

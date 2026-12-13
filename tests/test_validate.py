@@ -5,8 +5,8 @@ from medrec.validate import RawItem, finalize_result, validate_document
 
 
 def fin(**kw):
-    base = dict(test_name_raw="Hemoglobin", value_raw="13.5", unit_raw="g/dL",
-                ref_range_raw="13.0 - 17.0", flag_printed=None, page=1)
+    base = {"test_name_raw": "Hemoglobin", "value_raw": "13.5", "unit_raw": "g/dL",
+                "ref_range_raw": "13.0 - 17.0", "flag_printed": None, "page": 1}
     base.update(kw)
     return finalize_result(RawItem(**base), method="native_text", page_count=2)
 
@@ -104,8 +104,8 @@ def test_fail_closed_on_exception():
 
 
 def _doc(results, **kw):
-    base = dict(document_id="d", file_sha256="x", report_date=None, collection_date=None, lab_name=None,
-                results=results, pages=[], page_count=2, schema_valid=True)
+    base = {"document_id": "d", "file_sha256": "x", "report_date": None, "collection_date": None, "lab_name": None,
+                "results": results, "pages": [], "page_count": 2, "schema_valid": True}
     base.update(kw)
     return DocumentExtraction(**base)
 

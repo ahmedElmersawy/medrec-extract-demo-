@@ -19,8 +19,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from medrec.costs import image_tokens, llm_cost, text_tokens_estimate  # noqa: E402
-from tools.tester.app import kind_of, set_and_folder, text_accuracy  # noqa: E402
+from medrec.costs import image_tokens, llm_cost, text_tokens_estimate
+from tools.tester.app import kind_of, set_and_folder, text_accuracy
 
 PROMPT_TOKENS = 1500  # extraction rules + JSON schema sent with every request (estimate)
 API_MODEL = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
@@ -66,6 +66,7 @@ def gemini_costs() -> dict[str, float]:
     Same method as for Claude: prompt + input (1,120 tokens per page image, Gemini 3 default; or the PDF's text
     for text-layer PDFs) + output (the answer; text-layer PDFs get raw_text from the PDF, not the model)."""
     import pymupdf
+
     from medrec.costs import prices
     img_tok = prices()["llm"]["gemini-3.5-flash-lite"]["image_tokens_default"]
     log = {}

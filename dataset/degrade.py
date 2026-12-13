@@ -111,5 +111,5 @@ def map_box(box: list[float], M: np.ndarray, src_wh: tuple[int, int], dst_wh: tu
     out = cv2.perspectiveTransform(pts, M.astype(np.float64)).reshape(-1, 2)
     nx0, ny0 = out.min(0)
     nx1, ny1 = out.max(0)
-    clip = lambda v: float(min(1.0, max(0.0, v)))  # noqa: E731
+    clip = lambda v: float(min(1.0, max(0.0, v)))
     return [clip(nx0 / dw), clip(ny0 / dh), clip(nx1 / dw), clip(ny1 / dh)]

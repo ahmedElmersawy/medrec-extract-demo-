@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from translator.llm.base import Answer, AnswerItem, AskItem, ExplainResult, Explainer
+from translator.llm.base import Answer, AnswerItem, AskItem, Explainer, ExplainResult
 
 _ABOUT = {
     ("lab_test", "en"): "This test measures a substance in your blood or body fluids.",

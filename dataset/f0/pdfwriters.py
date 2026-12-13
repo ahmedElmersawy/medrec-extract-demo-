@@ -19,11 +19,11 @@ def logical_cmap(stream: bytes) -> bytes:
     otherwise stores presentation forms (itself a real-world broken-layer case)."""
     txt = stream.decode("latin-1")
     mapping: dict[int, str] = {}
-    for block in re.findall(r"beginbfrange(.*?)endbfrange", txt, re.S):
+    for block in re.findall(r"beginbfrange(.*?)endbfrange", txt, re.DOTALL):
         for a, b, c in re.findall(r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>", block):
             for i in range(int(b, 16) - int(a, 16) + 1):
                 mapping[int(a, 16) + i] = chr(int(c, 16) + i)
-    for block in re.findall(r"beginbfchar(.*?)endbfchar", txt, re.S):
+    for block in re.findall(r"beginbfchar(.*?)endbfchar", txt, re.DOTALL):
         for a, c in re.findall(r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>", block):
             mapping[int(a, 16)] = bytes.fromhex(c).decode("utf-16-be", errors="replace")
     head = txt[: min(i for i in (txt.find("beginbfrange"), txt.find("beginbfchar")) if i >= 0)]

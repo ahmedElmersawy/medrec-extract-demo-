@@ -19,7 +19,6 @@ Split: the existing manifest split where the document is in it; otherwise the ma
 from __future__ import annotations
 
 import csv
-import hashlib
 import io
 import json
 import random
@@ -29,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "datasets"))
-from build_manifest import split_of  # noqa: E402
+from build_manifest import split_of
 
 DL = ROOT / "downloaded_test_data"
 RNG = random.Random(20261207)
@@ -173,7 +172,7 @@ for tp in RNG.sample(cands, 30):
         group_id=t["document_id"].rsplit("_s", 1)[0])
 
 # ---------------------------------------------------------------- not medical (Misraj, Arabic)
-import pyarrow.parquet as pq  # noqa: E402
+import pyarrow.parquet as pq
 
 mis = DL / "misraj_arabic_not_medical"
 (mis / "images").mkdir(exist_ok=True)
@@ -231,10 +230,10 @@ def cnt(rs, **kw) -> int:
 
 
 lines = ["# Layer 0 data stage: final test plan", "",
-         f"Built {Path(__file__).name} on the current files. Full list (one row per document): "
-         "`downloaded_test_data/TEST_PLAN.csv` (git-ignored).", "",
-         "**Ready** = answer key exists and is trusted. **Needs check** = model-drafted, waiting for a person on the "
-         "labelling page. **Text only** = text and type keyed, medicine lists not labelled.", "",
+         (f"Built {Path(__file__).name} on the current files. Full list (one row per document): "
+         "`downloaded_test_data/TEST_PLAN.csv` (git-ignored)."), "",
+         ("**Ready** = answer key exists and is trusted. **Needs check** = model-drafted, waiting for a person on the "
+         "labelling page. **Text only** = text and type keyed, medicine lists not labelled."), "",
          "| Group | Need (dev) | Ready | Ready, real | Needs check | Text only | Holdout listed | Status |",
          "|---|---|---|---|---|---|---|---|"]
 for g, (name, need, _why) in GROUPS.items():
@@ -258,9 +257,9 @@ for rt, need in ROUTE_NEED.items():
     lines.append(f"| {rt} | {need} | {have} {'✅' if have >= need else '❌'} |")
 lines.append(f"| refuse_or_flag (behaviour) | 10 | {rc.get('refuse_or_flag', 0) + cnt(rows, group='BEH', answer='expected_error') - rc.get('refuse_or_flag', 0)} |")
 tot = len(rows)
-lines += ["", f"Total listed: {tot} documents ({cnt(rows, split='dev')} dev, {cnt(rows, split='holdout')} holdout); "
+lines += ["", (f"Total listed: {tot} documents ({cnt(rows, split='dev')} dev, {cnt(rows, split='holdout')} holdout); "
           f"real: {sum(r['origin'].split()[0] == 'real' for r in rows)}; held (real names, not sent to any AI until "
-          f"cleared): {cnt(rows, held='yes')}."]
+          f"cleared): {cnt(rows, held='yes')}.")]
 lab_open = sum(json.loads((DL / "labelling_labs" / "answers" / f"{lid}.json").read_text()).get("status") != "verified"
                if (DL / "labelling_labs" / "answers" / f"{lid}.json").is_file() else True for lid in lab_idx)
 dis_open = sum(r["group"] == "G06" and r["split"] == "dev" and r["answer"] in ("needs_check", "text_only") for r in rows)
@@ -273,13 +272,13 @@ if dis_open:
                 "`downloaded_test_data/labelling_discharge/CHECK.html` (G06).")
 lines += ["", "## What is left (needs people, not code)", ""]
 lines += [f"{i}. {t}" for i, t in enumerate(todo + [
-          "**Team collection, names covered:** ~10 real Arabic-body lab reports (Saudi labs), ~10 Sehhaty "
+          ("**Team collection, names covered:** ~10 real Arabic-body lab reports (Saudi labs), ~10 Sehhaty "
           "sick-leave / vaccination exports, ~5 real medicine-box photos, ~5 real invoices or insurance approvals, "
           "~5 real raw phone photos of prescriptions. These turn the synthetic-only groups (G03, G07, G08, G12, G13) "
-          "into real-tested groups; they are not needed to choose the model.",
-          "~~OK to send held documents~~ **Cleared by Ahmed on 2026-12-07:** the 100 held documents (real names) "
-          "may go to the AI models under test, only through paid APIs that do not train on the data."], 1)]
-lines += ["", "Product gaps found by the data, fixed 2026-12-09: several photos or PDFs of one report can now be "
-          "sent in one upload (`files` parts, pages in upload order); AVIF photos are read."]
+          "into real-tested groups; they are not needed to choose the model."),
+          ("~~OK to send held documents~~ **Cleared by Ahmed on 2026-12-07:** the 100 held documents (real names) "
+          "may go to the AI models under test, only through paid APIs that do not train on the data.")], 1)]
+lines += ["", ("Product gaps found by the data, fixed 2026-12-09: several photos or PDFs of one report can now be "
+          "sent in one upload (`files` parts, pages in upload order); AVIF photos are read.")]
 (ROOT / "reports" / "data_stage_final.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))

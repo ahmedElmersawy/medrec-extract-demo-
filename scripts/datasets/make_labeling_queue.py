@@ -110,9 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         "Scan type (pdf-to-image / scanner / mobile) is not recorded in the Mendeley v2 file layout, so it is "
         "`unknown` for every file (list: `reports/labeling_queue_unknown.txt`)." if use_folders else "",
         "",
-        "Status flow: `todo` -> `draft` (vision-model pre-fill, only after API keys are added and you confirm) "
+        ("Status flow: `todo` -> `draft` (vision-model pre-fill, only after API keys are added and you confirm) "
         "-> `verified` (you checked every field against the image). **Only `verified` counts.** "
-        "Target: at least 10 verified.",
+        "Target: at least 10 verified."),
         "",
         "Truth files are git-ignored (they will hold values from real reports).",
         "",

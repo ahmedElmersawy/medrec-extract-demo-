@@ -28,13 +28,13 @@ ROOT = Path(__file__).resolve().parents[2]
 EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 
 NAME = re.compile(r"(patient'?s?\s*name|\bname\b|\bpt\.?\s*name|\bmr\.|\bmrs\.|\bms\.|الاسم|اسم\s*المريض)"
-                  r"\s*[:\-]?\s*(?P<v>\S.{1,})", re.I)
+                  r"\s*[:\-]?\s*(?P<v>\S.{1,})", re.IGNORECASE)
 IDL = re.compile(r"(patient\s*id|\bmrn\b|file\s*no|national\s*id|ref\.?\s*no|lab\s*no|\bid\s*no|\bcode\b|"
                  r"رقم\s*الملف|الرقم\s*القومي)\s*[:\-#.]?\s*(?P<v>[A-Za-z0-9٠-٩][\w٠-٩\-/]{2,})",
-                 re.I)
+                 re.IGNORECASE)
 NATIONAL_ID = re.compile(r"(?<!\d)[23]\d{13}(?!\d)")
 PHONE = re.compile(r"(?<!\d)(?:\+?20|0)1[0125]\d{8}(?!\d)|(?:tel|phone|mob(?:ile)?)\s*[:.]?\s*\+?\d[\d\s\-]{8,}\d",
-                   re.I)
+                   re.IGNORECASE)
 ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
@@ -96,10 +96,10 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit("needs rapidocr-onnxruntime (uv sync --extra datasets)")
     engine = RapidOCR()
     lines = ["# Patient-data check (local OCR, counts only)", "",
-             "OCR ran **locally** (RapidOCR/ONNX, no network) on a seeded sample. No recognised text was printed, "
+             ("OCR ran **locally** (RapidOCR/ONNX, no network) on a seeded sample. No recognised text was printed, "
              "saved or sent anywhere. A label counts only if a value follows it on the same line. These are "
              "automatic counts: confirm them with the local contact sheet "
-             "(`data/external/<id>/patient_check/contact_sheet.jpg`, git-ignored) before deciding.", "",
+             "(`data/external/<id>/patient_check/contact_sheet.jpg`, git-ignored) before deciding."), "",
              f"Seed `{args.seed}`, up to {args.n} images per dataset.", "",
              "| dataset | sampled | name visible | ID/MRN visible | phone visible | any identifier |",
              "|---|---|---|---|---|---|"]

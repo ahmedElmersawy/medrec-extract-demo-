@@ -20,12 +20,12 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 
-from medrec import consent as consent_rules
 from app import logs
 from app.config import Settings
 from app.errors import ServiceError
 from app.pipeline import process_document_pipeline
 from app.services.fetch import public_request
+from medrec import consent as consent_rules
 
 MEDIA_HOSTS = (".fbsbx.com", ".facebook.com", ".whatsapp.net", ".fbcdn.net")
 REPLY = "Received. Open the Medical Records app to see it."
@@ -99,7 +99,7 @@ def download_media(app, media_id: str) -> bytes:
     return http("GET", url, s, headers=auth, max_bytes=s.max_file_bytes)[0]
 
 
-def _consent(s) -> frozenset[str]:  # noqa: ANN001
+def _consent(s) -> frozenset[str]:
     """The consent the patient gave when linking WhatsApp (WHATSAPP_CONSENT); unreadable -> none (fail closed)."""
     try:
         return consent_rules.parse(s.whatsapp_consent)

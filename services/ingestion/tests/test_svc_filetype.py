@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 import svc_docs as d
-
 from app.errors import ServiceError
 from app.services.filetype import detect, sniff
 

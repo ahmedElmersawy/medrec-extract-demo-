@@ -62,7 +62,7 @@ class _PinnedBackend(httpcore.SyncBackend):
     def __init__(self, pins: dict[str, str]) -> None:
         self.pins = pins
 
-    def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):  # noqa: ANN001,ANN201
+    def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
         h = host.decode() if isinstance(host, bytes) else host
         if h.lower() not in self.pins:  # cannot happen: every hop is checked first; fail closed anyway
             raise httpcore.ConnectError("host was not checked")
@@ -151,8 +151,8 @@ def public_request(method: str, url: str, settings: Settings, *, json_body: dict
     check_url(url, settings, resolver, pins, any_public_host=True)
     try:
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(settings.fetch_timeout_seconds),
-                          transport=transport or pinned_transport(pins)) as client:
-            with client.stream(method, url, json=json_body, headers=headers) as resp:
+                          transport=transport or pinned_transport(pins)) as client, \
+                client.stream(method, url, json=json_body, headers=headers) as resp:
                 if resp.status_code != 200:
                     raise ServiceError("fetch_failed", f"The link's server answered HTTP {resp.status_code}.")
                 buf = bytearray()

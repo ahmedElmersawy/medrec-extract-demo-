@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 from rec_helpers import H, build, doc, lab, rec_client
-
 from record.build import build_record, medication_key
 from record.errors import ServiceError
 from record.schemas import BuildRecordRequest

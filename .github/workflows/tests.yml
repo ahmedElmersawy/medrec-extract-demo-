@@ -13,6 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Ruff (pinned, so a new ruff release cannot fail a pull request by itself)
+        run: uvx ruff@0.17.7 check .
+
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 20

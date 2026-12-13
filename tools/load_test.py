@@ -7,7 +7,6 @@ import os
 import random
 import statistics
 import subprocess
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -30,7 +29,7 @@ def one(item):
     try:
         r = httpx.post(URL, files={"file": (name, data)}, headers={"X-Internal-API-Key": KEY}, timeout=120)
         code = r.status_code
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         code = type(e).__name__
     return route, code, time.perf_counter() - t, len(data)
 

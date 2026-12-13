@@ -22,9 +22,7 @@ from docx.enum.text import WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
-
-from firm_style import (BODY_CS, BODY_FONT, BODY_PT, FIRM, H1_PT, H2_PT, H3_PT, HEAD_CS, HEAD_FONT, SMALL_PT,
-                        TITLE_PT)
+from firm_style import BODY_CS, BODY_FONT, BODY_PT, FIRM, H1_PT, H2_PT, H3_PT, HEAD_CS, HEAD_FONT, SMALL_PT, TITLE_PT
 
 Runs = list[tuple[str, bool, bool]]
 _MARK = re.compile(r"(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)")
@@ -69,7 +67,7 @@ def _fonts(rpr, head: bool) -> None:
     rf.set(qn("w:cstheme"), f"{m}Bidi")
 
 
-def _theme(doc) -> None:  # noqa: ANN001
+def _theme(doc) -> None:
     """Set the theme font scheme to the Office standard: Aptos / Aptos Display, CS Arial / Times New Roman."""
     for rel in doc.part.rels.values():
         if rel.reltype.endswith("/theme"):
@@ -79,13 +77,13 @@ def _theme(doc) -> None:  # noqa: ANN001
                 b = re.sub(r'<a:latin typeface="[^"]*"', f'<a:latin typeface="{latin}"', block, count=1)
                 return re.sub(r'<a:cs typeface="[^"]*"', f'<a:cs typeface="{cs}"', b, count=1)
             xml = re.sub(r"<a:majorFont>.*?</a:majorFont>",
-                         lambda m: font(m.group(0), HEAD_FONT, HEAD_CS), xml, flags=re.S)
+                         lambda m: font(m.group(0), HEAD_FONT, HEAD_CS), xml, flags=re.DOTALL)
             xml = re.sub(r"<a:minorFont>.*?</a:minorFont>",
-                         lambda m: font(m.group(0), BODY_FONT, BODY_CS), xml, flags=re.S)
-            part._blob = xml.encode("utf-8")  # noqa: SLF001
+                         lambda m: font(m.group(0), BODY_FONT, BODY_CS), xml, flags=re.DOTALL)
+            part._blob = xml.encode("utf-8")
 
 
-def _style(doc, name: str, size: float, bold: bool, head: bool, before: float, after: float,  # noqa: ANN001
+def _style(doc, name: str, size: float, bold: bool, head: bool, before: float, after: float,
            keep_next: bool = False) -> None:
     st = doc.styles[name]
     f = st.font
@@ -112,7 +110,7 @@ def _style(doc, name: str, size: float, bold: bool, head: bool, before: float, a
         ppr.remove(el)
 
 
-def _setup(doc, landscape: bool) -> None:  # noqa: ANN001
+def _setup(doc, landscape: bool) -> None:
     _theme(doc)
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Inches(8.5), Inches(11)
@@ -138,9 +136,9 @@ def _setup(doc, landscape: bool) -> None:  # noqa: ANN001
         doc.styles["Hyperlink"].font.color.rgb = RGBColor(0, 0, 0)
 
 
-def _footer(doc, title: str) -> None:  # noqa: ANN001
+def _footer(doc, title: str) -> None:
     p = doc.sections[0].footer.paragraphs[0]
-    ppr = p._p.get_or_add_pPr()  # noqa: SLF001
+    ppr = p._p.get_or_add_pPr()
     bdr = OxmlElement("w:pBdr")
     top = OxmlElement("w:top")
     for k, v in (("val", "single"), ("sz", "4"), ("space", "4"), ("color", "000000")):
@@ -165,18 +163,18 @@ def _footer(doc, title: str) -> None:  # noqa: ANN001
         r = p.add_run(text or "")
         r.font.size = Pt(SMALL_PT)
         r.font.color.rgb = RGBColor(0, 0, 0)
-        _fonts(r._r.get_or_add_rPr(), False)  # noqa: SLF001
+        _fonts(r._r.get_or_add_rPr(), False)
         if field:
             for kind, instr in (("begin", None), (None, field), ("separate", None), ("end", None)):
                 if kind:
                     fc = OxmlElement("w:fldChar")
                     fc.set(qn("w:fldCharType"), kind)
-                    r._r.append(fc)  # noqa: SLF001
+                    r._r.append(fc)
                 else:
                     it = OxmlElement("w:instrText")
                     it.set(qn("xml:space"), "preserve")
                     it.text = f" {instr} "
-                    r._r.append(it)  # noqa: SLF001
+                    r._r.append(it)
     run(f"{FIRM} · {title}\tPage ")
     run(field="PAGE")
     run(" of ")
@@ -192,9 +190,9 @@ def is_arabic(text: str) -> bool:
     return ar > 0 and ar >= sum(c.isascii() and c.isalpha() for c in text)
 
 
-def _rtl_run(r, size: float | None) -> None:  # noqa: ANN001
+def _rtl_run(r, size: float | None) -> None:
     """Arabic run: right-to-left, and the complex-script size Word uses for Arabic letters."""
-    rpr = r._r.get_or_add_rPr()  # noqa: SLF001
+    rpr = r._r.get_or_add_rPr()
     if size:  # schema order: ... sz, szCs, ..., rtl, cs, ...
         szcs = OxmlElement("w:szCs")
         szcs.set(qn("w:val"), str(int(size * 2)))
@@ -202,10 +200,10 @@ def _rtl_run(r, size: float | None) -> None:  # noqa: ANN001
     rpr.append(OxmlElement("w:rtl"))
 
 
-def _add_runs(p, runs: Runs, size: float | None = None) -> None:  # noqa: ANN001
+def _add_runs(p, runs: Runs, size: float | None = None) -> None:
     whole = "".join(t for t, _, _ in runs)
     if is_arabic(whole):  # an Arabic paragraph reads right to left (alignment 'start' becomes the right edge)
-        ppr = p._p.get_or_add_pPr()  # noqa: SLF001
+        ppr = p._p.get_or_add_pPr()
         _insert_before(ppr, OxmlElement("w:bidi"), ("adjustRightInd", "snapToGrid", "spacing", "ind",
                                                     "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc",
                                                     "textDirection", "textAlignment", "textboxTightWrap",
@@ -223,8 +221,8 @@ def _add_runs(p, runs: Runs, size: float | None = None) -> None:  # noqa: ANN001
                 r.add_break(WD_BREAK.LINE)
 
 
-def _borders(tbl) -> None:  # noqa: ANN001
-    tblpr = tbl._tbl.tblPr  # noqa: SLF001
+def _borders(tbl) -> None:
+    tblpr = tbl._tbl.tblPr
     b = OxmlElement("w:tblBorders")
     for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
         e = OxmlElement(f"w:{side}")
@@ -241,7 +239,7 @@ def _borders(tbl) -> None:  # noqa: ANN001
     _insert_before(tblpr, mar, ("tblLook", "tblCaption", "tblDescription"))
 
 
-def _insert_before(parent, el, later: tuple[str, ...]) -> None:  # noqa: ANN001
+def _insert_before(parent, el, later: tuple[str, ...]) -> None:
     """Put el before the first child named in `later` (the schema fixes the order of tblPr's children)."""
     for child in parent:
         if child.tag in {qn(f"w:{n}") for n in later}:
@@ -273,7 +271,7 @@ def _widths(rows: list[list[str]], total: float, pt: float = BODY_PT) -> list[fl
     return [fl + room * e / sum(extra) for fl, e in zip(floor, extra)]
 
 
-def _table(doc, rows: list[list], width_in: float, size: float | None = None) -> None:  # noqa: ANN001
+def _table(doc, rows: list[list], width_in: float, size: float | None = None) -> None:
     rows = [[c if isinstance(c, (str, list)) else str(c) for c in r] for r in rows if r]
     n = max(len(r) for r in rows)
     rows = [r + [""] * (n - len(r)) for r in rows]
@@ -283,7 +281,7 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
     _borders(t)
     head = "".join(c if isinstance(c, str) else "".join(x[0] for x in c) for c in rows[0])
     if is_arabic(head):  # Arabic table: first column on the right
-        _insert_before(t._tbl.tblPr, OxmlElement("w:bidiVisual"),  # noqa: SLF001
+        _insert_before(t._tbl.tblPr, OxmlElement("w:bidiVisual"),
                        ("tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing", "tblInd",
                         "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook"))
     size = size or (BODY_PT if n <= 3 else (10 if n <= 5 else SMALL_PT))
@@ -291,7 +289,7 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
                      size)
     for i, r in enumerate(rows):
         tr = t.rows[i]
-        trpr = tr._tr.get_or_add_trPr()  # noqa: SLF001
+        trpr = tr._tr.get_or_add_trPr()
         cs = OxmlElement("w:cantSplit")
         trpr.append(cs)
         if i == 0:
@@ -309,7 +307,7 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
             if i == 0:
                 runs = [(x[0], True, x[2]) for x in runs]
             _add_runs(p, runs, size)
-    grid = t._tbl.tblGrid  # noqa: SLF001
+    grid = t._tbl.tblGrid
     for j, gc in enumerate(grid.findall(qn("w:gridCol"))):
         gc.set(qn("w:w"), str(int(widths[j] * 1440)))
     gap = doc.add_paragraph()  # small gap after a table (Word needs a paragraph between two tables anyway)
@@ -318,12 +316,12 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
     gap.add_run().font.size = Pt(4)
 
 
-def _style_num_id(doc, style_name: str) -> str | None:  # noqa: ANN001
+def _style_num_id(doc, style_name: str) -> str | None:
     num = doc.styles[style_name].element.find(qn("w:pPr") + "/" + qn("w:numPr") + "/" + qn("w:numId"))
     return None if num is None else num.get(qn("w:val"))
 
 
-def _restart_numbering(doc, para) -> str | None:  # noqa: ANN001
+def _restart_numbering(doc, para) -> str | None:
     """A new numbered list starts again at 1: a new w:num on the same list definition, with a start override."""
     base = _style_num_id(doc, "List Number")
     if base is None:
@@ -349,8 +347,8 @@ def _restart_numbering(doc, para) -> str | None:  # noqa: ANN001
     return new_id
 
 
-def _set_num(para, num_id: str) -> None:  # noqa: ANN001
-    ppr = para._p.get_or_add_pPr()  # noqa: SLF001
+def _set_num(para, num_id: str) -> None:
+    ppr = para._p.get_or_add_pPr()
     numpr = OxmlElement("w:numPr")
     ilvl = OxmlElement("w:ilvl")
     ilvl.set(qn("w:val"), "0")
@@ -422,7 +420,7 @@ def write_docx(blocks: list[tuple], path: Path, footer_title: str, landscape: bo
 
 # ------------------------------------------------------------------------------------------------ reading
 
-def _p_runs(p) -> Runs:  # noqa: ANN001
+def _p_runs(p) -> Runs:
     out: Runs = []
     for r in p.runs:
         t = r.text
@@ -436,29 +434,29 @@ def _p_runs(p) -> Runs:  # noqa: ANN001
     return out
 
 
-def _size(p) -> float:  # noqa: ANN001
+def _size(p) -> float:
     sizes = [r.font.size.pt for r in p.runs if r.text.strip() and r.font.size]
     if not sizes and p.style is not None and p.style.font.size:
         return p.style.font.size.pt
     return max(sizes) if sizes else BODY_PT
 
 
-def _level(p) -> int:  # noqa: ANN001
-    ppr = p._p.pPr  # noqa: SLF001
+def _level(p) -> int:
+    ppr = p._p.pPr
     if ppr is not None and ppr.numPr is not None and ppr.numPr.ilvl is not None:
         return int(ppr.numPr.ilvl.val)
     return 0
 
 
-def _is_list(p) -> bool:  # noqa: ANN001
-    ppr = p._p.pPr  # noqa: SLF001
+def _is_list(p) -> bool:
+    ppr = p._p.pPr
     return (ppr is not None and ppr.numPr is not None) or (p.style is not None and "List" in p.style.name)
 
 
-def _numbered(p, doc) -> bool:  # noqa: ANN001
+def _numbered(p, doc) -> bool:
     """True when the paragraph's list is a numbered (decimal) list, not bullets."""
     try:
-        ppr = p._p.pPr  # noqa: SLF001
+        ppr = p._p.pPr
         num_id = ppr.numPr.numId.val
         lvl = _level(p)
         numbering = doc.part.numbering_part.element
@@ -467,11 +465,11 @@ def _numbered(p, doc) -> bool:  # noqa: ANN001
         absn = numbering.xpath(f'.//w:abstractNum[@w:abstractNumId="{abs_id}"]')[0]
         fmt = absn.xpath(f'.//w:lvl[@w:ilvl="{lvl}"]/w:numFmt')[0].get(qn("w:val"))
         return fmt not in ("bullet", "none")
-    except Exception:  # noqa: BLE001
+    except Exception:
         return p.style is not None and "Number" in p.style.name
 
 
-def _cell_text(cell) -> str | Runs:  # noqa: ANN001
+def _cell_text(cell) -> str | Runs:
     paras = [x for x in cell.paragraphs if x.text.strip()]
     if len(paras) == 1:
         return _p_runs(paras[0])
@@ -502,9 +500,9 @@ def from_docx(path: Path) -> list[tuple]:
             for tr in t.rows:
                 row, last = [], None
                 for c in tr.cells:
-                    if c._tc is last:  # noqa: SLF001  merged cell repeats
+                    if c._tc is last:
                         continue
-                    last = c._tc  # noqa: SLF001
+                    last = c._tc
                     row.append(_cell_text(c))
                 rows.append(row)
             flat = ["".join(x[0] for x in c) if not isinstance(c, str) else c for r in rows for c in r]

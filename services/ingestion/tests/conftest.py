@@ -5,10 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from app.main import create_app
 from fastapi.testclient import TestClient
 from svc_helpers import make_settings
-
-from app.main import create_app
 
 SECRET_ENV = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "INTERNAL_API_KEY", "LLM_PROVIDER", "TEXT_MODEL", "VISION_MODEL")
 

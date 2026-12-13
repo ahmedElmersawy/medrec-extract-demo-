@@ -19,7 +19,7 @@ def fx():
 
 
 def test_select_groups(fx):
-    ids = lambda spec: {i["id"] for i in fx.select(spec)}  # noqa: E731
+    ids = lambda spec: {i["id"] for i in fx.select(spec)}
     assert ids("core") == {"egypt_labs", "arabic_rx", "clinocr", "clinocr_templates"}
     assert "misraj_dococr" not in ids("core,gap") and "misraj_dococr" in ids("+extras")
     assert ids("+extras") >= ids("core,gap")
@@ -55,7 +55,7 @@ def test_safe_extract_blocks_traversal_and_bombs(fx, tmp_path):
 
 def test_manifest_merge_keeps_other_datasets(fx, tmp_path, monkeypatch):
     monkeypatch.setattr(fx, "MANIFEST", tmp_path / "m.csv")
-    row = lambda i, p: {k: "" for k in fx.FIELDS} | {"id": i, "path": p}  # noqa: E731
+    row = lambda i, p: {k: "" for k in fx.FIELDS} | {"id": i, "path": p}
     fx.save_manifest({("a", "x"): row("a", "x"), ("b", "y"): row("b", "y")})
     m = fx.load_manifest()
     m = {k: v for k, v in m.items() if k[0] != "a"} | {("a", "z"): row("a", "z")}  # re-fetch of "a" only

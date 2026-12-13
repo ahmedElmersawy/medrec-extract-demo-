@@ -20,6 +20,7 @@ from fastapi.security import APIKeyHeader
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from medrec import consent as consent_rules
 from translator import __version__, logs
 from translator.config import Settings, get_settings
 from translator.errors import HTTP_STATUS_CODES, STATUS, ProviderFailed, ServiceError
@@ -27,7 +28,6 @@ from translator.llm import build_explainer
 from translator.llm.base import Explainer
 from translator.schemas import ErrorResponse, HealthResponse, TranslateRequest, TranslateResponse
 from translator.translate import translate
-from medrec import consent as consent_rules
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False, description="Shared internal secret")
@@ -103,7 +103,7 @@ class NoConsent(Explainer):
     def __init__(self, inner: Explainer) -> None:
         self.name, self.model = inner.name, inner.model
 
-    def explain(self, items, language):  # noqa: ANN001, ANN201
+    def explain(self, items, language):
         raise ProviderFailed("no_patient_consent")
 
 

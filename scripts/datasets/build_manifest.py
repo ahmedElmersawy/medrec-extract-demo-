@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import io
 import json
 import re
 import sys
@@ -56,11 +55,11 @@ def part1_rows() -> list[dict]:
             with pymupdf.open(tp.parent / t["file"]) as d:
                 doc_type = "radiology" if "RADIOLOGY" in d[0].get_text().upper() else "discharge"
         fmt = {"digital": "native_pdf", "scanned": "scanned_pdf", "photo": "photo"}[t["medium"]]
-        rows.append(dict(doc_id=t["document_id"], dataset="synthetic", path=rel(tp.parent / t["file"]),
-                         doc_type=doc_type, source_format=fmt, language="mixed" if t["lang"] == "ar_en" else "en",
-                         hijri=yn("hijri_date" in t["traps"]), handwritten="n", pages=t["page_count"],
-                         labeled="verified", licence="own (synthetic)", eval_only="n", group_id=t["document_id"],
-                         truth=rel(tp), real_patient_docs="no", notes="part-1 generator"))
+        rows.append({"doc_id": t["document_id"], "dataset": "synthetic", "path": rel(tp.parent / t["file"]),
+                         "doc_type": doc_type, "source_format": fmt, "language": "mixed" if t["lang"] == "ar_en" else "en",
+                         "hijri": yn("hijri_date" in t["traps"]), "handwritten": "n", "pages": t["page_count"],
+                         "labeled": "verified", "licence": "own (synthetic)", "eval_only": "n", "group_id": t["document_id"],
+                         "truth": rel(tp), "real_patient_docs": "no", "notes": "part-1 generator"})
     return rows
 
 
@@ -69,17 +68,17 @@ def f0_rows() -> list[dict]:
     for tp in sorted((ROOT / "data" / "synthetic_f0").glob("*.truth.json")):
         t = json.loads(tp.read_text(encoding="utf-8"))
         fmt = t["source_format"]
-        rows.append(dict(doc_id=t["document_id"], dataset="synthetic_f0", path=rel(tp.parent / t["file"]),
-                         doc_type=KIND_TO_TYPE.get(t["kind"], "other"),
-                         source_format={"mixed_pdf": "native_pdf", "doc": "other", "negative": "native_pdf"}.get(fmt, fmt),
-                         language=t.get("language") or "en", hijri=yn(t.get("hijri", False)),
-                         handwritten=yn(t.get("handwritten", False)), pages=t.get("page_count", 0),
-                         labeled="verified", licence="own (synthetic)", eval_only="n", group_id=t["group_id"],
-                         truth=rel(tp), real_patient_docs="no",
-                         notes=";".join(x for x in [fmt if fmt == "mixed_pdf" else "",
+        rows.append({"doc_id": t["document_id"], "dataset": "synthetic_f0", "path": rel(tp.parent / t["file"]),
+                         "doc_type": KIND_TO_TYPE.get(t["kind"], "other"),
+                         "source_format": {"mixed_pdf": "native_pdf", "doc": "other", "negative": "native_pdf"}.get(fmt, fmt),
+                         "language": t.get("language") or "en", "hijri": yn(t.get("hijri", False)),
+                         "handwritten": yn(t.get("handwritten", False)), "pages": t.get("page_count", 0),
+                         "labeled": "verified", "licence": "own (synthetic)", "eval_only": "n", "group_id": t["group_id"],
+                         "truth": rel(tp), "real_patient_docs": "no",
+                         "notes": ";".join(x for x in [fmt if fmt == "mixed_pdf" else "",
                                                     "negative" if t["kind"] == "negative" else "",
                                                     f"derived_from={t['derived_from']}" if t.get("derived_from") else ""]
-                                        if x)))
+                                        if x)})
     return rows
 
 
@@ -126,19 +125,19 @@ def clinocr_rows() -> list[dict]:
                      "document_type_draft": ttype.get(r["template"], "other"), "results": [], "medications": []}
             tp = truth_dir / f"{did}.truth.json"
             tp.write_text(json.dumps(truth, ensure_ascii=False, indent=1), encoding="utf-8")
-            rows.append(dict(doc_id=did, dataset="clinocr", path=rel(img), doc_type=ttype.get(r["template"], "other"),
-                             source_format="image", language="en", hijri="n",
-                             handwritten=yn(r["subset"] in ("handwriting", "mixed")), pages=1, labeled="verified",
-                             licence="MIT (HF card + GitHub LICENSE)", eval_only="n",
-                             group_id=f"clinocr_t{r['template']}", truth=rel(tp), real_patient_docs="no",
-                             notes=f"subset={r['subset']};truth=raw_text only;doc_type=heuristic"))
+            rows.append({"doc_id": did, "dataset": "clinocr", "path": rel(img), "doc_type": ttype.get(r["template"], "other"),
+                             "source_format": "image", "language": "en", "hijri": "n",
+                             "handwritten": yn(r["subset"] in ("handwriting", "mixed")), "pages": 1, "labeled": "verified",
+                             "licence": "MIT (HF card + GitHub LICENSE)", "eval_only": "n",
+                             "group_id": f"clinocr_t{r['template']}", "truth": rel(tp), "real_patient_docs": "no",
+                             "notes": f"subset={r['subset']};truth=raw_text only;doc_type=heuristic"})
     for d in sorted(tmpl_dir.glob("*.docx")) if tmpl_dir.exists() else []:
         n = int(re.search(r"(\d+)", d.stem).group(1))
-        rows.append(dict(doc_id=f"clinocr_template_{n}", dataset="clinocr_templates", path=rel(d),
-                         doc_type=ttype[n], source_format="docx", language="en", hijri="n", handwritten="n", pages=1,
-                         labeled="n", licence="MIT (GitHub LICENSE)", eval_only="n", group_id=f"clinocr_t{n}",
-                         truth="", real_patient_docs="no",
-                         notes="no field truth; PDF export pending (no LibreOffice; Word automation not run)"))
+        rows.append({"doc_id": f"clinocr_template_{n}", "dataset": "clinocr_templates", "path": rel(d),
+                         "doc_type": ttype[n], "source_format": "docx", "language": "en", "hijri": "n", "handwritten": "n", "pages": 1,
+                         "labeled": "n", "licence": "MIT (GitHub LICENSE)", "eval_only": "n", "group_id": f"clinocr_t{n}",
+                         "truth": "", "real_patient_docs": "no",
+                         "notes": "no field truth; PDF export pending (no LibreOffice; Word automation not run)"})
     return rows
 
 
@@ -154,11 +153,11 @@ def egypt_rows() -> list[dict]:
         r = rel(p)
         status, tpath = stubs.get(r, ("n", ""))
         did = "egypt_" + hashlib.sha1(r.encode()).hexdigest()[:10]
-        rows.append(dict(doc_id=did, dataset="egypt_labs", path=r, doc_type="lab", source_format="image",
-                         language="mixed", hijri="n", handwritten="n", pages=1,
-                         labeled={"todo": "n", "draft": "draft", "verified": "verified"}.get(status, "n"),
-                         licence="CC BY 4.0", eval_only="n", group_id=did, truth=tpath, real_patient_docs="yes",
-                         notes="HOLD: patient-data check pending your clearance; scan type unknown"))
+        rows.append({"doc_id": did, "dataset": "egypt_labs", "path": r, "doc_type": "lab", "source_format": "image",
+                         "language": "mixed", "hijri": "n", "handwritten": "n", "pages": 1,
+                         "labeled": {"todo": "n", "draft": "draft", "verified": "verified"}.get(status, "n"),
+                         "licence": "CC BY 4.0", "eval_only": "n", "group_id": did, "truth": tpath, "real_patient_docs": "yes",
+                         "notes": "HOLD: patient-data check pending your clearance; scan type unknown"})
     return rows
 
 
@@ -182,10 +181,10 @@ def gap_rows() -> list[dict]:
                 pages = doc.page_count
             tp = EXT / gid / "truth" / f"{gid}.truth.json"
             status = json.loads(tp.read_text(encoding="utf-8"))["status"] if tp.exists() else "n"
-            rows.append(dict(doc_id=gid, dataset=gid, path=rel(p), doc_type=dt, source_format=fmt, language=lang,
-                             hijri=hj, handwritten="n", pages=pages, labeled={"todo": "n"}.get(status, status),
-                             licence=lic, eval_only="y", group_id=gid, truth=rel(tp) if tp.exists() else "",
-                             real_patient_docs="no", notes=note))
+            rows.append({"doc_id": gid, "dataset": gid, "path": rel(p), "doc_type": dt, "source_format": fmt, "language": lang,
+                             "hijri": hj, "handwritten": "n", "pages": pages, "labeled": {"todo": "n"}.get(status, status),
+                             "licence": lic, "eval_only": "y", "group_id": gid, "truth": rel(tp) if tp.exists() else "",
+                             "real_patient_docs": "no", "notes": note})
     return rows
 
 
@@ -204,8 +203,8 @@ def coverage(rows: list[dict]) -> tuple[list[str], list[tuple]]:
             text_only[key] += 1
         else:
             labeled[key] += r["labeled"] == "verified"
-    lines = ["| source_format | language | doc_type | handwritten | docs | labeled: fields (verified) | "
-             "labeled: raw text only | flag |", "|---|---|---|---|---|---|---|---|"]
+    lines = [("| source_format | language | doc_type | handwritten | docs | labeled: fields (verified) | "
+             "labeled: raw text only | flag |"), "|---|---|---|---|---|---|---|---|"]
     thin = []
     for key in sorted(docs):
         flag = "**< 5**" if labeled[key] < 5 else ""
@@ -239,20 +238,20 @@ def main() -> int:
         lines.append(f"| {ds} | {n} | {split[(ds, 'dev')]} | {split[(ds, 'holdout')]} | {lab[(ds, 'verified')]} | "
                      f"{lab[(ds, 'draft')]} | {', '.join(f'{k} {v}' for k, v in by_ds[ds].most_common())} |")
     lines += ["", "## Coverage matrix (source_format × language × doc_type × handwritten)", "",
-              "Labeled = `verified` truth only. **Fields** = labs / medications / document type / date are scored; "
+              ("Labeled = `verified` truth only. **Fields** = labs / medications / document type / date are scored; "
               "**raw text only** = ClinOCR-Bench, whose truth is a transcription (scores `raw_text`, routing and "
               "latency, not fields). Cells with fewer than 5 field-labeled documents are flagged. Negative test "
-              "files are excluded.", ""] + cov
+              "files are excluded."), ""] + cov
     lines += ["", f"**{len(thin)} of {len(cov) - 2} populated cells have fewer than 5 labeled documents.**", "",
               "## Gaps that no dataset here can fill", "",
-              "- **Real Saudi documents** of any type: only your own collection (`data/private/`) or the data "
-              "requests in `reports/data_request_emails.md` can fill these.",
+              ("- **Real Saudi documents** of any type: only your own collection (`data/private/`) or the data "
+              "requests in `reports/data_request_emails.md` can fill these."),
               "- **Real Arabic-body radiology reports and discharge summaries**: none public; synthetic only.",
               "- **Real Arabic-body lab reports with field truth**: CrelioHealth sample (eval-only, truth todo) only.",
               "- **Real prescriptions**: `arabic_rx` not downloaded (needs Kaggle credentials) and on patient-data hold.",
               "- **Real HEIC photos**: none public; all HEIC files are synthetic copies.",
-              "- `egypt_labs` (260 real reports) has **no field truth** until the 40-report labelling queue is "
-              "verified, and is on patient-data hold."]
+              ("- `egypt_labs` (260 real reports) has **no field truth** until the 40-report labelling queue is "
+              "verified, and is on patient-data hold.")]
     (ROOT / "reports" / "dataset_coverage.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:14 + len(by_ds)]))
     print(f"\nwrote {rel(out)} ({len(rows)} rows) and reports/dataset_coverage.md; thin cells: {len(thin)}")
