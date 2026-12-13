@@ -6,7 +6,7 @@ import logging
 
 ALLOWED_FIELDS = frozenset({
     "request_id", "method", "path", "status", "duration_ms", "n_documents", "n_tests", "n_medications",
-    "n_vitals", "n_review", "error_code", "n_allergies", "n_conditions",
+    "n_vitals", "n_review", "error_code", "n_allergies", "n_conditions", "n_entries", "n_skipped",
 })
 
 log = logging.getLogger("record")

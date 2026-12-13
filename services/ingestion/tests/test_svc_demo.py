@@ -72,6 +72,22 @@ def test_my_record_tab_builds_record_from_sample_patient():
     assert r.headers["cache-control"] == "no-store"
 
 
+def test_my_record_patient_summary_download():
+    c, h = _demo_client()
+    assert 'id="rec-ips"' in c.get("/demo").text
+    sample = c.get("/demo/sample-patient.json").json()
+    r = c.post("/demo/patient-summary", json={"documents": sample["documents"]}, headers=h)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/fhir+json")
+    b = r.json()
+    assert b["type"] == "document" and b["entry"][0]["resource"]["resourceType"] == "Composition"
+    kinds = {e["resource"]["resourceType"] for e in b["entry"]}
+    assert {"AllergyIntolerance", "Condition", "MedicationStatement", "Observation", "Patient"} <= kinds
+    assert "undated_results=" in r.headers["x-summary-skipped"]  # the sample has an undated photo
+    assert r.headers["cache-control"] == "no-store"
+    assert c.post("/demo/patient-summary", json={"documents": sample["documents"]}).status_code == 401
+    assert c.post("/demo/patient-summary", content=b"x", headers=h).status_code == 422
+
+
 def test_my_record_needs_key_and_valid_body():
     c, h = _demo_client()
     assert c.post("/demo/build-record", json={"documents": []}).status_code == 401
