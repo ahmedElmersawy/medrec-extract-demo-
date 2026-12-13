@@ -253,9 +253,11 @@ def grid(ctx: Ctx, header: list[str] | None, rows: list[list], widths_mm: list[f
     return t
 
 
-def ptext(ctx: Ctx, p: PatientText) -> BText:
+def ptext(ctx: Ctx, p: PatientText, translation: bool = True) -> BText:
     s = p.original
-    if p.translation:
+    if p.translation and not translation:
+        s += f"\n({ctx.lab1('tr_in_appendix')})"
+    elif p.translation:
         s += f"\n({ctx.tr_label(p.translation_language or 'en')}) {p.translation}"
     elif p.translation_failed:
         s += f"\n({ctx.lab1('translation_failed')})"
@@ -296,21 +298,8 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
           Spacer(0, 5)]
 
     # B + D: what the patient says
-    rows = []
-    names = {"reason": "reason", "symptoms": "symptoms"}
-    qs = [x for x in c.patient_text if x.field.startswith("question_")]
-    for x in c.patient_text:
-        if x.field in names:
-            rows.append([ctx.head(ctx.lab(names[x.field])), ptext(ctx, x)])
-    if qs:
-        qcell = BText("\n".join(
-            f"{i + 1}. {q.original}" + (f"\n({ctx.tr_label(q.translation_language or 'en')}) {q.translation}"
-                                        if q.translation else "")
-            for i, q in enumerate(qs)), 8.5, False, "auto" if ctx.lang == "both" else ctx.align())
-        rows.append([ctx.head(ctx.lab("questions")), qcell])
-    for key, val in (("allergies", c.allergies), ("conditions", c.conditions)):
-        rows.append([ctx.head(ctx.lab(key)), ptext(ctx, val) if val else ctx.cell(ctx.lab1("none_given"), 8.5)])
-    s += [grid(ctx, None, rows, [42, 138]), Spacer(0, 6)]
+    s += [grid(ctx, None, _patient_rows(ctx, c, translation=not p1.translations_in_appendix), [42, 138]),
+          Spacer(0, 6)]
 
     # C: medicines
     if p1.confirmed_medications or p1.other_medications or p1.unconfirmed_medications:
@@ -347,6 +336,10 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
         if p1.more_tests:
             block.append(BText(ctx.lab1("more_tests", n=p1.more_tests), 7.5, False, ctx.align(), GREY))
         s += [KeepTogether(block), Spacer(0, 6)]
+    elif p1.more_tests:  # every result row moved to the appendix to make page 1 fit
+        s += [KeepTogether([heading(ctx, "results"), Spacer(0, 2),
+                            BText(ctx.lab1("more_tests", n=p1.more_tests), 7.5, False, ctx.align(), GREY)]),
+              Spacer(0, 6)]
 
     # F: vitals
     if p1.vitals:
@@ -371,6 +364,31 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
     return s
 
 
+def _patient_rows(ctx: Ctx, c: BriefContent, translation: bool) -> list[list]:
+    """What the patient says (reason, symptoms, questions, allergies, conditions) as label | text rows."""
+    rows = []
+    names = {"reason": "reason", "symptoms": "symptoms"}
+    qs = [x for x in c.patient_text if x.field.startswith("question_")]
+    for x in c.patient_text:
+        if x.field in names:
+            rows.append([ctx.head(ctx.lab(names[x.field])), ptext(ctx, x, translation)])
+    if qs:
+        def q_line(i: int, q: PatientText) -> str:
+            line = f"{i + 1}. {q.original}"
+            if q.translation and translation:
+                line += f"\n({ctx.tr_label(q.translation_language or 'en')}) {q.translation}"
+            elif q.translation:
+                line += f"\n({ctx.lab1('tr_in_appendix')})"
+            return line
+        qcell = BText("\n".join(q_line(i, q) for i, q in enumerate(qs)), 8.5, False,
+                      "auto" if ctx.lang == "both" else ctx.align())
+        rows.append([ctx.head(ctx.lab("questions")), qcell])
+    for key, val in (("allergies", c.allergies), ("conditions", c.conditions)):
+        rows.append([ctx.head(ctx.lab(key)),
+                     ptext(ctx, val, translation) if val else ctx.cell(ctx.lab1("none_given"), 8.5)])
+    return rows
+
+
 def _check_text(ctx: Ctx, ch) -> str:
     return {"en": ch.en, "ar": ch.ar}.get(ctx.lang, f"{ch.en}\n{ch.ar}")
 
@@ -381,6 +399,9 @@ def _check_text(ctx: Ctx, ch) -> str:
 def appendix(ctx: Ctx, c: BriefContent) -> list[Flowable]:
     a = c.appendix
     s: list[Flowable] = [heading(ctx, "appendix", 13), Spacer(0, 6)]
+    if c.page1.translations_in_appendix:
+        s += [heading(ctx, "patient_words"), Spacer(0, 2),
+              grid(ctx, None, _patient_rows(ctx, c, translation=True), [42, 138]), Spacer(0, 6)]
     if a.visits:
         s += [heading(ctx, "visits"), Spacer(0, 2)]
         for v in a.visits:
@@ -504,20 +525,37 @@ def fit_page1(c: BriefContent) -> BriefContent:
     ctx = Ctx(c.language)
     c = c.model_copy(deep=True)
     p1 = c.page1
+    translated = any(x.translation for x in c.patient_text) or any(
+        x is not None and x.translation for x in (c.allergies, c.conditions))
+    # Rows first (they are in the appendix anyway), down to a useful minimum; then the translations of the
+    # patient's text; then the remaining rows. The patient's own words and one point to check always stay.
+    floors = (3, 1, 1, 2)
     while _count_pages(page1(ctx, c), ctx) > 1:
-        if len(p1.tests) > 3:
-            p1.tests.pop()
-            p1.more_tests += 1
-        elif len(p1.unconfirmed_medications) > 1:
-            p1.unconfirmed_medications.pop()
-            p1.more_unconfirmed += 1
-        elif len(p1.checks) > 1:
-            p1.checks.pop()
-        elif len(p1.vitals) > 2:
-            p1.vitals.pop()
-        else:
-            break  # the patient's own text is too long to fit: page 1 runs over
+        if not _drop_row(p1, *floors):
+            if translated and not p1.translations_in_appendix:
+                p1.translations_in_appendix = True
+                floors = (0, 0, 1, 0)
+            elif floors != (0, 0, 1, 0):
+                floors = (0, 0, 1, 0)
+            else:
+                break  # cannot happen within the input limits (tested): page 1 would run over
     return c
+
+
+def _drop_row(p1, tests: int, meds: int, checks: int, vitals: int) -> bool:
+    if len(p1.tests) > tests:
+        p1.tests.pop()
+        p1.more_tests += 1
+    elif len(p1.unconfirmed_medications) > meds:
+        p1.unconfirmed_medications.pop()
+        p1.more_unconfirmed += 1
+    elif len(p1.checks) > checks:
+        p1.checks.pop()
+    elif len(p1.vitals) > vitals:
+        p1.vitals.pop()
+    else:
+        return False
+    return True
 
 
 def render(c: BriefContent, font_regular: str = "", font_bold: str = "") -> tuple[bytes, int, BriefContent]:

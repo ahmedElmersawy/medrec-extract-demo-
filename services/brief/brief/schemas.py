@@ -249,6 +249,9 @@ class Page1(_Out):
     checks: list[Check]
     more_tests: int = Field(description="Tests in the period not on page 1 (see the appendix).")
     more_unconfirmed: int
+    translations_in_appendix: bool = Field(default=False, description=(
+        "True when the translations of the patient's text did not fit on page 1: page 1 shows the patient's "
+        "original words only and the appendix shows them with their translations."))
 
 
 class ResultCell(_Out):
