@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import date
 
 from brief.errors import ServiceError
-from brief.labels import CHECKS, fmt_date, is_arabic
+from brief.labels import CHANNELS, CHECKS, fmt_date, is_arabic
 from brief.schemas import (
     Appendix,
     AppendixTest,
@@ -101,7 +101,8 @@ class _Sources:
         self.n = {d.document_id: i + 1 for i, d in enumerate(docs)}
         self.list = [Source(n=i + 1, document_id=d.document_id, date=_iso(d.date) or d.date,
                             document_type=d.document_type, organization=d.organization,
-                            duplicate_of=self.n.get(d.duplicate_of) if d.duplicate_of else None)
+                            duplicate_of=self.n.get(d.duplicate_of) if d.duplicate_of else None,
+                            channel=d.source.channel if d.source and d.source.channel in CHANNELS else None)
                      for i, d in enumerate(docs)]
 
     def __call__(self, ids: list[str]) -> list[int]:
