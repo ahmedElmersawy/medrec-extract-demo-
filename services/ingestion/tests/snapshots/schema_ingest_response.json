@@ -39,6 +39,19 @@
           "description": "FHIR code: low, high, unable-to-assess. Copied, not judged.",
           "title": "Criticality"
         },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The page it was read from (scans and PDFs); null for structured files.",
+          "title": "Page"
+        },
         "reactions": {
           "anyOf": [
             {
@@ -461,7 +474,7 @@
   "additionalProperties": false,
   "properties": {
     "allergies": {
-      "description": "Allergies and intolerances from FHIR, Apple Health or health-link files only; empty for scans.",
+      "description": "Allergies and intolerances: from FHIR, Apple Health or health-link files, or read from the document's pages (substance, reactions and page only; flagged for review).",
       "items": {
         "$ref": "#/$defs/AllergyOut"
       },

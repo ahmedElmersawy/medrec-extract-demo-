@@ -62,6 +62,8 @@ class AllergyOut(_Out):
     clinical_status: str | None = Field(description="FHIR code: active, inactive, resolved.")
     verification_status: str | None = Field(description="FHIR code: unconfirmed, presumed, confirmed.")
     recorded_at: str | None = Field(description="When it was recorded, as written in the source.")
+    page: int | None = Field(default=None, description="The page it was read from (scans and PDFs); null for "
+                                                       "structured files.")
 
 
 class ConditionOut(_Out):
@@ -94,8 +96,9 @@ class IngestResponse(_Out):
     medications: list[MedicationOut]
     vitals: list[VitalOut] = Field(default_factory=list, description="Body measurements (blood pressure, heart "
                                    "rate, weight...) from FHIR or Apple Health files only; empty for scans.")
-    allergies: list[AllergyOut] = Field(default_factory=list, description="Allergies and intolerances from FHIR, "
-                                        "Apple Health or health-link files only; empty for scans.")
+    allergies: list[AllergyOut] = Field(default_factory=list, description="Allergies and intolerances: from FHIR, "
+                                        "Apple Health or health-link files, or read from the document's pages "
+                                        "(substance, reactions and page only; flagged for review).")
     conditions: list[ConditionOut] = Field(default_factory=list, description="Diagnoses and problems from FHIR, "
                                            "Apple Health or health-link files only; empty for scans.")
     needs_review: bool

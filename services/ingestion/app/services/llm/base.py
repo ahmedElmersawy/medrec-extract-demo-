@@ -35,6 +35,12 @@ class LLMMedication(_LLM):
     page: int = Field(ge=1)
 
 
+class LLMAllergy(_LLM):
+    substance: str | None = Field(description="What the patient is allergic to or intolerant of, as printed.")
+    reactions: str | None = Field(description="The reaction(s) printed with it (e.g. 'rash'), else null.")
+    page: int = Field(ge=1)
+
+
 class LLMPageText(_LLM):
     page: int = Field(ge=1)
     text: str
@@ -48,6 +54,8 @@ class LLMExtraction(_LLM):
     handwriting_present: bool = Field(description="True if any extracted field is handwritten.")
     labs: list[LLMLab]
     medications: list[LLMMedication]
+    allergies: list[LLMAllergy] = Field(default_factory=list, description="Allergies and intolerances the document "
+                                        "states the patient has. Empty when none are stated.")
     page_texts: list[LLMPageText] = Field(default_factory=list,
                                           description="Full transcription per page, only when requested.")
 

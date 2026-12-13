@@ -14,7 +14,7 @@ from app.errors import ServiceError
 from app.services import docx_reader, image_prep, pdf_reader, router_engine
 from app.services.filetype import DetectedFile
 from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMProvider, TextInput
-from app.services.result import CallStats, ExtractionResult, Lab, Medication, PageRoute
+from app.services.result import Allergy, CallStats, ExtractionResult, Lab, Medication, PageRoute
 from medrec.deid import Pseudonymizer
 
 
@@ -79,6 +79,9 @@ def _merge(result: ExtractionResult, answers: list[tuple[LLMCallResult, list[int
                         for x in ext.labs]
         result.medications += [Medication(x.name, x.dosage, x.route, x.frequency, x.duration, x.instructions,
                                           fix_page(x.page)) for x in ext.medications]
+        result.allergies += [Allergy(substance=x.substance, category=None, criticality=None, reactions=x.reactions,
+                                     clinical_status=None, verification_status=None, recorded_at=None,
+                                     page=fix_page(x.page)) for x in ext.allergies]
         for pt in ext.page_texts:
             if pt.page in vision_pages and pt.page in allowed:
                 result.page_texts[pt.page] = pt.text
@@ -218,4 +221,32 @@ def extract(data: bytes | list[tuple[bytes, DetectedFile]], detected: DetectedFi
         result.warnings.append("backup_model_used: the main model failed; a backup model answered")
 
     _merge(result, answers, vision_pages={p for p, _, _ in images})
+    _check_allergies(result, text_pages={p: t for p, t in text_pages})
     return result
+
+
+def _check_allergies(result: ExtractionResult, text_pages: dict[int, str]) -> None:
+    """An allergy on a page with a text layer must be written on that page (the model cannot add one there).
+    Allergies read from images cannot be checked this way; every model-read allergy is flagged for review."""
+    from medrec.catalog import normalize_name
+    from medrec.parsing import normalize_digits
+
+    def norm(s: str) -> str:
+        return " ".join(normalize_name(normalize_digits(s)).split())
+
+    kept, dropped = [], 0
+    for a in result.allergies:
+        if not (a.substance or "").strip():
+            dropped += 1
+            continue
+        page_text = text_pages.get(a.page or 0)
+        if page_text is not None and norm(a.substance) not in norm(page_text):  # type: ignore[arg-type]
+            dropped += 1
+            continue
+        kept.append(a)
+    result.allergies = kept
+    if dropped:
+        result.warnings.append(f"allergies_dropped: {dropped} allergy item(s) without a name or not found in the "
+                               "page text")
+    if kept and "allergies_read_by_model" not in result.review_reasons:
+        result.review_reasons.append("allergies_read_by_model")
