@@ -16,7 +16,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import APIKeyHeader
@@ -35,6 +35,7 @@ from brief.schemas import (
     VisitBriefResponse,
 )
 from brief.translate import translator
+from medrec import consent as consent_rules
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False, description="Shared internal secret")
@@ -103,11 +104,16 @@ def require_internal_key(request: Request, given: str | None = Depends(API_KEY_H
         raise ServiceError("unauthorized", "Missing or invalid X-Internal-API-Key.")
 
 
-def make_brief(body: VisitBriefRequest, settings: Settings, request_id: str) -> VisitBriefResponse:
-    """Content + PDF. Also used by the team test page."""
+def make_brief(body: VisitBriefRequest, settings: Settings, request_id: str,
+               consent: frozenset[str] = frozenset()) -> VisitBriefResponse:
+    """Content + PDF. Also used by the team test page. Without the patient's consent to AI processing (and to
+    transfer abroad), the brief is still made, without translating the patient's text."""
     t0 = time.perf_counter()
     as_of = body.options.as_of or date.today()
-    tr = translator(settings, body.options.translate, known=[body.patient.name] if body.patient.name else [])
+    allowed = settings.translate_provider != "gemini" or not consent_rules.missing_for_ai(
+        consent, settings.ai_provider_abroad)  # off / mock send nothing anywhere
+    tr = translator(settings, body.options.translate and allowed,
+                    known=[body.patient.name] if body.patient.name else [])
     content = build_brief(body, as_of=as_of, translate=tr)
     pdf, pages, content = render(content, settings.font_regular, settings.font_bold)
     p1 = content.page1
@@ -130,8 +136,15 @@ api = APIRouter(prefix="/api/v1/ai", dependencies=[Depends(require_internal_key)
           summary="Make the doctor visit brief (PDF + content) from the patient's Layer 1 record and what the "
                   "patient typed. Code only; the optional translation of the patient's text is the only model step.")
 def visit_brief(body: VisitBriefRequest, request: Request,
-                format: Literal["json", "pdf"] = Query("json", description="pdf: return the PDF file only.")):
-    out = make_brief(body, request.app.state.settings, request.state.request_id)
+                format: Literal["json", "pdf"] = Query("json", description="pdf: return the PDF file only."),
+                consent: str | None = Header(None, alias=consent_rules.HEADER, description=(
+                    "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. The patient's text is "
+                    "translated only with 'ai' (and 'abroad' while the provider is outside Saudi Arabia)."))):
+    try:
+        given = consent_rules.parse(consent)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+    out = make_brief(body, request.app.state.settings, request.state.request_id, given)
     if format == "pdf":
         return Response(base64.b64decode(out.pdf_base64), media_type="application/pdf",
                         headers={"Content-Disposition": 'inline; filename="visit-brief.pdf"',

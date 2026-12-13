@@ -7,6 +7,7 @@ STATUS: dict[str, int] = {
     "invalid_request": 400,
     "url_not_allowed": 400,
     "unauthorized": 401,
+    "ai_consent_required": 403,
     "not_found": 404,
     "method_not_allowed": 405,
     "file_too_large": 413,

@@ -72,3 +72,5 @@ does.
 Only the patient's own words are sent (reason, symptoms, questions, allergies, conditions); never results or
 medicines. The translation is shown under the original and marked "translated". If it fails, the original is shown
 with "translation not available".
+
+**Patient consent (PDPL):** the optional translation runs only when the request carries `X-Patient-Consent` with `ai` and `abroad` (`BRIEF_AI_PROVIDER_ABROAD=false` for an in-country provider). Otherwise the brief is made without the translation. Names and numbers in the patient's text are replaced by placeholders before translation (decision D119).

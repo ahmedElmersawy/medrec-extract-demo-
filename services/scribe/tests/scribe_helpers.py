@@ -13,7 +13,7 @@ from scribe.main import create_app
 from scribe.providers import Http
 
 KEY = "test-internal-key"
-H = {"X-Internal-API-Key": KEY}
+H = {"X-Internal-API-Key": KEY, "X-Patient-Consent": "store,ai,abroad"}  # tests use made-up visits
 
 
 def wav(seconds: float = 1.0) -> bytes:
@@ -35,10 +35,12 @@ def client(handler=None, anthropic_client=None, **kw) -> TestClient:
     return TestClient(create_app(settings(**kw), http=http, anthropic_client=anthropic_client))
 
 
-def upload(c: TestClient, data: bytes | None = None, **form) -> httpx.Response:
+def upload(c: TestClient, data: bytes | None = None, consent: str | None = "store,ai,abroad",
+           **form) -> httpx.Response:
     fields = {"consent_confirmed": "true", **{k: str(v).lower() if isinstance(v, bool) else v
                                               for k, v in form.items()}}
-    return c.post("/api/v1/ai/ingest-consultation-upload", headers=H,
+    headers = {"X-Internal-API-Key": KEY} | ({"X-Patient-Consent": consent} if consent is not None else {})
+    return c.post("/api/v1/ai/ingest-consultation-upload", headers=headers,
                   files={"file": ("visit.wav", wav() if data is None else data, "audio/wav")}, data=fields)
 
 

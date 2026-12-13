@@ -6,6 +6,7 @@ import hashlib
 import time
 
 from app import logs
+from medrec import consent as consent_rules
 from app.config import Settings
 from app.errors import ServiceError
 from app.mapper import to_public, to_public_v1
@@ -23,10 +24,12 @@ from app.services.review import review_reasons
 def process_document_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Settings,
                               provider: LLMProvider, choice: ProviderChoice, request_id: str, document_id: str | None,
                               include_raw_text: bool | None, profile: str | None = None,
+                              consent: frozenset[str] = frozenset(),
                               ) -> IngestResponse | IngestResponseV1:
     """`data` is the file(s), or an ExtractionResult already read by code (a health link)."""
     out, result = run_pipeline(data, settings=settings, provider=provider, choice=choice, request_id=request_id,
-                               document_id=document_id, include_raw_text=include_raw_text, profile=profile)
+                               document_id=document_id, include_raw_text=include_raw_text, profile=profile,
+                               consent=consent)
     prof = profile or settings.response_profile
     if prof == "v1":
         v1 = to_public_v1(result, include_raw_text=settings.include_raw_text if include_raw_text is None
@@ -34,6 +37,15 @@ def process_document_pipeline(data: bytes | list[bytes] | ExtractionResult, *, s
         v1._review = (out.needs_review, list(out.review_reasons))  # sent as response headers, not in the JSON
         return v1
     return out
+
+
+def check_ai_consent(consent: frozenset[str], settings: Settings, choice: ProviderChoice) -> None:
+    """Right before the document would go to the model. The mock provider sends nothing anywhere."""
+    if not settings.consent_required or choice.name == "mock":
+        return
+    missing = consent_rules.missing_for_ai(consent, settings.ai_provider_abroad)
+    if missing:
+        raise ServiceError("ai_consent_required", consent_rules.message(missing))
 
 
 def _read_structured(data: bytes, kind: str, settings: Settings) -> ExtractionResult:
@@ -48,7 +60,8 @@ def _read_structured(data: bytes, kind: str, settings: Settings) -> ExtractionRe
 
 def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Settings, provider: LLMProvider,
                  choice: ProviderChoice, request_id: str, document_id: str | None, include_raw_text: bool | None,
-                 profile: str | None = None) -> tuple[IngestResponse, ExtractionResult]:
+                 profile: str | None = None, consent: frozenset[str] = frozenset(),
+                 ) -> tuple[IngestResponse, ExtractionResult]:
     """Always returns the full (v1.1) public object + the internal result; the caller picks the profile.
     `profile` decides which JSON the MODEL is asked for (v1: the small field list only).
     The internal result carries stage timings and per-call usage for the eval harness's trace."""
@@ -78,6 +91,7 @@ def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Sett
         if detected.kind in STRUCTURED_KINDS:  # already structured: read by code, no model call
             result = _read_structured(parts[0], detected.kind, settings)
         else:
+            check_ai_consent(consent, settings, choice)
             sha = hashlib.sha256(parts[0]).hexdigest() if len(parts) == 1 else \
                 hashlib.sha256(b"".join(hashlib.sha256(p).digest() for p in parts)).hexdigest()
             ctx = CallContext(request_id=request_id, doc_sha256=sha, include_raw_text=raw,

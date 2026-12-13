@@ -20,6 +20,7 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 
+from medrec import consent as consent_rules
 from app import logs
 from app.config import Settings
 from app.errors import ServiceError
@@ -98,6 +99,14 @@ def download_media(app, media_id: str) -> bytes:
     return http("GET", url, s, headers=auth, max_bytes=s.max_file_bytes)[0]
 
 
+def _consent(s) -> frozenset[str]:  # noqa: ANN001
+    """The consent the patient gave when linking WhatsApp (WHATSAPP_CONSENT); unreadable -> none (fail closed)."""
+    try:
+        return consent_rules.parse(s.whatsapp_consent)
+    except consent_rules.ConsentError:
+        return frozenset()
+
+
 def handle_media(app, it: dict, request_id: str) -> None:
     s, auth, http = _graph(app)
     out: dict = {"source": "whatsapp", "wa_id": it["wa_id"], "message_id": it["message_id"]}
@@ -105,7 +114,7 @@ def handle_media(app, it: dict, request_id: str) -> None:
         data = download_media(app, it["media_id"])
         res = process_document_pipeline(data, settings=s, provider=app.state.provider, choice=app.state.choice,
                                         request_id=request_id, document_id=it["message_id"], include_raw_text=False,
-                                        profile="v1.1")
+                                        profile="v1.1", consent=_consent(s))
         out["result"] = res.model_dump()
     except ServiceError as e:
         out["error"] = {"error_code": e.error_code, "message": e.message}

@@ -60,6 +60,13 @@ class Settings(BaseSettings):
     # PDPL: names, file / ID numbers, phones, e-mails and dates of birth in the PAGE TEXT are replaced by
     # placeholders before the provider sees it (medrec.deid). Page images are not covered.
     deid_text: bool = True
+    # PDPL consent (medrec.consent): before a document goes to the model, the request must carry
+    # X-Patient-Consent with "ai" (and "abroad" while the provider is outside Saudi Arabia). Fail closed.
+    consent_required: bool = True
+    ai_provider_abroad: bool = True  # true for every provider used today (Anthropic, Gemini, OpenAI)
+    # WhatsApp has no app screen to ask on: the consent the patient gave when they linked WhatsApp, as the
+    # header value (e.g. "store,ai,abroad"). Empty: documents that need the model get a consent error.
+    whatsapp_consent: str = ""
     llm_max_output_tokens: int = 32000  # streamed, so long transcriptions do not hit request timeouts
     text_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     vision_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"

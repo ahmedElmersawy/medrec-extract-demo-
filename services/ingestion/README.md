@@ -272,3 +272,5 @@ It is an installable web app (phone: browser menu → "Add to Home Screen" / "In
 The service worker (`/demo/sw.js`) caches nothing; it only passes shared files to the page, in memory. Live
 Apple HealthKit / Android Health Connect reading needs the native app (web apps cannot reach them); until then,
 the Apple Health export file covers it.
+
+**Patient consent (PDPL):** a document that needs the AI model is processed only when the request carries `X-Patient-Consent` with `ai` (and `abroad` while the provider is outside Saudi Arabia; `AI_PROVIDER_ABROAD=false` for an in-country provider). Otherwise `403 ai_consent_required` and nothing is sent. FHIR, Apple Health and health links are read by code and need no consent. WhatsApp uses `WHATSAPP_CONSENT`. Names and ID numbers in page text are replaced before the model sees it (`DEID_TEXT`, decision D119).

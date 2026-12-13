@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 
+import pytest
 from brief.config import Settings
 from brief.translate import gemini, translator
 from brief_helpers import H, brief_client, request_for
@@ -76,7 +77,7 @@ def test_translation_failure_shows_original_only():
     run = translator(s, True)
     assert run("مرحبا", "en") is None  # the network is blocked in tests: failure, no exception
     j = brief_client(translate_provider="gemini", gemini_api_key="x", translate_paid_key=True).post(
-        URL, json=_body(P3), headers=H).json()
+        URL, json=_body(P3), headers=dict(H) | {"X-Patient-Consent": "ai,abroad"}).json()
     assert all(x["translation_failed"] and x["translation"] is None for x in j["content"]["patient_text"])
 
 
@@ -161,3 +162,27 @@ def test_translation_that_loses_a_placeholder_is_dropped(monkeypatch):
     monkeypatch.setattr("brief.translate.httpx.post", lambda *a, **k: Answer())
     s = Settings(_env_file=None, translate_provider="gemini", gemini_api_key="x", translate_paid_key=True)
     assert translator(s, True)("call me on 0551234567", "ar") is None
+
+
+@pytest.mark.parametrize(("consent", "translated"), [(None, False), ("store", False), ("store,ai", False),
+                                                     ("store,ai,abroad", True)])
+def test_translation_needs_consent(monkeypatch, consent, translated):
+    calls = []
+
+    class Answer:
+        def raise_for_status(self) -> None: ...
+
+        def json(self) -> dict:
+            return {"candidates": [{"content": {"parts": [{"text": "a translation in English"}]}}]}
+
+    monkeypatch.setattr("brief.translate.httpx.post", lambda *a, **k: calls.append(1) or Answer())
+    headers = dict(H) | ({"X-Patient-Consent": consent} if consent is not None else {})
+    j = brief_client(translate_provider="gemini", gemini_api_key="x", translate_paid_key=True).post(
+        URL, json=_body(P3), headers=headers).json()
+    assert bool(calls) is translated
+    assert any(x["translation"] for x in j["content"]["patient_text"]) is translated
+
+
+def test_bad_consent_header_is_rejected():
+    r = brief_client().post(URL, json=_body(P3), headers=dict(H) | {"X-Patient-Consent": "all"})
+    assert r.status_code == 422

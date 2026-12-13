@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # on the text. Without it, translation stays off (the free tier may use the text: never send patient text there).
     translate_paid_key: bool = Field(False, validation_alias=AliasChoices("BRIEF_TRANSLATE_PAID_KEY"))
     translate_timeout_seconds: float = Field(20.0, validation_alias=AliasChoices("BRIEF_TRANSLATE_TIMEOUT_SECONDS"))
+    # PDPL consent: the translation needs the patient's "ai" switch, plus "abroad" while the provider is abroad.
+    ai_provider_abroad: bool = Field(True, validation_alias=AliasChoices("BRIEF_AI_PROVIDER_ABROAD"))
 
 
 @lru_cache(maxsize=1)

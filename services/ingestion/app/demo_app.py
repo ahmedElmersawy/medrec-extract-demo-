@@ -136,7 +136,7 @@ def install(app: FastAPI) -> None:
                                                      "patient": raw.get("patient") or {},
                                                      "visits": raw.get("visits") or [],
                                                      "options": raw.get("options") or {}})
-            out = make_brief(body, settings, rid)
+            out = make_brief(body, settings, rid, frozenset({"store", "ai", "abroad"}))  # team test page
         except (ValueError, ValidationError, AttributeError) as e:
             where = sorted({".".join(map(str, x.get("loc", ()))) for x in e.errors()}) if isinstance(
                 e, ValidationError) else ["body"]

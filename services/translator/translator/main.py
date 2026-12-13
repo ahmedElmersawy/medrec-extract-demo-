@@ -13,7 +13,7 @@ import re
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
@@ -22,11 +22,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from translator import __version__, logs
 from translator.config import Settings, get_settings
-from translator.errors import HTTP_STATUS_CODES, STATUS, ServiceError
+from translator.errors import HTTP_STATUS_CODES, STATUS, ProviderFailed, ServiceError
 from translator.llm import build_explainer
 from translator.llm.base import Explainer
 from translator.schemas import ErrorResponse, HealthResponse, TranslateRequest, TranslateResponse
 from translator.translate import translate
+from medrec import consent as consent_rules
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False, description="Shared internal secret")
@@ -96,14 +97,33 @@ def require_internal_key(request: Request, given: str | None = Depends(API_KEY_H
         raise ServiceError("unauthorized", "Missing or invalid X-Internal-API-Key.")
 
 
+class NoConsent(Explainer):
+    """Stands in for the model when the patient has not agreed: nothing is sent, the answer has no AI text."""
+
+    def __init__(self, inner: Explainer) -> None:
+        self.name, self.model = inner.name, inner.model
+
+    def explain(self, items, language):  # noqa: ANN001, ANN201
+        raise ProviderFailed("no_patient_consent")
+
+
 api = APIRouter(prefix="/api/v1/ai", dependencies=[Depends(require_internal_key)])
 
 
 @api.post("/translate-report", response_model=TranslateResponse, tags=["translator"],
           responses={s: {"model": ErrorResponse} for s in (400, 401, 413, 422, 500)})
-def translate_report(body: TranslateRequest, request: Request) -> TranslateResponse:
+def translate_report(body: TranslateRequest, request: Request,
+                     consent: str | None = Header(None, alias=consent_rules.HEADER, description=(
+                         "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. AI explanations "
+                         "need 'ai' (and 'abroad' while the provider is outside Saudi Arabia)."))) -> TranslateResponse:
     settings: Settings = request.app.state.settings
     explainer: Explainer = request.app.state.explainer
+    try:
+        given = consent_rules.parse(consent)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+    if explainer.name != "mock" and consent_rules.missing_for_ai(given, settings.ai_provider_abroad):
+        explainer = NoConsent(explainer)
     rid = request.state.request_id
     t0 = time.perf_counter()
     resp, stats = translate(body, explainer, rid, max_labs=settings.max_labs, max_meds=settings.max_medications)

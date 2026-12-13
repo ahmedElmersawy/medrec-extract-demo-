@@ -77,3 +77,42 @@ def test_provider_not_configured():
     c = client(stt_provider="openai")
     r = upload(c)
     assert r.status_code == 503 and r.json()["error_code"] == "provider_not_configured"
+
+
+# ---- PDPL consent: with a real provider, nothing is sent without the patient's "ai" and "abroad" switches ----
+
+def _no_call(request):
+    raise AssertionError("no provider may be called without consent")
+
+
+def test_real_provider_needs_ai_and_abroad_consent():
+    c = client(_no_call, stt_provider="openai", openai_api_key="x")
+    for consent, missing in ((None, "processing by AI"), ("store", "processing by AI"), ("ai", "outside Saudi")):
+        r = upload(c, consent=consent)
+        assert r.status_code == 403 and r.json()["error_code"] == "ai_consent_required"
+        assert missing in r.json()["message"]
+
+
+def test_provider_in_saudi_arabia_needs_only_ai():
+    import httpx
+    calls = []
+    c = client(lambda req: calls.append(1) or httpx.Response(500), stt_provider="openai", openai_api_key="x",
+               ai_provider_abroad=False)
+    assert upload(c, consent="store").status_code == 403 and not calls
+    assert upload(c, consent="ai").status_code != 403 and calls  # consent passes; the stand-in provider fails
+
+
+def test_url_endpoint_checks_consent_before_fetching():
+    c = client(_no_call, stt_provider="openai", openai_api_key="x")
+    c.app.state.fetch = lambda url, s: (_ for _ in ()).throw(AssertionError("fetched without consent"))
+    body = {"audio_url": "https://files.example.com/visit.wav", "consent_confirmed": True}
+    r = c.post("/api/v1/ai/ingest-consultation", json=body, headers={"X-Internal-API-Key": H["X-Internal-API-Key"]})
+    assert r.status_code == 403 and r.json()["error_code"] == "ai_consent_required"
+
+
+def test_stand_in_providers_need_no_consent():
+    assert upload(client(), consent=None).status_code == 200
+
+
+def test_unknown_consent_switch_is_rejected():
+    assert upload(client(), consent="ai,everything").status_code == 422

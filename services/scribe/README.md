@@ -50,3 +50,5 @@ with `--yes`, after the owner's OK. Hard gate: invented medicines or tests = 0. 
 the model choice needs real role-played recordings by the team (Gulf, Egyptian, English, code-switching).
 
 Team test page: the Layer 0 `/demo` page has a **Record a visit** tab (record in the browser or upload a file).
+
+**Patient consent (PDPL):** with any real provider set, the request must carry `X-Patient-Consent` with `ai` (and `abroad` unless `SCRIBE_AI_PROVIDER_ABROAD=false`), else `403 ai_consent_required` before the audio is read or fetched. This is separate from `consent_confirmed` (everyone agreed to the recording).

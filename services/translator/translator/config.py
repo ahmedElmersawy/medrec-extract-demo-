@@ -18,6 +18,9 @@ class Settings(BaseSettings):
 
     internal_api_key: SecretStr | None = None
     llm_provider: ProviderName = "mock"
+    # PDPL consent: AI explanations need the patient's "ai" switch, plus "abroad" while the provider is abroad.
+    # Without them the answer still has every fact and code-written sentence, just no AI text.
+    ai_provider_abroad: bool = True
     llm_model: str | None = None
     anthropic_api_key: SecretStr | None = None
     openrouter_api_key: SecretStr | None = None
