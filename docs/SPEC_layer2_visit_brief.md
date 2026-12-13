@@ -23,7 +23,7 @@ The brief **organises and shows the patient's own records**. It does not diagnos
 
 ## 3. What the brief shows
 
-Page 1 is the summary. Everything else goes to the appendix (pages 2+). Page 1 holds at most 10 results, 5 unconfirmed medicines, 4 vital signs and 3 points to check, and says how many more are in the appendix. If it still does not fit one page, rows move to the appendix until it does.
+Page 1 is the summary. Everything else goes to the appendix (pages 2+). Page 1 holds at most 10 results, 5 unconfirmed medicines, 4 vital signs and 3 points to check, and says how many more are in the appendix. If it still does not fit one page, rows move to the appendix until it does. If the patient's text is long and translated, its translations move to the appendix next (page 1 keeps the patient's own words and says "translation in the appendix"), then the remaining rows. At least one point to check always stays. Checked with both fonts (Arial and DejaVu Sans, the server font) and every patient field at its maximum length.
 
 | # | Section | Source | Rule |
 |---|---|---|---|

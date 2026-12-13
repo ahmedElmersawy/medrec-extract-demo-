@@ -149,6 +149,48 @@ def test_page1_fits_one_page(p, lang):
     assert pdf.startswith(b"%PDF") and pages >= 2
 
 
+def _fonts() -> list[tuple[str, str]]:
+    """The default font, and DejaVu Sans (the Linux / Docker font, wider than Arial) wherever it is found."""
+    from pathlib import Path
+    out = [("", "")]
+    dirs = [Path("/usr/share/fonts/truetype/dejavu")]
+    try:
+        import matplotlib
+        dirs.append(Path(matplotlib.get_data_path()) / "fonts" / "ttf")
+    except ImportError:
+        pass
+    for d in dirs:
+        if (d / "DejaVuSans.ttf").is_file() and (d / "DejaVuSans-Bold.ttf").is_file():
+            out.append((str(d / "DejaVuSans.ttf"), str(d / "DejaVuSans-Bold.ttf")))
+            break
+    return out
+
+
+@pytest.mark.parametrize("font", _fonts(), ids=lambda f: "dejavu" if f[0] else "default")
+@pytest.mark.parametrize("lang", LANGS)
+def test_page1_fits_with_the_longest_text_and_translation(font, lang):
+    """Every patient field at its maximum length, translated to the same length: page 1 still fits."""
+    p = next(p for p in PATIENTS if p.pid == "p15_long_text")
+    ar, en = "ب" * 6 + " " + "ت" * 5 + " ", "words " * 2
+    longest = {"reason": (ar * 50)[:500], "symptoms": (ar * 50)[:500], "questions": [(ar * 20)[:200]] * 5,
+               "allergies": (ar * 30)[:300], "conditions": (ar * 30)[:300]}
+    req = request_for(p, language=lang)
+    req.patient = req.patient.model_copy(update=longest)
+
+    def same_length(text: str, target: str) -> str:
+        return ((en * 100) if target == "en" else (ar * 100))[:len(text)]
+
+    c = build_brief(req, as_of=AS_OF_DATE, translate=same_length)
+    _, _, placed = briefpdf.render(c, *font)
+    ctx = briefpdf.Ctx(lang)
+    assert briefpdf._count_pages(briefpdf.page1(ctx, placed), ctx) == 1
+    assert placed.page1.checks  # at least one point to check always stays on page 1
+    if not placed.page1.tests:
+        assert placed.page1.more_tests == 12
+    if lang != "ar":  # Arabic text in an Arabic brief is not translated
+        assert placed.page1.translations_in_appendix
+
+
 def test_page1_trimming_keeps_everything_in_the_appendix():
     p = next(p for p in PATIENTS if p.pid == "p15_long_text")
     c = _brief(p)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from medrec.costs import image_tokens, llm_cost
@@ -80,6 +82,8 @@ def test_holdout_locked():
     assert ev.main(["--split", "holdout", "--dry-run"]) == 2
 
 
+@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "data" / "synthetic" / "01_digital_en.pdf").is_file(),
+                    reason="run `make dataset` first")
 def test_real_run_holds_and_asks(monkeypatch, capsys):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-used")
     monkeypatch.delenv("CLEARED_DATASETS", raising=False)

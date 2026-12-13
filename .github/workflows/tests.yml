@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fonts for the Arabic PDF brief
+        run: sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: >
+          uv sync --locked
+          --extra service --extra service-gemini --extra service-openai
+          --extra brief --extra eval --extra dataset
+
+      - name: Tests (no network, no keys)
+        run: uv run pytest -p no:warnings
