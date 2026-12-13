@@ -27,6 +27,8 @@ from brief import __version__, logs
 from brief.build import build_brief
 from brief.config import Settings, get_settings
 from brief.errors import HTTP_STATUS_CODES, STATUS, ServiceError
+from brief.letter import LetterRequest, LetterResponse
+from brief.letter import render as render_letter
 from brief.pdf import render
 from brief.schemas import (
     ErrorResponse,
@@ -34,8 +36,6 @@ from brief.schemas import (
     VisitBriefRequest,
     VisitBriefResponse,
 )
-from brief.letter import LetterRequest, LetterResponse
-from brief.letter import render as render_letter
 from brief.translate import translator
 from medrec import consent as consent_rules
 

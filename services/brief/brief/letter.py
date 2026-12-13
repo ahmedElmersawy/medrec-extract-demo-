@@ -104,8 +104,8 @@ def text(r: LetterRequest, lang: Literal["ar", "en"], today: date) -> str:
             "السلام عليكم ورحمة الله وبركاته،",
             "، ".join(who) + f"، أطلب نسخة من السجلات الطبية التالية المحفوظة لديكم{_period(r, 'ar')}:\n"
             + "\n".join(f"- {x}" for x in items),
-            "أتقدم بهذا الطلب استنادًا إلى نظام حماية البيانات الشخصية الذي يكفل لي حق الوصول إلى بياناتي "
-            "الشخصية والحصول على نسخة منها، وإلى حقوقي كمريض في الحصول على تقاريري الطبية.",
+            ("أتقدم بهذا الطلب استنادًا إلى نظام حماية البيانات الشخصية الذي يكفل لي حق الوصول إلى بياناتي "
+             "الشخصية والحصول على نسخة منها، وإلى حقوقي كمريض في الحصول على تقاريري الطبية."),
         ]
         send = []
         if r.send_to_email:
@@ -127,8 +127,8 @@ def text(r: LetterRequest, lang: Literal["ar", "en"], today: date) -> str:
         "Dear Sir or Madam,",
         ", ".join(who) + f", request a copy of the following medical records that you hold{_period(r, 'en')}:\n"
         + "\n".join(f"- {x}" for x in items),
-        "I make this request under the Personal Data Protection Law, which gives me the right to access my personal "
-        "data and to obtain a copy of it, and under my rights as a patient to obtain my medical reports.",
+        ("I make this request under the Personal Data Protection Law, which gives me the right to access my "
+         "personal data and to obtain a copy of it, and under my rights as a patient to obtain my medical reports."),
     ]
     send = [f"Please send the records in electronic form (PDF) to: {r.send_to_email}" if r.send_to_email
             else "Please provide the records in electronic form (PDF) if possible."]
@@ -156,7 +156,7 @@ def render(r: LetterRequest, today: date, font_regular: str = "", font_bold: str
     buf = io.BytesIO()
     pages = {"n": 0}
 
-    def count(_c, _d):  # noqa: ANN001, ANN202
+    def count(_c, _d):
         pages["n"] += 1
 
     SimpleDocTemplate(buf, pagesize=PAGE, leftMargin=MARGIN + 6 * mm, rightMargin=MARGIN + 6 * mm,
