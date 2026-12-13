@@ -107,7 +107,7 @@ def make_brief(body: VisitBriefRequest, settings: Settings, request_id: str) -> 
     """Content + PDF. Also used by the team test page."""
     t0 = time.perf_counter()
     as_of = body.options.as_of or date.today()
-    tr = translator(settings, body.options.translate)
+    tr = translator(settings, body.options.translate, known=[body.patient.name] if body.patient.name else [])
     content = build_brief(body, as_of=as_of, translate=tr)
     pdf, pages, content = render(content, settings.font_regular, settings.font_bold)
     p1 = content.page1

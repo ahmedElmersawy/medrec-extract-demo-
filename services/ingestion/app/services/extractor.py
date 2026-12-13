@@ -15,6 +15,7 @@ from app.services import docx_reader, image_prep, pdf_reader, router_engine
 from app.services.filetype import DetectedFile
 from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMProvider, TextInput
 from app.services.result import CallStats, ExtractionResult, Lab, Medication, PageRoute
+from medrec.deid import Pseudonymizer
 
 
 def _batches(items: list, size: int) -> list[list]:
@@ -190,7 +191,12 @@ def extract(data: bytes | list[tuple[bytes, DetectedFile]], detected: DetectedFi
     result.page_images = infos
     jobs: list[tuple[str, list[int], Callable[[], LLMCallResult]]] = []
     if text_pages:
-        tin = TextInput(source=source, pages=text_pages)  # type: ignore[arg-type]
+        sent = text_pages
+        if settings.deid_text:  # one pseudonymizer per document: the same name gets the same placeholder
+            pz = Pseudonymizer()
+            sent = [(p, pz.mask(t)) for p, t in text_pages]
+            result.identifiers_masked = pz.count
+        tin = TextInput(source=source, pages=sent)  # type: ignore[arg-type]
         jobs.append(("docx_text" if source == "docx" else "pdf_text", [p for p, _ in text_pages],
                      lambda tin=tin: provider.extract_from_text(tin, ctx)))
     for batch in _batches(images, settings.vision_batch_pages):

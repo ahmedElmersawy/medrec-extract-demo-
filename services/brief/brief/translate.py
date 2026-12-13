@@ -2,6 +2,8 @@
 
 This is the only AI step in the brief (spec rule B6). Off by default. It never sees results or medicines.
 Failure is never fatal: the brief then shows the original text only, marked "translation not available".
+Before the text leaves for the provider, names, phone / ID numbers and e-mails are replaced by placeholders
+(medrec.deid) and put back afterwards; if the model loses or changes a placeholder, the translation is dropped.
 """
 
 from __future__ import annotations
@@ -10,11 +12,13 @@ import httpx
 
 from brief.config import Settings
 from brief.labels import is_arabic
+from medrec.deid import Pseudonymizer
 
 NAMES = {"en": "English", "ar": "Arabic"}
 PROMPT = ("Translate the patient's text below into {target}. It was written by a patient for their doctor. "
           "Translate faithfully: keep every medicine name, number and unit exactly as written; add nothing, "
-          "explain nothing, correct nothing. Reply with the translation only.\n\n{text}")
+          "explain nothing, correct nothing. Keep every placeholder such as [P1] exactly as written. "
+          "Reply with the translation only.\n\n{text}")
 
 
 def mock(text: str, target: str) -> str:
@@ -46,11 +50,24 @@ def gemini(settings: Settings):
     return run
 
 
-def translator(settings: Settings, wanted: bool):
+def without_identifiers(run, known: list[str]):
+    """Wraps a provider: the provider only ever sees the text with identifiers replaced by placeholders."""
+
+    def safe(text: str, target: str) -> str | None:
+        pz = Pseudonymizer(known=known)
+        sent = pz.mask(text)
+        out = run(sent, target)
+        return pz.restore(out, sent) if out else None
+
+    return safe
+
+
+def translator(settings: Settings, wanted: bool, known: list[str] | None = None):
+    """`known`: names the request already holds (the patient's name), masked wherever they appear."""
     if not wanted or settings.translate_provider == "off":
         return None
     if settings.translate_provider == "mock":
         return mock
     if not settings.translate_paid_key:
         return None  # fail closed: no confirmed paid key, no translation
-    return gemini(settings)
+    return without_identifiers(gemini(settings), list(known or []))

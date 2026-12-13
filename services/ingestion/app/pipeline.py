@@ -113,5 +113,6 @@ def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Sett
                output_tokens=sum(c.output_tokens for c in result.calls), provider=result.provider,
                models=",".join(sorted({c.model for c in result.calls})), needs_review=out.needs_review,
                n_labs=len(out.labs), n_meds=len(out.medications), n_vitals=len(out.vitals),
+               identifiers_masked=result.identifiers_masked,
                duration_ms=round((time.perf_counter() - t0) * 1000, 1))
     return out, result

@@ -3,7 +3,7 @@
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PYTHONPATH=/srv/services/brief
+    PYTHONPATH=/srv/services/brief:/srv
 
 # DejaVu Sans has Latin and Arabic letters (incl. presentation forms): the PDF needs both.
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
@@ -14,6 +14,8 @@ COPY services/brief/requirements.in services/brief/requirements.in
 RUN pip install -r services/brief/requirements.in
 
 COPY services/brief/brief/ services/brief/brief/
+# Only the identifier masking of the shared package (standard library only).
+COPY medrec/__init__.py medrec/deid.py medrec/
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin svc
 USER svc

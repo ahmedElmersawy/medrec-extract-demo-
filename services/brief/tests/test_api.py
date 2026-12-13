@@ -123,3 +123,41 @@ def test_logs_hold_no_patient_data(caplog):
     assert "event=brief_built" in text
     for secret in ("UNIQUE-REASON-TEXT", "Hemoglobin", "12.1", "Ferrous", "Fictional Lab"):
         assert secret not in text
+
+
+def test_gemini_never_sees_identifiers_and_gets_them_back(monkeypatch):
+    sent = {}
+
+    class Answer:
+        def raise_for_status(self) -> None: ...
+
+        def json(self) -> dict:
+            prompt = sent["body"]["contents"][0]["parts"][0]["text"]
+            masked = prompt.rsplit("\n\n", 1)[1]
+            out = masked.replace("My name is", "اسمي").replace("call me on", "اتصل بي على").replace(
+                "about my headache", "بخصوص الصداع")
+            return {"candidates": [{"content": {"parts": [{"text": out}]}}]}
+
+    def post(url, json, headers, timeout):
+        sent["body"] = json
+        return Answer()
+
+    monkeypatch.setattr("brief.translate.httpx.post", post)
+    s = Settings(_env_file=None, translate_provider="gemini", gemini_api_key="x", translate_paid_key=True)
+    run = translator(s, True, known=["Test Person"])
+    out = run("My name is Test Person, call me on 0551234567 about my headache.", "ar")
+    prompt = sent["body"]["contents"][0]["parts"][0]["text"]
+    assert "Test Person" not in prompt and "0551234567" not in prompt and "[P1]" in prompt
+    assert out == "اسمي Test Person, اتصل بي على 0551234567 بخصوص الصداع."
+
+
+def test_translation_that_loses_a_placeholder_is_dropped(monkeypatch):
+    class Answer:
+        def raise_for_status(self) -> None: ...
+
+        def json(self) -> dict:
+            return {"candidates": [{"content": {"parts": [{"text": "اتصل بي"}]}}]}
+
+    monkeypatch.setattr("brief.translate.httpx.post", lambda *a, **k: Answer())
+    s = Settings(_env_file=None, translate_provider="gemini", gemini_api_key="x", translate_paid_key=True)
+    assert translator(s, True)("call me on 0551234567", "ar") is None

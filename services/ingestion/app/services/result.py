@@ -83,6 +83,7 @@ class ExtractionResult:
     medications: list[Medication] = field(default_factory=list)
     vitals: list[Vital] = field(default_factory=list)
     page_texts: dict[int, str] = field(default_factory=dict)
+    identifiers_masked: int = 0  # how many personal identifiers were removed from the text sent to the model
     calls: list[CallStats] = field(default_factory=list)
     provider: str = ""
     review_reasons: list[str] = field(default_factory=list)

@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     llm_server_fallbacks: bool = True  # D53
     vision_batch_pages: int = 4
     llm_concurrency: int = 4  # parallel provider calls per document (batches)
+    # PDPL: names, file / ID numbers, phones, e-mails and dates of birth in the PAGE TEXT are replaced by
+    # placeholders before the provider sees it (medrec.deid). Page images are not covered.
+    deid_text: bool = True
     llm_max_output_tokens: int = 32000  # streamed, so long transcriptions do not hit request timeouts
     text_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     vision_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
