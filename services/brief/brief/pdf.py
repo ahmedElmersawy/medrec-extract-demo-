@@ -1,0 +1,536 @@
+"""PDF of the brief (reportlab). Page 1 is the summary; the appendix starts on page 2.
+
+Arabic: reshaped (arabic_reshaper) and put in visual order (python-bidi) line by line, after wrapping in logical
+order, so long Arabic text wraps correctly. 'ar' lays tables out right to left; 'both' shows labels in both
+languages and each value in its own direction. Black and grey only: no colour means good or bad.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+from dataclasses import dataclass
+
+import arabic_reshaper
+from bidi.algorithm import get_display  # the pure-Python algorithm mirrors brackets
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.platypus import (
+    Flowable,
+    KeepTogether,
+    PageBreak,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+from brief.errors import ServiceError
+from brief.labels import _AR as AR_LETTER
+from brief.labels import DOC_TYPES, L, fmt_date
+from brief.schemas import BriefContent, PatientText
+
+FONT, BOLD = "BriefSans", "BriefSans-Bold"
+FONT_CANDIDATES = [
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    ("/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+    ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
+    ("/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"),
+]
+PAGE = A4
+MARGIN = 14 * mm
+WIDTH = PAGE[0] - 2 * MARGIN
+GREY = colors.Color(0.35, 0.35, 0.35)
+LINE = colors.Color(0.55, 0.55, 0.55)
+SHADE = colors.Color(0.93, 0.93, 0.93)
+
+_registered: tuple[str, str] | None = None
+
+
+def register_fonts(regular: str = "", bold: str = "") -> None:
+    """Register a font pair with Latin and Arabic letters. Fails closed: no such font, no PDF."""
+    global _registered
+    pairs = [(regular, bold or regular)] if regular else FONT_CANDIDATES
+    for r, b in pairs:
+        if os.path.isfile(r) and os.path.isfile(b):
+            if _registered == (r, b):
+                return
+            pdfmetrics.registerFont(TTFont(FONT, r))
+            pdfmetrics.registerFont(TTFont(BOLD, b))
+            _registered = (r, b)
+            return
+    raise ServiceError("internal_error", "No font with Arabic letters is installed; the brief was not made.")
+
+
+def has_arabic(s: str) -> bool:
+    return bool(AR_LETTER.search(s))
+
+
+def visual(s: str, rtl: bool) -> str:
+    if not has_arabic(s):
+        return s
+    return get_display(arabic_reshaper.reshape(s), base_dir="R" if rtl else "L")
+
+
+def _rtl_text(s: str) -> bool:
+    ar = len(AR_LETTER.findall(s))
+    return ar > 0 and ar >= sum(c.isascii() and c.isalpha() for c in s)
+
+
+class BText(Flowable):
+    """Wrapped text, one or more paragraphs ('\\n'), each in its own direction."""
+
+    def __init__(self, text: str, size: float = 8.5, bold: bool = False, align: str = "auto",
+                 color=colors.black, leading: float | None = None) -> None:
+        super().__init__()
+        self.text, self.size, self.font = text or "", size, BOLD if bold else FONT
+        self.align, self.color = align, color
+        self.leading = leading or size * 1.25
+        self._lines: list[tuple[str, bool]] = []
+
+    def _w(self, s: str) -> float:
+        return pdfmetrics.stringWidth(s, self.font, self.size)
+
+    def _wrap_para(self, para: str, width: float) -> list[tuple[str, bool]]:
+        rtl = _rtl_text(para)
+        words, lines, cur = para.split(), [], ""
+        for w in words:
+            cand = f"{cur} {w}" if cur else w
+            if self._w(visual(cand, rtl)) <= width or not cur:
+                cur = cand
+            else:
+                lines.append(cur)
+                cur = w
+            while self._w(visual(cur, rtl)) > width and len(cur) > 1:  # one very long word: cut it
+                cut = len(cur) - 1
+                while cut > 1 and self._w(visual(cur[:cut], rtl)) > width:
+                    cut -= 1
+                lines.append(cur[:cut])
+                cur = cur[cut:]
+        if cur or not lines:
+            lines.append(cur)
+        return [(visual(x, rtl), rtl) for x in lines]
+
+    def wrap(self, aw: float, ah: float) -> tuple[float, float]:
+        self._aw = aw
+        self._lines = [ln for para in self.text.split("\n") for ln in self._wrap_para(para, aw)]
+        self.height = len(self._lines) * self.leading
+        return aw, self.height
+
+    def split(self, aw: float, ah: float) -> list[Flowable]:
+        self.wrap(aw, ah)
+        n = int(ah // self.leading)
+        if n <= 0 or n >= len(self._lines):
+            return []
+        a, b = BText("", self.size, self.font == BOLD, self.align, self.color, self.leading), \
+            BText("", self.size, self.font == BOLD, self.align, self.color, self.leading)
+        a._fixed, b._fixed = self._lines[:n], self._lines[n:]
+        return [_Fixed(a), _Fixed(b)]
+
+    def draw(self) -> None:
+        self._draw_lines(self._lines)
+
+    def _draw_lines(self, lines: list[tuple[str, bool]]) -> None:
+        c = self.canv
+        c.setFont(self.font, self.size)
+        c.setFillColor(self.color)
+        y = self.height - self.size
+        for s, rtl in lines:
+            align = self.align if self.align != "auto" else ("right" if rtl else "left")
+            if align == "right":
+                c.drawRightString(self._aw, y, s)
+            elif align == "center":
+                c.drawCentredString(self._aw / 2, y, s)
+            else:
+                c.drawString(0, y, s)
+            y -= self.leading
+
+
+class _Fixed(Flowable):
+    def __init__(self, bt: BText) -> None:
+        super().__init__()
+        self.bt = bt
+
+    def wrap(self, aw: float, ah: float) -> tuple[float, float]:
+        self.bt._aw, self.bt.height = aw, len(self.bt._fixed) * self.bt.leading
+        return aw, self.bt.height
+
+    def draw(self) -> None:
+        self.bt.canv = self.canv
+        self.bt._draw_lines(self.bt._fixed)
+
+
+# ---------------- layout helpers ----------------
+
+
+@dataclass
+class Ctx:
+    lang: str
+
+    @property
+    def rtl(self) -> bool:
+        return self.lang == "ar"
+
+    @property
+    def dlang(self) -> str:  # dates: Arabic months only in an all-Arabic brief
+        return "ar" if self.lang == "ar" else "en"
+
+    def lab(self, key: str, **kw: object) -> str:
+        en, ar = L[key]
+        en, ar = en.format(**kw), ar.format(**kw)
+        return {"en": en, "ar": ar}.get(self.lang, f"{en}\n{ar}")
+
+    def lab1(self, key: str, **kw: object) -> str:
+        """Same as lab: English and Arabic never share one line (mixed lines reorder badly)."""
+        return self.lab(key, **kw)
+
+    def tr_label(self, lang: str) -> str:
+        return L["translated"][1 if lang == "ar" else 0]
+
+    def date(self, s: str | None) -> str:
+        return fmt_date(s, self.dlang) or "–"
+
+    def align(self) -> str:
+        return {"en": "left", "ar": "right"}.get(self.lang, "auto")
+
+    def cell(self, text: str | None, size: float = 8, bold: bool = False, color=colors.black) -> BText:
+        return BText(text if text not in (None, "") else "–", size, bold, self.align(), color)
+
+    def head(self, text: str) -> BText:
+        return BText(text, 7.5, True, self.align())
+
+    def row(self, cells: list) -> list:
+        return list(reversed(cells)) if self.rtl else cells
+
+    def widths(self, ws: list[float]) -> list[float]:
+        return list(reversed(ws)) if self.rtl else ws
+
+
+def src_text(ns: list[int]) -> str:
+    return ", ".join(f"[{n}]" for n in ns) if ns else "–"
+
+
+def heading(ctx: Ctx, key: str, size: float = 10.5, **kw: object) -> Flowable:
+    if ctx.lang != "both":
+        return BText(ctx.lab(key, **kw), size, True, ctx.align())
+    en, ar = L[key]
+    t = Table([[BText(en.format(**kw), size, True, "left"), BText(ar.format(**kw), size, True, "right")]],
+              colWidths=[WIDTH / 2, WIDTH / 2])
+    t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                           ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    return t
+
+
+def grid(ctx: Ctx, header: list[str] | None, rows: list[list], widths_mm: list[float],
+         spans: list[tuple[int, int]] | None = None, shade_rows: list[int] | None = None) -> Table:
+    """A framed table. header: column labels; rows: cells (BText or str). spans: (row, n) rows spanning all."""
+    ws = [w * mm for w in widths_mm]
+    scale = WIDTH / sum(ws)
+    ws = [w * scale for w in ws]
+    data = []
+    if header:
+        data.append(ctx.row([ctx.head(h) for h in header]))
+    span_rows = {r for r, _n in spans or []}
+    for i, r in enumerate(rows):
+        cells = [x if isinstance(x, Flowable) else ctx.cell(x) for x in r]
+        data.append(cells if i in span_rows else ctx.row(cells))  # a spanning row keeps its text in cell 0
+    t = Table(data, colWidths=ctx.widths(ws), repeatRows=1 if header else 0)
+    st = [("GRID", (0, 0), (-1, -1), 0.4, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+          ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+          ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5)]
+    if header:
+        st.append(("BACKGROUND", (0, 0), (-1, 0), SHADE))
+    off = 1 if header else 0
+    for r, _n in spans or []:
+        st.append(("SPAN", (0, r + off), (-1, r + off)))
+    for r in shade_rows or []:
+        st.append(("BACKGROUND", (0, r + off), (-1, r + off), SHADE))
+    t.setStyle(TableStyle(st))
+    return t
+
+
+def ptext(ctx: Ctx, p: PatientText) -> BText:
+    s = p.original
+    if p.translation:
+        s += f"\n({ctx.tr_label(p.translation_language or 'en')}) {p.translation}"
+    elif p.translation_failed:
+        s += f"\n({ctx.lab1('translation_failed')})"
+    return BText(s, 8.5, False, "auto" if ctx.lang == "both" else ctx.align())
+
+
+def _change(ctx: Ctx, r) -> str | None:
+    if r.difference is None:
+        return None
+    pct = f" ({r.percent}%)" if r.percent is not None else ""
+    return f"{r.difference}{pct}\n{ctx.lab('in_days', d=r.days)}"
+
+
+def _vu(value: str | None, unit: str | None) -> str | None:
+    if value is None:
+        return None
+    return f"{value} {unit}" if unit else value
+
+
+# ---------------- page 1 ----------------
+
+
+def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
+    s: list[Flowable] = []
+    p1 = c.page1
+    s += [heading(ctx, "title", 15), Spacer(0, 2)]
+    for lg in (["en", "ar"] if ctx.lang == "both" else [ctx.lang]):
+        one = Ctx(lg)
+        meta = [f"{one.lab('brief_date')}: {one.date(c.as_of)}",
+                (f"{one.lab('period')}: {c.period_months} {one.lab('months')} "
+                 f"({one.date(c.period_from)} – {one.date(c.as_of)})")]
+        if c.name:
+            meta.append(f"{one.lab('name')}: {c.name}")
+        if c.age:
+            meta.append(f"{one.lab('age')}: {c.age}")
+        s.append(BText("   ·   ".join(meta), 8, False, one.align()))
+    s += [BText(ctx.lab("prepared"), 7.5, False, ctx.align() if ctx.lang != "both" else "auto", GREY),
+          Spacer(0, 5)]
+
+    # B + D: what the patient says
+    rows = []
+    names = {"reason": "reason", "symptoms": "symptoms"}
+    qs = [x for x in c.patient_text if x.field.startswith("question_")]
+    for x in c.patient_text:
+        if x.field in names:
+            rows.append([ctx.head(ctx.lab(names[x.field])), ptext(ctx, x)])
+    if qs:
+        qcell = BText("\n".join(
+            f"{i + 1}. {q.original}" + (f"\n({ctx.tr_label(q.translation_language or 'en')}) {q.translation}"
+                                        if q.translation else "")
+            for i, q in enumerate(qs)), 8.5, False, "auto" if ctx.lang == "both" else ctx.align())
+        rows.append([ctx.head(ctx.lab("questions")), qcell])
+    for key, val in (("allergies", c.allergies), ("conditions", c.conditions)):
+        rows.append([ctx.head(ctx.lab(key)), ptext(ctx, val) if val else ctx.cell(ctx.lab1("none_given"), 8.5)])
+    s += [grid(ctx, None, rows, [42, 138]), Spacer(0, 6)]
+
+    # C: medicines
+    if p1.confirmed_medications or p1.other_medications or p1.unconfirmed_medications:
+        mrows, spans, shade = [], [], []
+        if p1.confirmed_medications or p1.other_medications:
+            spans.append((len(mrows), 5)); shade.append(len(mrows))
+            mrows.append([BText(ctx.lab1("taking_now"), 7.5, True, ctx.align()), "", "", "", ""])
+            for m in p1.confirmed_medications:
+                mrows.append([ctx.cell(m.name, bold=True), m.dosage, m.frequency, ctx.date(m.last_seen),
+                              src_text(m.sources)])
+            for o in p1.other_medications:
+                mrows.append([ctx.cell(o, bold=True), ctx.cell(ctx.lab1("patient_added"), 7.5, color=GREY),
+                              "", "", ""])
+        if p1.unconfirmed_medications:
+            spans.append((len(mrows), 5)); shade.append(len(mrows))
+            mrows.append([BText(ctx.lab1("not_confirmed"), 7.5, True, ctx.align()), "", "", "", ""])
+            for m in p1.unconfirmed_medications:
+                mrows.append([m.name, m.dosage, m.frequency, ctx.date(m.last_seen), src_text(m.sources)])
+        hdr = [ctx.lab("c_medicine"), ctx.lab("c_dose"), ctx.lab("c_freq"), ctx.lab("c_last_seen"),
+               ctx.lab("c_src")]
+        block = [heading(ctx, "medicines"), Spacer(0, 2), grid(ctx, hdr, mrows, [62, 36, 40, 26, 16], spans, shade)]
+        if p1.more_unconfirmed:
+            block.append(BText(ctx.lab1("more_meds", n=p1.more_unconfirmed), 7.5, False, ctx.align(), GREY))
+        s += [KeepTogether(block), Spacer(0, 6)]
+
+    # E: results
+    if p1.tests:
+        trows = [[ctx.cell(r.name, bold=True), _vu(r.value, r.unit), ctx.date(r.date), r.flag, r.reference_range,
+                  f"{_vu(r.previous_value, r.unit)}\n{ctx.date(r.previous_date)}" if r.previous_value else None,
+                  _change(ctx, r), src_text(r.sources)] for r in p1.tests]
+        hdr = [ctx.lab("c_test"), ctx.lab("c_value"), ctx.lab("c_date"), ctx.lab("c_flag"), ctx.lab("c_range"),
+               ctx.lab("c_previous"), ctx.lab("c_change"), ctx.lab("c_src")]
+        block = [heading(ctx, "results"), Spacer(0, 2), grid(ctx, hdr, trows, [36, 25, 21, 15, 23, 24, 24, 12])]
+        if p1.more_tests:
+            block.append(BText(ctx.lab1("more_tests", n=p1.more_tests), 7.5, False, ctx.align(), GREY))
+        s += [KeepTogether(block), Spacer(0, 6)]
+
+    # F: vitals
+    if p1.vitals:
+        vrows = [[ctx.cell(v.name, bold=True), _vu(v.value, v.unit), ctx.date(v.date),
+                  f"{_vu(v.previous_value, v.unit)}\n{ctx.date(v.previous_date)}" if v.previous_value else None,
+                  src_text(v.sources)] for v in p1.vitals]
+        hdr = [ctx.lab("c_vital"), ctx.lab("c_value"), ctx.lab("c_date"), ctx.lab("c_previous"), ctx.lab("c_src")]
+        s += [KeepTogether([heading(ctx, "vitals"), Spacer(0, 2), grid(ctx, hdr, vrows, [50, 40, 34, 40, 16])]),
+              Spacer(0, 6)]
+
+    # H: points to check
+    if p1.checks:
+        lines = [_check_text(ctx, ch) for ch in p1.checks]
+        more = len(c.appendix.checks) - len(p1.checks)
+        block = [heading(ctx, "checks"), Spacer(0, 2)] + \
+            [BText(f"• {x}", 8, False, "auto" if ctx.lang == "both" else ctx.align()) for x in lines]
+        if more > 0:
+            block.append(BText(ctx.lab1("more_checks", n=more), 7.5, False, ctx.align(), GREY))
+        s += [KeepTogether(block), Spacer(0, 4)]
+    if c.appendix.visits:
+        s.append(BText(ctx.lab1("visits_page2"), 7.5, False, ctx.align(), GREY))
+    return s
+
+
+def _check_text(ctx: Ctx, ch) -> str:
+    return {"en": ch.en, "ar": ch.ar}.get(ctx.lang, f"{ch.en}\n{ch.ar}")
+
+
+# ---------------- appendix ----------------
+
+
+def appendix(ctx: Ctx, c: BriefContent) -> list[Flowable]:
+    a = c.appendix
+    s: list[Flowable] = [heading(ctx, "appendix", 13), Spacer(0, 6)]
+    if a.visits:
+        s += [heading(ctx, "visits"), Spacer(0, 2)]
+        for v in a.visits:
+            rows = [[ctx.head(ctx.lab("c_date")), ctx.cell(" · ".join(x for x in (ctx.date(v.date), v.clinic,
+                                                                                      v.title) if x and x != "–")
+                                                             or "–", 8.5, True)],
+                    [ctx.head(ctx.lab("v_assessment")), BText(v.assessment or "–", 8.5, False,
+                                                              "auto" if ctx.lang == "both" else ctx.align())]]
+            for key, items in (("v_started", v.started), ("v_changed", v.changed), ("v_stopped", v.stopped),
+                               ("v_tests", v.tests_ordered)):
+                if items:
+                    rows.append([ctx.head(ctx.lab(key)), ctx.cell("; ".join(items), 8.5)])
+            s += [KeepTogether([grid(ctx, None, rows, [42, 138])]), Spacer(0, 4)]
+        s.append(Spacer(0, 4))
+    if a.tests:
+        rows, spans, shade = [], [], []
+        for t in a.tests:
+            spans.append((len(rows), 5)); shade.append(len(rows))
+            rows.append([BText(f"{t.name}" + (f"  ({t.unit})" if t.unit else ""), 8, True, ctx.align()),
+                         "", "", "", ""])
+            for r in t.results:
+                rows.append([ctx.date(r.date) if r.date else ctx.lab1("undated"), _vu(r.value, t.unit), r.flag,
+                             r.reference_range, src_text(r.sources)])
+        hdr = [ctx.lab("c_date"), ctx.lab("c_result"), ctx.lab("c_flag"), ctx.lab("c_range"), ctx.lab("c_src")]
+        s += [heading(ctx, "all_results"), Spacer(0, 2), grid(ctx, hdr, rows, [34, 46, 26, 50, 24], spans, shade),
+              Spacer(0, 6)]
+    if a.medications:
+        rows = [[ctx.cell(m.name, bold=m.confirmed), m.dosage, m.frequency, m.route, ctx.date(m.last_seen),
+                 src_text(m.sources)] for m in a.medications]
+        hdr = [ctx.lab("c_medicine"), ctx.lab("c_dose"), ctx.lab("c_freq"), ctx.lab("c_route"),
+               ctx.lab("c_last_seen"), ctx.lab("c_src")]
+        s += [heading(ctx, "all_medicines"), Spacer(0, 2), grid(ctx, hdr, rows, [52, 30, 34, 22, 26, 16]),
+              Spacer(0, 6)]
+    if a.vitals:
+        rows = [[ctx.cell(v.name), _vu(v.value, v.unit), ctx.date(v.date), src_text(v.sources)] for v in a.vitals]
+        hdr = [ctx.lab("c_vital"), ctx.lab("c_result"), ctx.lab("c_date"), ctx.lab("c_src")]
+        s += [heading(ctx, "all_vitals"), Spacer(0, 2), grid(ctx, hdr, rows, [60, 50, 46, 24]), Spacer(0, 6)]
+    if len(a.checks) > len(c.page1.checks):
+        s += [heading(ctx, "all_checks"), Spacer(0, 2)] + \
+            [BText(f"• {_check_text(ctx, ch)}", 8, False, "auto" if ctx.lang == "both" else ctx.align())
+             for ch in a.checks] + [Spacer(0, 6)]
+    if a.documents:
+        lang = ctx.lang if ctx.lang != "both" else None
+        rows = []
+        for d in a.documents:
+            en, ar = DOC_TYPES.get(d.document_type, DOC_TYPES["other"])
+            typ = {"en": en, "ar": ar}.get(lang or "", f"{en}\n{ar}")
+            rows.append([f"[{d.n}]", ctx.date(d.date), typ, d.organization,
+                         f"[{d.duplicate_of}]" if d.duplicate_of else None])
+        hdr = [ctx.lab("c_src"), ctx.lab("c_date"), ctx.lab("c_type"), ctx.lab("c_from"), ctx.lab("c_same_as")]
+        s += [heading(ctx, "documents"), Spacer(0, 2), grid(ctx, hdr, rows, [14, 30, 44, 72, 20])]
+    return s
+
+
+# ---------------- document ----------------
+
+
+def _canvas_class(ctx: Ctx):
+    footer = ctx.lab("footer")
+
+    class NumberedCanvas(rl_canvas.Canvas):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self._saved: list[dict] = []
+
+        def showPage(self):
+            self._saved.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            n = len(self._saved)
+            for st in self._saved:
+                self.__dict__.update(st)
+                self._footer(n)
+                super().showPage()
+            super().save()
+
+        def _footer(self, n: int) -> None:
+            self.setStrokeColor(LINE)
+            self.setLineWidth(0.4)
+            self.line(MARGIN, 13 * mm, PAGE[0] - MARGIN, 13 * mm)
+            y = 9.5 * mm
+            self.setFillColor(GREY)
+            self.setFont(FONT, 6.5)
+            pg = f"{self._pageNumber} / {n}"
+            for i, line in enumerate(footer.split("\n")):
+                rtl = _rtl_text(line)
+                v = visual(line, rtl)
+                if ctx.rtl:
+                    self.drawRightString(PAGE[0] - MARGIN, y - i * 8, v)
+                else:
+                    self.drawString(MARGIN, y - i * 8, v)
+            if ctx.rtl:
+                self.drawString(MARGIN, y, pg)
+            else:
+                self.drawRightString(PAGE[0] - MARGIN, y, pg)
+
+    return NumberedCanvas
+
+
+def _doc(buf: io.BytesIO, ctx: Ctx) -> SimpleDocTemplate:
+    bottom = 20 * mm if ctx.lang == "both" else 17 * mm
+    return SimpleDocTemplate(buf, pagesize=PAGE, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=12 * mm,
+                             bottomMargin=bottom, title="Visit brief", author="Patient", subject="Visit brief",
+                             creator="Medical Records AI", invariant=1)
+
+
+def _count_pages(story: list[Flowable], ctx: Ctx) -> int:
+    buf = io.BytesIO()
+    n = {"p": 0}
+
+    def on_page(_c, _d):
+        n["p"] += 1
+
+    _doc(buf, ctx).build(story, onFirstPage=on_page, onLaterPages=on_page)
+    return n["p"]
+
+
+def fit_page1(c: BriefContent) -> BriefContent:
+    """Move rows to the appendix (they are there anyway) until page 1 fits on one page."""
+    ctx = Ctx(c.language)
+    c = c.model_copy(deep=True)
+    p1 = c.page1
+    while _count_pages(page1(ctx, c), ctx) > 1:
+        if len(p1.tests) > 3:
+            p1.tests.pop()
+            p1.more_tests += 1
+        elif len(p1.unconfirmed_medications) > 1:
+            p1.unconfirmed_medications.pop()
+            p1.more_unconfirmed += 1
+        elif len(p1.checks) > 1:
+            p1.checks.pop()
+        elif len(p1.vitals) > 2:
+            p1.vitals.pop()
+        else:
+            break  # the patient's own text is too long to fit: page 1 runs over
+    return c
+
+
+def render(c: BriefContent, font_regular: str = "", font_bold: str = "") -> tuple[bytes, int, BriefContent]:
+    """Returns the PDF, its page count, and the content as placed (page 1 may move rows to the appendix)."""
+    register_fonts(font_regular, font_bold)
+    c = fit_page1(c)
+    ctx = Ctx(c.language)
+    buf = io.BytesIO()
+    n = {"p": 0}
+
+    def on_page(_c, _d):
+        n["p"] += 1
+
+    story = page1(ctx, c) + [PageBreak()] + appendix(ctx, c)
+    _doc(buf, ctx).build(story, onFirstPage=on_page, onLaterPages=on_page, canvasmaker=_canvas_class(ctx))
+    return buf.getvalue(), n["p"], c

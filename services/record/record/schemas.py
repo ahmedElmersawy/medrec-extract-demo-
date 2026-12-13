@@ -130,6 +130,7 @@ class MedicationSeries(_Out):
 class VitalReading(_Out):
     measured_at: str | None
     value: str | None
+    document_ids: list[str] = Field(default_factory=list, description="The documents that list this reading.")
 
 
 class VitalSeries(_Out):

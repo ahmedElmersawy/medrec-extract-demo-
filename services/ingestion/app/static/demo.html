@@ -102,6 +102,7 @@
       <button type="button" role="tab" id="t-letter" aria-controls="p-letter" aria-selected="false">Request my records</button>
       <button type="button" role="tab" id="t-visit" aria-controls="p-visit" aria-selected="false">Record a visit</button>
       <button type="button" role="tab" id="t-record" aria-controls="p-record" aria-selected="false">My record <span id="rec-n" class="count">(0)</span></button>
+      <button type="button" role="tab" id="t-brief" aria-controls="p-brief" aria-selected="false">Prepare for my visit</button>
     </div>
 
     <form id="p-file" role="tabpanel" aria-labelledby="t-file">
@@ -208,6 +209,41 @@
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="rec-clear">Clear</button></div>
       </div>
     </form>
+
+    <form id="p-brief" role="tabpanel" aria-labelledby="t-brief" hidden>
+      <p class="hint" style="margin-top:0">Layer 2 makes a short brief for the doctor from the reports in My record and what you type here. It only organises your documents: no advice, nothing judged normal or not. Each fact shows the number of its source report.</p>
+      <label for="b-reason">Reason for this visit</label>
+      <textarea id="b-reason" rows="2" maxlength="500" dir="auto"></textarea>
+      <label for="b-symptoms">Symptoms</label>
+      <textarea id="b-symptoms" rows="2" maxlength="500" dir="auto"></textarea>
+      <label for="b-questions">Questions for the doctor (one per line, up to 5)</label>
+      <textarea id="b-questions" rows="3" dir="auto"></textarea>
+      <div class="row">
+        <div><label for="b-allergies">Allergies</label><input type="text" id="b-allergies" maxlength="300" dir="auto"></div>
+        <div><label for="b-conditions">Long-term conditions</label><input type="text" id="b-conditions" maxlength="300" dir="auto"></div>
+      </div>
+      <label>Medicines I take now</label>
+      <div id="b-meds" class="hint">Press "Check my medicines" to tick the ones you take now. Unticked ones are shown as "seen in documents, not confirmed".</div>
+      <label for="b-other">Other medicines I take (not in any report; one per line)</label>
+      <textarea id="b-other" rows="2" dir="auto"></textarea>
+      <div class="row">
+        <div><label for="b-lang">Language of the brief</label>
+          <select id="b-lang"><option value="both" selected>English and Arabic</option><option value="en">English</option><option value="ar">العربية</option></select></div>
+        <div><label for="b-months">Period</label>
+          <select id="b-months"><option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="24">Last 2 years</option></select></div>
+      </div>
+      <div class="hint"><label class="inline"><input type="checkbox" id="b-visit"> Add my last recorded visit (from "Record a visit")</label></div>
+      <div class="hint"><label class="inline"><input type="checkbox" id="b-translate" checked> Translate what I typed (only if the service has translation turned on)</label></div>
+      <div class="hint"><label class="inline"><input type="checkbox" id="b-ident"> Show my name and age</label></div>
+      <div class="row" id="b-ident-row" hidden>
+        <div><label for="b-name">Name</label><input type="text" id="b-name" maxlength="100" dir="auto"></div>
+        <div><label for="b-age">Age</label><input type="text" id="b-age" maxlength="20"></div>
+      </div>
+      <div class="row" style="margin:12px 0 0">
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="b-check">Check my medicines</button></div>
+        <div style="flex:0 0 auto"><button type="submit" id="go-brief">Make the brief</button></div>
+      </div>
+    </form>
   </section>
 
   <section class="card" id="visit-out" hidden>
@@ -218,6 +254,17 @@
     </div>
     <div id="v-view"></div>
     <pre id="v-raw" hidden></pre>
+  </section>
+
+  <section class="card" id="brief-out" hidden>
+    <p id="b-status" role="status" aria-live="polite"></p>
+    <div class="tools" id="b-tools" hidden>
+      <button type="button" id="b-open">Open the PDF</button>
+      <button type="button" class="secondary" id="b-dl">Download PDF</button>
+      <button type="button" class="secondary" id="b-json">Show JSON</button>
+    </div>
+    <div id="b-view"></div>
+    <pre id="b-raw" hidden></pre>
   </section>
 
   <section class="card" id="rec-out" hidden>
@@ -260,7 +307,7 @@
   let picked = [];  // Files to send, in page order
 
   // ---------- tabs ----------
-  const tabs = ["file", "link", "letter", "visit", "record"];
+  const tabs = ["file", "link", "letter", "visit", "record", "brief"];
   function openTab(name) {
     tabs.forEach((t) => {
       $("t-" + t).setAttribute("aria-selected", String(t === name));
@@ -809,6 +856,93 @@
   });
 
   // ---------- installable app + "Share to app" (Android) ----------
+
+  // ---------- Prepare for my visit (layer 2) ----------
+  let briefPdf = null, briefText = "";
+  function briefShow(text, cls) {
+    $("brief-out").hidden = false;
+    const st = $("b-status"); st.textContent = text; st.className = cls || "";
+  }
+  $("b-ident").addEventListener("change", () => { $("b-ident-row").hidden = !$("b-ident").checked; });
+  const recBody = () => recDocs.map(({ document_id, needs_review, extraction }) => ({ document_id, needs_review, extraction }));
+  async function postJson(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "X-Internal-API-Key": code.value, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let data = null;
+    try { data = await r.json(); } catch (_) { /* not JSON */ }
+    if (r.status === 401) { sessionStorage.removeItem("demo_code"); localStorage.removeItem("demo_code"); }
+    return { r, data };
+  }
+  $("b-check").addEventListener("click", async () => {
+    if (!recDocs.length) { briefShow("Add reports to My record first (or load the sample patient there).", "bad"); return; }
+    if (!code.value) { briefShow("Type the access code first.", "bad"); code.focus(); return; }
+    saveCode();
+    const { r, data } = await postJson("/demo/build-record", { documents: recBody() });
+    if (!r.ok || !data) { briefShow((data && data.message) || `The service returned an error (HTTP ${r.status})`, "bad"); return; }
+    const box = $("b-meds"); box.textContent = "";
+    if (!data.medications.length) { box.textContent = "No medicines in your reports."; return; }
+    data.medications.forEach((m) => {
+      const cur = m.history[m.history.length - 1] || {};
+      const cb = el("input", { type: "checkbox", value: m.medication_key, class: "b-med" });
+      box.append(el("div", {}, el("label", { class: "inline" }, cb, " ", el("span", { dir: "auto" }, m.name),
+        el("span", { class: "muted" }, ` ${[cur.dosage, cur.frequency].filter(Boolean).join(", ")}${m.last_seen ? " · last listed " + m.last_seen : ""}`))));
+    });
+    briefShow("Tick the medicines you take now, then press Make the brief.", "ok");
+  });
+  const lines = (id, n) => $(id).value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, n);
+  $("p-brief").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!recDocs.length) { briefShow("Add reports to My record first (or load the sample patient there).", "bad"); return; }
+    if (!code.value) { briefShow("Type the access code first.", "bad"); code.focus(); return; }
+    saveCode();
+    $("go-brief").disabled = true; $("b-tools").hidden = true; $("b-raw").hidden = true; $("b-view").textContent = "";
+    briefShow("Making the brief…", "");
+    const visits = [];
+    if ($("b-visit").checked && lastVisit) visits.push({ ...lastVisit, date: new Date().toISOString().slice(0, 10) });
+    const body = {
+      documents: recBody(),
+      patient: { reason: $("b-reason").value.trim() || null, symptoms: $("b-symptoms").value.trim() || null,
+        questions: lines("b-questions", 5).map((q) => q.slice(0, 200)), allergies: $("b-allergies").value.trim() || null,
+        conditions: $("b-conditions").value.trim() || null,
+        confirmed_medications: [...document.querySelectorAll(".b-med:checked")].map((x) => x.value),
+        other_medications: lines("b-other", 10).map((q) => q.slice(0, 100)),
+        name: $("b-name").value.trim() || null, age: $("b-age").value.trim() || null },
+      visits,
+      options: { language: $("b-lang").value, period_months: Number($("b-months").value), translate: $("b-translate").checked,
+        show_identity: $("b-ident").checked },
+    };
+    const t0 = performance.now();
+    try {
+      const { r, data } = await postJson("/demo/visit-brief", body);
+      const secs = ((performance.now() - t0) / 1000).toFixed(2);
+      if (!r.ok || !data) { briefShow((r.status === 401 ? "Wrong access code" : (data && data.message) || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      const bytes = Uint8Array.from(atob(data.pdf_base64), (c) => c.charCodeAt(0));
+      if (briefPdf) URL.revokeObjectURL(briefPdf);
+      briefPdf = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      briefText = JSON.stringify({ ...data, pdf_base64: `(${bytes.length} bytes)` }, null, 2);
+      $("b-raw").textContent = briefText;
+      const p1 = data.content.page1;
+      $("b-view").append(el("p", { class: "muted" }, data.notice),
+        table(["On page 1", "Count"], [["Recent results", String(p1.tests.length) + (p1.more_tests ? ` (+${p1.more_tests} in the appendix)` : "")],
+          ["Medicines confirmed", String(p1.confirmed_medications.length + p1.other_medications.length)],
+          ["Medicines not confirmed", String(p1.unconfirmed_medications.length)], ["Vital signs", String(p1.vitals.length)],
+          ["Points to check", String(data.content.appendix.checks.length)], ["Pages", String(data.pages)]]));
+      briefShow(`Brief ready in ${secs} s. Check it before you share it.`, "ok");
+      $("b-tools").hidden = false;
+      $("brief-out").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_) {
+      briefShow("Could not reach the service. Check your connection and try again.", "bad");
+    } finally { $("go-brief").disabled = false; }
+  });
+  $("b-open").addEventListener("click", () => { if (briefPdf) window.open(briefPdf, "_blank", "noopener"); });
+  $("b-dl").addEventListener("click", () => {
+    if (!briefPdf) return;
+    const a = document.createElement("a"); a.href = briefPdf; a.download = "visit-brief.pdf"; a.click();
+  });
+  $("b-json").addEventListener("click", () => {
+    $("b-raw").hidden = !$("b-raw").hidden;
+    $("b-json").textContent = $("b-raw").hidden ? "Show JSON" : "Hide JSON";
+  });
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/demo/sw.js", { scope: "/demo" }).catch(() => {});
     if (new URLSearchParams(location.search).has("shared")) {

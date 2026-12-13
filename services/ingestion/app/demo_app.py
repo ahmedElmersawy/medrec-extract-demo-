@@ -111,6 +111,42 @@ def install(app: FastAPI) -> None:
             return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
         return JSONResponse(rec.model_dump(mode="json"), headers=SAFE)
 
+    @app.post("/demo/visit-brief", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_visit_brief(request: Request) -> JSONResponse:
+        """'Prepare for my visit' tab: Layer 1 then Layer 2 (services/brief) in this process. Body: the reports
+        (as for /demo/build-record) plus patient, visits and options. Production calls the brief service itself
+        (POST /api/v1/ai/visit-brief) with the stored record."""
+        rid = getattr(request.state, "request_id", "")
+
+        def err(status: int, code: str, message: str) -> JSONResponse:
+            return JSONResponse({"status": "error", "error_code": code, "message": message, "request_id": rid},
+                                status_code=status, headers=SAFE)
+
+        layer1, layer2 = _layer1(), _brief()
+        if layer1 is None or layer2 is None:
+            return err(503, "brief_unavailable", "The record or visit-brief service (layers 1, 2) is not installed "
+                                                 "here.")
+        build_record, BuildRecordRequest, RecordServiceError, RECORD_STATUS = layer1
+        make_brief, VisitBriefRequest, BriefServiceError, settings = layer2
+        try:
+            raw = json.loads(await request.body())
+            docs = BuildRecordRequest.model_validate({"documents": raw.get("documents")})
+            rec = build_record(docs, request_id=rid, max_documents=500, max_items=50_000)
+            body = VisitBriefRequest.model_validate({"record": rec.model_dump(mode="json"),
+                                                     "patient": raw.get("patient") or {},
+                                                     "visits": raw.get("visits") or [],
+                                                     "options": raw.get("options") or {}})
+            out = make_brief(body, settings, rid)
+        except (ValueError, ValidationError, AttributeError) as e:
+            where = sorted({".".join(map(str, x.get("loc", ()))) for x in e.errors()}) if isinstance(
+                e, ValidationError) else ["body"]
+            return err(422, "validation_error", f"Invalid request fields: {', '.join(where)[:300]}")
+        except RecordServiceError as e:
+            return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
+        except BriefServiceError as e:
+            return err(e.http_status, e.error_code, e.message)
+        return JSONResponse(out.model_dump(mode="json"), headers=SAFE)
+
     install_scribe(app)
 
 
@@ -163,6 +199,29 @@ def _scribe():
 
     settings = Settings(allow_approach_override=True)
     return check, Options, process, ServiceError, settings, build_providers(settings)
+
+
+@lru_cache
+def _brief():
+    """Import the layer 2 brief; in the repo it sits next to this service (services/brief). Needs the 'brief' extra
+    (reportlab, arabic-reshaper, python-bidi). Uses its own BRIEF_* settings (translation off unless set)."""
+    try:
+        import brief.main
+    except ImportError:
+        here = Path(__file__).resolve().parents[2] / "brief"
+        if not (here / "brief" / "main.py").is_file():
+            return None
+        sys.path.append(str(here))
+        try:
+            import brief.main  # noqa: F401
+        except ImportError:
+            return None
+    from brief.config import Settings
+    from brief.errors import ServiceError
+    from brief.main import make_brief
+    from brief.schemas import VisitBriefRequest
+
+    return make_brief, VisitBriefRequest, ServiceError, Settings()
 
 
 @lru_cache
