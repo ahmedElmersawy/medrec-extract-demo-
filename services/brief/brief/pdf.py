@@ -96,7 +96,9 @@ class BText(Flowable):
         return pdfmetrics.stringWidth(s, self.font, self.size)
 
     def _wrap_para(self, para: str, width: float) -> list[tuple[str, bool]]:
-        rtl = _rtl_text(para)
+        # In a right-aligned (Arabic) block any Arabic makes the line right-to-left, even when an English name
+        # or e-mail has more letters; otherwise the direction follows the letters.
+        rtl = _rtl_text(para) or (self.align == "right" and has_arabic(para))
         words, lines, cur = para.split(), [], ""
         for w in words:
             cand = f"{cur} {w}" if cur else w
