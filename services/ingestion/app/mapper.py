@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from app.schemas import (
+    AllergyOut,
+    ConditionOut,
     IngestResponse,
     IngestResponseV1,
     LabOut,
@@ -48,6 +50,13 @@ def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, 
                                    duration=x.duration, instructions=x.instructions, page=x.page)
                      for x in r.medications],
         vitals=[VitalOut(name=x.name, value=x.value, unit=x.unit, measured_at=x.measured_at) for x in r.vitals],
+        allergies=[AllergyOut(substance=x.substance, category=x.category, criticality=x.criticality,
+                              reactions=x.reactions, clinical_status=x.clinical_status,
+                              verification_status=x.verification_status, recorded_at=x.recorded_at)
+                   for x in r.allergies],
+        conditions=[ConditionOut(name=x.name, category=x.category, clinical_status=x.clinical_status,
+                                 verification_status=x.verification_status, onset=x.onset, recorded_at=x.recorded_at)
+                    for x in r.conditions],
         needs_review=bool(review_reasons),
         review_reasons=review_reasons,
         warnings=list(r.warnings),

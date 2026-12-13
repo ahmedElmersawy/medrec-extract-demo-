@@ -74,6 +74,9 @@ endpoints (detected from the bytes). `extraction_method` is `fhir_structured` an
 | `Observation` (category `laboratory`, or no category), incl. panels (`hasMember`) and `component` | `labs[]`: name = `code.text` (else the coding display), value and unit from `value[x]` with the comparator (`<0.5`), `referenceRange` (text, else `low - high`), `flag` = the source's `interpretation` code |
 | `DiagnosticReport` | its `result` Observations first, in order; `report_date` from `effective[x]`/`issued`; `organization` from a `performer` that is an Organization |
 | `MedicationRequest` / `MedicationStatement` | `medications[]`: name (concept or referenced/contained `Medication`), dose, route, frequency from `timing`, duration, instructions (`text`, `patientInstruction`, as needed) |
+| `AllergyIntolerance` | `allergies[]`: substance (`code`, else the reaction's `substance`), category, criticality, reactions (the manifestations), clinical and verification status (codes), date recorded |
+| `Condition` | `conditions[]`: name, category (problem list / encounter diagnosis), clinical and verification status (codes), onset, date recorded |
+| `Composition` | only its `date`, as the report date when the file has no lab report or prescription (a patient summary) |
 | `Patient`, `Practitioner`, everything else | ignored; people's details are never copied |
 
 Values are copied as written: decimals keep their digits (`13.50` stays `13.50`), nothing is converted. Vital-sign
@@ -81,8 +84,11 @@ Observations (blood pressure, heart rate...) go to `vitals[]`; other non-lab Obs
 are skipped with a warning; `entered-in-error` /
 `cancelled` resources are skipped with a warning; `preliminary` results add review reason `fhir_result_not_final`;
 value types not read (e.g. `valueSampledData`) add `fhir_value_type_not_read`. FHIR XML gets a 415 (send JSON).
-A file mixing labs, medications and vitals gets `document_type: "other"` (the JSON has no type for a mixed
-record); for data read by code this does not add a review flag (nothing was guessed). Limit: `MAX_FHIR_RESOURCES` (default 10000) -> 413 `too_many_resources`. A made-up example is in
+Allergies and conditions whose `verificationStatus` is `entered-in-error` or `refuted` are skipped with a warning;
+everything else is kept with its status as written (an inactive or resolved one is still listed). `allergies[]` and
+`conditions[]` are in v1.1 only (empty for scans and photos; the v1 contract is unchanged). A file mixing labs,
+medications and vitals, or holding allergies or conditions, gets `document_type: "other"` (the JSON has no type for
+a mixed record or a patient summary); for data read by code this does not add a review flag (nothing was guessed). Limit: `MAX_FHIR_RESOURCES` (default 10000) -> 413 `too_many_resources`. A made-up example is in
 `samples/fhir_lab_and_meds_synthetic.json`.
 
 ### Other intake channels
@@ -92,7 +98,7 @@ model; each answer says how in `extraction_method`.
 
 | Channel | How | Notes |
 |---|---|---|
-| Apple Health export | upload `export.zip` (Health app → profile → Export All Health Data) to `/ingest-upload` | `extraction_method: "apple_health_export"`. `vitals[]`: latest `VITALS_PER_TYPE` readings of blood pressure, heart rate, resting heart rate, oxygen saturation (Apple's 0.97 "%" shown as 97), temperature, weight, height, BMI, glucose, breathing rate. Steps, workouts, sleep are not read. `clinical-records/*.json` (FHIR, where the hospital is connected) → labs and medications. Own size limit `MAX_HEALTH_EXPORT_MB` (100); read as a stream in memory; XML entities refused; device names (often a person's name) never copied |
+| Apple Health export | upload `export.zip` (Health app → profile → Export All Health Data) to `/ingest-upload` | `extraction_method: "apple_health_export"`. `vitals[]`: latest `VITALS_PER_TYPE` readings of blood pressure, heart rate, resting heart rate, oxygen saturation (Apple's 0.97 "%" shown as 97), temperature, weight, height, BMI, glucose, breathing rate. Steps, workouts, sleep are not read. `clinical-records/*.json` (FHIR, where the hospital is connected) → labs, medications, allergies and conditions. Own size limit `MAX_HEALTH_EXPORT_MB` (100); read as a stream in memory; XML entities refused; device names (often a person's name) never copied |
 | SMART Health Link / Card, QR photo | `POST /api/v1/ai/ingest-health-link`, form fields `link` (`shlink:/…`, a viewer URL with `#shlink:/…`, or `shc:/…`) and `passcode`, or a file `qr_image` | `extraction_method: "health_link"`. Links: the service asks the link's server (any public https host, same SSRF rules as the URL fetch) for the files and decrypts them. Cards: the signature is checked against `<issuer>/.well-known/jwks.json`; a bad signature fails closed (`invalid_signature`); keys that cannot be fetched → review flag `health_card_signature_not_checked`. A good signature proves who signed, not that the signer is trusted (no issuer list yet). The link holds the decryption key: never logged |
 | Email forwarding | `POST /api/v1/ai/ingest-email` with the raw email (`Content-Type: message/rfc822`) | Any inbound-email provider that can POST the raw message: Cloudflare Email Workers (`message.raw`), Amazon SES (raw to S3/SNS, then POST), Mailgun (`message-mime`), SendGrid Inbound Parse ("POST the raw, full MIME message"). Every report attachment (also inside a forwarded email) is one document: `{"documents": [{"attachment", "result" or "error", "needs_review"}], "skipped_attachments", "sender_check"}`. Inline pictures under `EMAIL_MIN_INLINE_IMAGE_KB` (logos) are skipped. The email's text, subject and addresses are never read into the output. `sender_check` (spf/dkim/dmarc) comes from the top `Authentication-Results` header: trust it only if our provider adds it. The service never sends email |
 | WhatsApp Business bot | `GET`/`POST /webhooks/whatsapp` (Meta Cloud API webhook) | **Off** (`WHATSAPP_ENABLED=false`) and on hold: Meta's policy on health data needs legal sign-off first. When on: checks Meta's signature (`WHATSAPP_APP_SECRET`), answers 200 at once, downloads each document/photo from Meta's hosts only, runs the pipeline, and POSTs `{wa_id, message_id, result or error}` to `WHATSAPP_RESULT_URL` (with the internal key). No health content is sent into WhatsApp; `WHATSAPP_REPLY=true` only sends "Received. Open the app to see it." |

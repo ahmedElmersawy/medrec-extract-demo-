@@ -54,6 +54,27 @@ class VitalOut(_Out):
     measured_at: str | None = Field(default=None, description="When it was measured, as written in the source.")
 
 
+class AllergyOut(_Out):
+    substance: str | None = Field(description="What the patient reacts to, as written in the source.")
+    category: str | None = Field(description="FHIR codes: food, medication, environment, biologic.")
+    criticality: str | None = Field(description="FHIR code: low, high, unable-to-assess. Copied, not judged.")
+    reactions: str | None = Field(description="The reactions recorded (e.g. 'Hives; Wheezing').")
+    clinical_status: str | None = Field(description="FHIR code: active, inactive, resolved.")
+    verification_status: str | None = Field(description="FHIR code: unconfirmed, presumed, confirmed.")
+    recorded_at: str | None = Field(description="When it was recorded, as written in the source.")
+
+
+class ConditionOut(_Out):
+    name: str | None = Field(description="The diagnosis or problem, as written in the source.")
+    category: str | None = Field(description="FHIR codes: problem-list-item, encounter-diagnosis, health-concern.")
+    clinical_status: str | None = Field(description="FHIR code: active, recurrence, relapse, inactive, remission, "
+                                                    "resolved.")
+    verification_status: str | None = Field(description="FHIR code: unconfirmed, provisional, differential, "
+                                                        "confirmed.")
+    onset: str | None = Field(description="When it started, as written in the source.")
+    recorded_at: str | None = Field(description="When it was recorded, as written in the source.")
+
+
 class IngestResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
@@ -73,6 +94,10 @@ class IngestResponse(_Out):
     medications: list[MedicationOut]
     vitals: list[VitalOut] = Field(default_factory=list, description="Body measurements (blood pressure, heart "
                                    "rate, weight...) from FHIR or Apple Health files only; empty for scans.")
+    allergies: list[AllergyOut] = Field(default_factory=list, description="Allergies and intolerances from FHIR, "
+                                        "Apple Health or health-link files only; empty for scans.")
+    conditions: list[ConditionOut] = Field(default_factory=list, description="Diagnoses and problems from FHIR, "
+                                           "Apple Health or health-link files only; empty for scans.")
     needs_review: bool
     review_reasons: list[str]
     warnings: list[str]

@@ -37,6 +37,25 @@ class InVital(_In):
     measured_at: str | None = None
 
 
+class InAllergy(_In):
+    substance: str | None = None
+    category: str | None = None
+    criticality: str | None = None
+    reactions: str | None = None
+    clinical_status: str | None = None
+    verification_status: str | None = None
+    recorded_at: str | None = None
+
+
+class InCondition(_In):
+    name: str | None = None
+    category: str | None = None
+    clinical_status: str | None = None
+    verification_status: str | None = None
+    onset: str | None = None
+    recorded_at: str | None = None
+
+
 class InExtraction(_In):
     document_type: str = "other"
     organization: str | None = None
@@ -45,6 +64,8 @@ class InExtraction(_In):
     labs: list[InLab] = Field(default_factory=list)
     medications: list[InMedication] = Field(default_factory=list)
     vitals: list[InVital] = Field(default_factory=list)
+    allergies: list[InAllergy] = Field(default_factory=list)  # v1.1, structured files only
+    conditions: list[InCondition] = Field(default_factory=list)  # v1.1, structured files only
     needs_review: bool | None = None  # v1.1 only (v1 sends it in a header the backend can store)
 
 
@@ -92,6 +113,8 @@ class TimelineDocument(_Out):
     n_labs: int
     n_medications: int
     n_vitals: int
+    n_allergies: int = 0
+    n_conditions: int = 0
     needs_review: bool | None
     duplicate_of: str | None = Field(default=None, description="An earlier document with exactly the same content.")
     source: DocumentSource | None = Field(default=None, description="Where it came from, as the backend sent it.")
@@ -161,6 +184,35 @@ class VitalSeries(_Out):
     latest: VitalReading | None
 
 
+class AllergyEntry(_Out):
+    """One allergy, however many documents list it. Details are the newest document's, copied as written."""
+    allergy_key: str = Field(description="Stable id: the normalized substance name.")
+    substance: str
+    other_names: list[str] = Field(description="Other names it was written under.")
+    category: str | None
+    criticality: str | None = Field(description="As the source coded it (low, high...). Not judged here.")
+    reactions: str | None
+    clinical_status: str | None = Field(description="active, inactive, resolved, or null when not stated.")
+    verification_status: str | None
+    recorded_at: str | None
+    last_seen: str | None = Field(description="Latest document date that lists it.")
+    document_ids: list[str]
+
+
+class ConditionEntry(_Out):
+    """One diagnosis or problem, however many documents list it. Details are the newest document's."""
+    condition_key: str = Field(description="Stable id: the normalized name.")
+    name: str
+    other_names: list[str]
+    category: str | None
+    clinical_status: str | None = Field(description="active, resolved, remission..., or null when not stated.")
+    verification_status: str | None
+    onset: str | None
+    recorded_at: str | None
+    last_seen: str | None = Field(description="Latest document date that lists it.")
+    document_ids: list[str]
+
+
 class RecordResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
@@ -170,6 +222,10 @@ class RecordResponse(_Out):
     tests: list[TestSeries] = Field(description="Most recently tested first.")
     medications: list[MedicationSeries]
     vitals: list[VitalSeries]
+    allergies: list[AllergyEntry] = Field(default_factory=list, description="Not stated as inactive or resolved "
+                                          "first, then by name.")
+    conditions: list[ConditionEntry] = Field(default_factory=list, description="Not stated as inactive or "
+                                             "resolved first, then most recently seen.")
     review_reasons: list[str]
 
 

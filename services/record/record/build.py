@@ -13,8 +13,10 @@ from medrec.parsing import normalize_digits, parse_value
 
 from record.errors import ServiceError
 from record.schemas import (
+    AllergyEntry,
     BuildRecordRequest,
     Change,
+    ConditionEntry,
     InDocument,
     MedicationEntry,
     MedicationSeries,
@@ -131,16 +133,54 @@ def _signature(doc: InDocument) -> tuple:
             tuple(sorted((normalize_name(x.test_name or ""), _value_key(x.value), normalize_unit(x.unit or ""))
                          for x in e.labs)),
             tuple(sorted((medication_key(m.name or ""), m.dosage or "", m.frequency or "") for m in e.medications)),
-            tuple(sorted((v.name or "", v.value or "", v.measured_at or "") for v in e.vitals)))
+            tuple(sorted((v.name or "", v.value or "", v.measured_at or "") for v in e.vitals)),
+            tuple(sorted((normalize_name(a.substance or ""), a.clinical_status or "") for a in e.allergies)),
+            tuple(sorted((normalize_name(c.name or ""), c.clinical_status or "") for c in e.conditions)))
+
+
+def _items(e) -> int:
+    return len(e.labs) + len(e.medications) + len(e.vitals) + len(e.allergies) + len(e.conditions)
+
+
+NOT_CURRENT = {"inactive", "resolved", "remission"}
+
+
+def _recency(day: str | None) -> tuple[bool, str]:
+    """Newer sorts higher; an undated document counts as the oldest."""
+    return (day is not None, day or "")
+
+
+def _group(docs: list[InDocument], kind: str) -> list[dict]:
+    """Allergies or conditions grouped by normalized name; the newest document's entry gives the details."""
+    groups: dict[str, dict] = {}
+    for d in docs:
+        day = _iso_date(d.extraction.report_date)
+        for x in getattr(d.extraction, kind):
+            raw = x.substance if kind == "allergies" else x.name
+            if not _present(raw):
+                continue
+            name = raw.strip()
+            g = groups.setdefault(normalize_name(normalize_digits(name)),
+                                  {"names": [], "ids": [], "best": None, "last": None})
+            if name not in g["names"]:
+                g["names"].append(name)
+            if d.document_id not in g["ids"]:
+                g["ids"].append(d.document_id)
+            if g["best"] is None or _recency(day) >= g["best"][0]:
+                g["best"] = (_recency(day), name, x)
+            if day and (g["last"] is None or day > g["last"]):
+                g["last"] = day
+    return [{"key": k, **g} for k, g in groups.items()]
 
 
 def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int, max_items: int) -> RecordResponse:
     docs = req.documents
     if len(docs) > max_documents:
         raise ServiceError("too_many_items", f"At most {max_documents} documents per record.")
-    total = sum(len(d.extraction.labs) + len(d.extraction.medications) + len(d.extraction.vitals) for d in docs)
+    total = sum(_items(d.extraction) for d in docs)
     if total > max_items:
-        raise ServiceError("too_many_items", f"At most {max_items} results, medicines and vitals per record.")
+        raise ServiceError("too_many_items", f"At most {max_items} results, medicines, vitals, allergies and "
+                                             "conditions per record.")
     if len({d.document_id for d in docs}) != len(docs):
         raise ServiceError("invalid_request", "Each document_id must appear once.")
 
@@ -157,7 +197,7 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
     for d in docs:
         e = d.extraction
         sig = _signature(d)
-        dup = seen_sig.get(sig) if (e.labs or e.medications or e.vitals) else None
+        dup = seen_sig.get(sig) if _items(e) else None
         seen_sig.setdefault(sig, d.document_id)
         if dup:
             flag("duplicate_documents")
@@ -167,7 +207,8 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
         timeline.append(TimelineDocument(document_id=d.document_id, date=_iso_date(e.report_date),
                                          document_type=e.document_type, organization=e.organization,
                                          n_labs=len(e.labs), n_medications=len(e.medications),
-                                         n_vitals=len(e.vitals), needs_review=needs, duplicate_of=dup,
+                                         n_vitals=len(e.vitals), n_allergies=len(e.allergies),
+                                         n_conditions=len(e.conditions), needs_review=needs, duplicate_of=dup,
                                          source=d.source))
 
     # ---- tests ----
@@ -282,9 +323,30 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                                         latest=dated[-1] if dated else None))
     vital_series.sort(key=lambda s: s.name.casefold())
 
+    # ---- allergies and conditions ----
+    allergies = []
+    for g in _group(docs, "allergies"):
+        _, name, a = g["best"]
+        allergies.append(AllergyEntry(allergy_key=g["key"], substance=name,
+                                      other_names=sorted(n for n in g["names"] if n != name), category=a.category,
+                                      criticality=a.criticality, reactions=a.reactions,
+                                      clinical_status=a.clinical_status, verification_status=a.verification_status,
+                                      recorded_at=a.recorded_at, last_seen=g["last"], document_ids=g["ids"]))
+    allergies.sort(key=lambda x: ((x.clinical_status or "") in NOT_CURRENT, x.substance.casefold()))
+    conditions = []
+    for g in _group(docs, "conditions"):
+        _, name, c = g["best"]
+        conditions.append(ConditionEntry(condition_key=g["key"], name=name,
+                                         other_names=sorted(n for n in g["names"] if n != name), category=c.category,
+                                         clinical_status=c.clinical_status, verification_status=c.verification_status,
+                                         onset=c.onset, recorded_at=c.recorded_at, last_seen=g["last"],
+                                         document_ids=g["ids"]))
+    conditions.sort(key=lambda x: ((x.clinical_status or "") in NOT_CURRENT, x.last_seen is None,
+                                   _neg(x.last_seen or ""), x.name.casefold()))
+
     timeline.sort(key=lambda t: (t.date is None, _neg(t.date or "")))  # stable: same date keeps send order
     return RecordResponse(request_id=request_id, documents=timeline, tests=series, medications=med_series,
-                          vitals=vital_series, review_reasons=reasons)
+                          vitals=vital_series, allergies=allergies, conditions=conditions, review_reasons=reasons)
 
 
 def _neg(iso: str) -> str:

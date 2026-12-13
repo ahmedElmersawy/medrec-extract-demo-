@@ -187,3 +187,82 @@ def test_sniff():
     assert looks_like_fhir(b'\xef\xbb\xbf  {"resourceType":"Bundle"}') == "fhir"
     assert looks_like_fhir(b'<?xml version="1.0"?><Bundle xmlns="http://hl7.org/fhir">') == "fhir_xml"
     assert looks_like_fhir(b'{"a": 1}') is None
+
+
+# ---------- allergies and conditions (an International Patient Summary-style bundle) ----------
+
+SCT = "http://snomed.info/sct"
+ALLERGY_R4 = {"resourceType": "AllergyIntolerance", "id": "a1",
+              "clinicalStatus": {"coding": [{"code": "active"}]},
+              "verificationStatus": {"coding": [{"code": "confirmed"}]},
+              "category": ["medication"], "criticality": "high",
+              "code": {"coding": [{"system": SCT, "code": "764146007", "display": "Penicillin"}]},
+              "recordedDate": "2025-11-02",
+              "reaction": [{"manifestation": [{"coding": [{"display": "Hives"}]}, {"text": "Wheezing"}]}]}
+ALLERGY_FOOD = {"resourceType": "AllergyIntolerance", "id": "a2", "category": ["food"],
+                "code": {"text": "فول سوداني"}, "verificationStatus": {"coding": [{"code": "unconfirmed"}]}}
+ALLERGY_REFUTED = {"resourceType": "AllergyIntolerance", "id": "a3", "code": {"text": "Latex"},
+                   "verificationStatus": {"coding": [{"code": "refuted"}]}}
+COND = {"resourceType": "Condition", "id": "c1",
+        "clinicalStatus": {"coding": [{"code": "active"}]},
+        "verificationStatus": {"coding": [{"code": "confirmed"}]},
+        "category": [{"coding": [{"code": "problem-list-item"}]}],
+        "code": {"coding": [{"system": SCT, "code": "44054006", "display": "Type 2 diabetes mellitus"}]},
+        "onsetDateTime": "2019", "recordedDate": "2020-01-15"}
+COND_OLD = {"resourceType": "Condition", "id": "c2", "clinicalStatus": {"coding": [{"code": "resolved"}]},
+            "code": {"text": "Appendicitis"}, "onsetPeriod": {"start": "2012-06-01"}}
+COND_ERROR = {"resourceType": "Condition", "id": "c3", "code": {"text": "Asthma"},
+              "verificationStatus": {"coding": [{"code": "entered-in-error"}]}}
+COMPOSITION = {"resourceType": "Composition", "id": "ips", "status": "final", "date": "2026-02-10T09:00:00+03:00",
+               "title": "Patient Summary", "subject": {"reference": "Patient/p1"}}
+
+
+def test_patient_summary_allergies_and_conditions(fclient):
+    data = raw(bundle(COMPOSITION, PATIENT, ALLERGY_R4, ALLERGY_FOOD, ALLERGY_REFUTED, COND, COND_OLD, COND_ERROR,
+                      type_="document"))
+    body = upload(fclient, data, "ips.json").json()
+    assert body["status"] == "success" and body["document_type"] == "other"
+    assert body["report_date"] == "2026-02-10" and body["language"] == "mixed"
+    assert body["allergies"] == [
+        {"substance": "Penicillin", "category": "medication", "criticality": "high", "reactions": "Hives; Wheezing",
+         "clinical_status": "active", "verification_status": "confirmed", "recorded_at": "2025-11-02"},
+        {"substance": "فول سوداني", "category": "food", "criticality": None, "reactions": None,
+         "clinical_status": None, "verification_status": "unconfirmed", "recorded_at": None}]
+    assert body["conditions"] == [
+        {"name": "Type 2 diabetes mellitus", "category": "problem-list-item", "clinical_status": "active",
+         "verification_status": "confirmed", "onset": "2019", "recorded_at": "2020-01-15"},
+        {"name": "Appendicitis", "category": None, "clinical_status": "resolved", "verification_status": None,
+         "onset": "2012-06-01", "recorded_at": None}]
+    # refuted / entered-in-error are dropped, with a count only; read by code: nothing to review
+    assert body["warnings"] == ["fhir_skipped: 2 allergy or condition record(s) marked entered-in-error or refuted"]
+    assert body["needs_review"] is False and body["labs"] == [] and body["medications"] == []
+    assert "Synthetic" not in json.dumps(body)
+
+
+def test_stu3_and_r5_shapes():
+    stu3 = {"resourceType": "AllergyIntolerance", "clinicalStatus": "active", "verificationStatus": "confirmed",
+            "assertedDate": "2017-05-01", "reaction": [{"substance": {"text": "Aspirin"},
+                                                        "manifestation": [{"text": "Rash"}]}]}
+    r5 = {"resourceType": "AllergyIntolerance", "code": {"text": "Shellfish"}, "category": ["food"],
+          "reaction": [{"manifestation": [{"concept": {"text": "Swelling"}}]}]}
+    stu3_cond = {"resourceType": "Condition", "clinicalStatus": "active", "code": {"text": "Hypertension"},
+                 "assertedDate": "2018-03-03"}
+    r = read_fhir(raw(bundle(stu3, r5, stu3_cond)), max_resources=10)
+    assert [(a.substance, a.reactions, a.clinical_status, a.recorded_at) for a in r.allergies] == [
+        ("Aspirin", "Rash", "active", "2017-05-01"), ("Shellfish", "Swelling", None, None)]
+    assert [(c.name, c.clinical_status, c.recorded_at) for c in r.conditions] == [
+        ("Hypertension", "active", "2018-03-03")]
+
+
+def test_only_refuted_is_empty():
+    with pytest.raises(ServiceError) as e:
+        read_fhir(raw(bundle(ALLERGY_REFUTED, COND_ERROR)), max_resources=10)
+    assert e.value.error_code == "empty_document"
+
+
+def test_labs_with_allergies_is_other_and_v1_unchanged(fclient):
+    body = upload(fclient, raw(bundle(DR, HB, ALLERGY_R4)), "x.json").json()
+    assert body["document_type"] == "other" and len(body["labs"]) == 1 and len(body["allergies"]) == 1
+    r = fclient.post("/api/v1/ai/ingest-upload?profile=v1", files={"file": ("x.json", raw(bundle(DR, HB, ALLERGY_R4)))},
+                     headers={"X-Internal-API-Key": KEY})
+    assert "allergies" not in r.json()  # the v1 contract (Feature 0 spec) is unchanged

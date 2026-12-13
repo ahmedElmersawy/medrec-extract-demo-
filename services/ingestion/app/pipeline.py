@@ -108,7 +108,7 @@ def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Sett
         result.warnings.append("mock_provider: no API key configured; output is fixture data, not an extraction")
     reasons = review_reasons(result, mock_provider=choice.name == "mock" and not structured)
     if structured and "document_type_other" in reasons:
-        # read by code: "other" only means the file mixes labs, medications and vitals; nothing was guessed
+        # read by code: "other" only means the file mixes kinds (or is a patient summary); nothing was guessed
         reasons.remove("document_type_other")
     t2 = time.perf_counter()
     out = to_public(result, request_id=request_id, document_id=document_id, include_raw_text=raw,
@@ -127,6 +127,7 @@ def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Sett
                output_tokens=sum(c.output_tokens for c in result.calls), provider=result.provider,
                models=",".join(sorted({c.model for c in result.calls})), needs_review=out.needs_review,
                n_labs=len(out.labs), n_meds=len(out.medications), n_vitals=len(out.vitals),
+               n_allergies=len(out.allergies), n_conditions=len(out.conditions),
                identifiers_masked=result.identifiers_masked,
                duration_ms=round((time.perf_counter() - t0) * 1000, 1))
     return out, result

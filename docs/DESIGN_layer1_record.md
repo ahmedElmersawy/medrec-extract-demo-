@@ -7,7 +7,7 @@ Product order chosen on 2026-12-09: 0 Ingestion → **1 Patient record & timelin
 
 Takes every Layer 0 JSON document of one patient and returns ONE record: a dated timeline of documents, each
 test as a series over time (the same test from different labs together), medicines with their dose history,
-and vitals as series. Layer 2 (visit brief) and Layer 4 (assistant) read this record instead of loose documents.
+and vitals as series, and allergies and conditions as one entry each. Layer 2 (visit brief) and Layer 4 (assistant) read this record instead of loose documents.
 
 ## Decisions
 
@@ -23,9 +23,10 @@ and vitals as series. Layer 2 (visit brief) and Layer 4 (assistant) read this re
 | R8 | **Medicines:** grouped by normalized name (strength kept, dosage-form words like "tablet" ignored); each distinct dose/frequency/route is one history entry with first and last date seen. The record does not say whether a medicine is current. | Documents show what was prescribed, not what is taken now. |
 | R9 | **Review flags** (in code): `conflicting_values`, `undated_results`, `same_test_in_different_units`, `results_without_test_name`, `source_needs_review` (a Layer 0 document was flagged), `duplicate_documents`. | Same fail-closed approach as Layer 0. |
 | R10 | Logs carry ids, counts and timings only; never names, values or dates. | Same rule as Layer 0. |
+| R11 | **Allergies and conditions** (from structured files only: FHIR, Apple Health, health links): one entry per normalized name, listing every document that has it. Status, reactions, criticality and dates are copied from the newest dated document's entry as a whole (an undated document never overrides a dated one). Status is shown as written; inactive, resolved and in-remission entries are kept but listed last. No judgement of severity. | A doctor needs every allergy the patient ever had recorded; the newest record is the best statement of its status, and mixing fields from different records would create a record no one wrote. |
 
 ## API
 
 `POST /api/v1/ai/build-record` with `{"documents": [{"document_id": "...", "extraction": <Layer 0 JSON, v1 or v1.1>}]}`
-→ `{"documents": [timeline], "tests": [...], "medications": [...], "vitals": [...], "review_reasons": [...]}`.
+→ `{"documents": [timeline], "tests": [...], "medications": [...], "vitals": [...], "allergies": [...], "conditions": [...], "review_reasons": [...]}`.
 Details: `services/record/README.md`.

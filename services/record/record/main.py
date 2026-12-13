@@ -104,14 +104,15 @@ api = APIRouter(prefix="/api/v1/ai", dependencies=[Depends(require_internal_key)
 @api.post("/build-record", response_model=RecordResponse, tags=["record"],
           responses={s: {"model": ErrorResponse} for s in (400, 401, 413, 422, 500)},
           summary="Merge a patient's Layer 0 JSON documents into one record: timeline, tests over time, "
-                  "medicines with dose history, vitals. Code only, no model.")
+                  "medicines with dose history, vitals, allergies, conditions. Code only, no model.")
 def build(body: BuildRecordRequest, request: Request) -> RecordResponse:
     s: Settings = request.app.state.settings
     rid = request.state.request_id
     t0 = time.perf_counter()
     rec = build_record(body, request_id=rid, max_documents=s.max_documents, max_items=s.max_items)
     logs.event("record_built", request_id=rid, n_documents=len(rec.documents), n_tests=len(rec.tests),
-               n_medications=len(rec.medications), n_vitals=len(rec.vitals), n_review=len(rec.review_reasons),
+               n_medications=len(rec.medications), n_vitals=len(rec.vitals), n_allergies=len(rec.allergies),
+               n_conditions=len(rec.conditions), n_review=len(rec.review_reasons),
                duration_ms=round((time.perf_counter() - t0) * 1000))
     return rec
 
