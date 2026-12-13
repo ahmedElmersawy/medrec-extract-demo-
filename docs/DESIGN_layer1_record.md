@@ -25,6 +25,8 @@ and vitals as series, and allergies and conditions as one entry each. Layer 2 (v
 | R10 | Logs carry ids, counts and timings only; never names, values or dates. | Same rule as Layer 0. |
 | R11 | **Allergies and conditions** (from structured files only: FHIR, Apple Health, health links): one entry per normalized name, listing every document that has it. Status, reactions, criticality and dates are copied from the newest dated document's entry as a whole (an undated document never overrides a dated one). Status is shown as written; inactive, resolved and in-remission entries are kept but listed last. No judgement of severity. | A doctor needs every allergy the patient ever had recorded; the newest record is the best statement of its status, and mixing fields from different records would create a record no one wrote. |
 
+| R12 | **Patient summary export** (`POST /api/v1/ai/patient-summary`): the record as one FHIR R4 document Bundle shaped as an International Patient Summary. Values copied exactly (decimals keep their digits), printed flags as text, medicines with status `unknown`; anything not known is marked absent (data-absent-reason, `emptyReason: unavailable`), never filled in. Undated results are left out and counted. Name and birth date only when the backend sends them. | The standard format other apps and hospital systems read; the first half of a shareable QR link (the hosting is still to be decided). |
+
 ## API
 
 `POST /api/v1/ai/build-record` with `{"documents": [{"document_id": "...", "extraction": <Layer 0 JSON, v1 or v1.1>}]}`

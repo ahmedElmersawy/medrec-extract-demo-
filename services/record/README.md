@@ -66,6 +66,27 @@ Answer (shortened):
 }
 ```
 
+### Patient summary export (FHIR)
+
+`POST /api/v1/ai/patient-summary` with the same `{"documents": [...]}` (plus, only if the patient chose to include
+them, `"patient": {"name", "birth_date", "gender"}`) builds the record and returns it as **one FHIR R4 document
+Bundle shaped as an International Patient Summary** (`application/fhir+json`). Another app or a hospital system can
+read it; this service's own Layer 0 FHIR reader reads it back with the same facts (tested).
+
+| Record | Becomes |
+|---|---|
+| allergies | `AllergyIntolerance` (status codes, criticality, category, reactions, recorded date) |
+| conditions | `Condition` (status, category, onset: a date, or the text as written) |
+| each medicine dose entry | `MedicationStatement`, status `unknown` (documents do not prove it is taken now), first and last date listed |
+| dated test results | `Observation` (laboratory): a plain number as `valueQuantity` with the printed digits (`13.50` stays `13.50`) and `<`/`>`, otherwise `valueString`; reference range and printed flag as text |
+| vitals with a time | `Observation` (vital-signs), with the LOINC code when the name is a known one (heart rate, blood pressure...) |
+
+Nothing is filled in: an unknown status, a missing name or birth date gets the standard data-absent-reason
+extension; the required allergies / problems / medicines sections say `emptyReason: unavailable` when empty (the
+documents did not say, which is not "none"). Undated results and vitals without a time are left out and counted in
+the `X-Summary-Skipped` header and the section text. Shaped after the IPS guide; **not yet checked with the official
+FHIR validator**. The test page's My record tab has a "Download patient summary (FHIR)" button (never sends a name).
+
 ### Rules in short
 
 | Topic | Rule |

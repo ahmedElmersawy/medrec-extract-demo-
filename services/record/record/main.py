@@ -15,7 +15,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import APIKeyHeader
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -24,10 +24,12 @@ from record import __version__, logs
 from record.build import build_record
 from record.config import Settings, get_settings
 from record.errors import HTTP_STATUS_CODES, STATUS, ServiceError
+from record.ips import build_summary, dumps
 from record.schemas import (
     BuildRecordRequest,
     ErrorResponse,
     HealthResponse,
+    PatientSummaryRequest,
     RecordResponse,
 )
 
@@ -115,6 +117,26 @@ def build(body: BuildRecordRequest, request: Request) -> RecordResponse:
                n_conditions=len(rec.conditions), n_review=len(rec.review_reasons),
                duration_ms=round((time.perf_counter() - t0) * 1000))
     return rec
+
+
+@api.post("/patient-summary", tags=["record"], response_class=Response,
+          responses={200: {"content": {"application/fhir+json": {}},
+                           "description": "A FHIR R4 document Bundle shaped as an International Patient Summary."},
+                     **{s: {"model": ErrorResponse} for s in (400, 401, 413, 422, 500)}},
+          summary="Export the patient's record as one FHIR document (International Patient Summary): allergies, "
+                  "problems, medicines, results, vitals. Code only, no model.")
+def patient_summary(body: PatientSummaryRequest, request: Request) -> Response:
+    s: Settings = request.app.state.settings
+    rid = request.state.request_id
+    t0 = time.perf_counter()
+    rec = build_record(BuildRecordRequest(documents=body.documents), request_id=rid, max_documents=s.max_documents,
+                       max_items=s.max_items)
+    bundle, skipped = build_summary(rec, body.patient)
+    logs.event("summary_built", request_id=rid, n_documents=len(rec.documents), n_entries=len(bundle["entry"]),
+               n_skipped=sum(skipped.values()), duration_ms=round((time.perf_counter() - t0) * 1000))
+    return Response(dumps(bundle), media_type="application/fhir+json",
+                    headers={"Cache-Control": "no-store", "X-Summary-Skipped": ",".join(
+                        f"{k}={v}" for k, v in skipped.items() if v) or "none"})
 
 
 def _error(request: Request, code: str, message: str, status: int | None = None) -> JSONResponse:

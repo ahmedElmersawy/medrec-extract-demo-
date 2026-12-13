@@ -98,6 +98,22 @@ class BuildRecordRequest(_In):
     documents: list[InDocument] = Field(min_length=1)
 
 
+class SummaryPatient(BaseModel):
+    """Who the summary is about. Sent by the backend only if the patient chose to include it; never stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=200)
+    birth_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    gender: Literal["male", "female", "other", "unknown"] | None = None
+
+
+class PatientSummaryRequest(_In):
+    documents: list[InDocument] = Field(min_length=1)
+    patient: SummaryPatient | None = Field(default=None, description="Left out: the name and birth date are "
+                                           "marked as withheld in the summary.")
+
+
 # ---------- output: the record ----------
 
 

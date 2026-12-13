@@ -111,6 +111,36 @@ def install(app: FastAPI) -> None:
             return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
         return JSONResponse(rec.model_dump(mode="json"), headers=SAFE)
 
+    @app.post("/demo/patient-summary", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_patient_summary(request: Request) -> Response:
+        """'My record' tab: the record as one FHIR patient summary (layer 1, in this process). Production calls
+        POST /api/v1/ai/patient-summary on the record service. Name and birth date are never sent from this page."""
+        rid = getattr(request.state, "request_id", "")
+
+        def err(status: int, code: str, message: str) -> JSONResponse:
+            return JSONResponse({"status": "error", "error_code": code, "message": message, "request_id": rid},
+                                status_code=status, headers=SAFE)
+
+        layer1 = _layer1()
+        if layer1 is None:
+            return err(503, "record_unavailable", "The patient-record service (layer 1) is not installed here.")
+        build_record, BuildRecordRequest, RecordServiceError, RECORD_STATUS = layer1
+        from record.ips import build_summary, dumps
+
+        try:
+            body = BuildRecordRequest.model_validate(json.loads(await request.body()))
+        except (ValueError, ValidationError) as e:
+            where = sorted({".".join(map(str, x.get("loc", ()))) for x in e.errors()}) if isinstance(
+                e, ValidationError) else ["body"]
+            return err(422, "validation_error", f"Invalid request fields: {', '.join(where)[:300]}")
+        try:
+            rec = build_record(body, request_id=rid, max_documents=500, max_items=50_000)
+        except RecordServiceError as e:
+            return err(RECORD_STATUS[e.error_code], e.error_code, e.message)
+        bundle, skipped = build_summary(rec, None)
+        return Response(dumps(bundle), media_type="application/fhir+json", headers={
+            **SAFE, "X-Summary-Skipped": ",".join(f"{k}={v}" for k, v in skipped.items() if v) or "none"})
+
     @app.post("/demo/visit-brief", include_in_schema=False, dependencies=[Depends(require_internal_key)])
     async def demo_visit_brief(request: Request) -> JSONResponse:
         """'Prepare for my visit' tab: Layer 1 then Layer 2 (services/brief) in this process. Body: the reports

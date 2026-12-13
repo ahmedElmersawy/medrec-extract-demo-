@@ -273,6 +273,7 @@
       <button type="button" class="secondary" id="rec-print">Print / save as PDF</button>
       <button type="button" class="secondary" id="rec-json">Show JSON</button>
       <button type="button" class="secondary" id="rec-dl">Download JSON</button>
+      <button type="button" class="secondary" id="rec-ips" title="One FHIR file (International Patient Summary) another app or hospital system can read">Download patient summary (FHIR)</button>
     </div>
     <div id="rec-view"></div>
     <pre id="rec-raw" hidden></pre>
@@ -729,6 +730,24 @@
     a.download = "my-record.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("rec-ips").addEventListener("click", async () => {
+    if (!recDocs.length || !code.value) return;
+    try {
+      const r = await fetch("/demo/patient-summary", { method: "POST",
+        headers: { "X-Internal-API-Key": code.value, "Content-Type": "application/json" },
+        body: JSON.stringify({ documents: recBody() }) });
+      if (!r.ok) { let m = ""; try { m = (await r.json()).message; } catch (_) { /* not JSON */ }
+                   recShow((m || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      const left = r.headers.get("X-Summary-Skipped");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = "patient-summary.fhir.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      recShow("Patient summary downloaded (FHIR). Name and birth date are left out." +
+              (left && left !== "none" ? ` Not included: ${left.replaceAll("_", " ").replaceAll(",", ", ")}.` : ""), "ok");
+    } catch (_) { recShow("Could not reach the service. Check your connection and try again.", "bad"); }
   });
 
   // ---------- Record a visit (feature 1: scribe) ----------
