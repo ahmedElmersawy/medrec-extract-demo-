@@ -51,6 +51,30 @@ class Vital:
 
 
 @dataclass
+class Allergy:
+    """An allergy or intolerance from a structured source (FHIR AllergyIntolerance): never from a model.
+    Every field as written in the source; codes (status, criticality, category) are FHIR codes."""
+    substance: str | None
+    category: str | None  # food | medication | environment | biologic, comma-separated when several
+    criticality: str | None  # low | high | unable-to-assess
+    reactions: str | None  # the manifestations, "; "-separated
+    clinical_status: str | None  # active | inactive | resolved
+    verification_status: str | None  # unconfirmed | presumed | confirmed
+    recorded_at: str | None
+
+
+@dataclass
+class Condition:
+    """A diagnosis or problem from a structured source (FHIR Condition): never from a model."""
+    name: str | None
+    category: str | None  # problem-list-item | encounter-diagnosis | health-concern, comma-separated
+    clinical_status: str | None  # active | recurrence | relapse | inactive | remission | resolved
+    verification_status: str | None  # unconfirmed | provisional | differential | confirmed
+    onset: str | None
+    recorded_at: str | None
+
+
+@dataclass
 class CallStats:
     branch: BranchName
     pages: list[int]
@@ -82,6 +106,8 @@ class ExtractionResult:
     labs: list[Lab] = field(default_factory=list)
     medications: list[Medication] = field(default_factory=list)
     vitals: list[Vital] = field(default_factory=list)
+    allergies: list[Allergy] = field(default_factory=list)
+    conditions: list[Condition] = field(default_factory=list)
     page_texts: dict[int, str] = field(default_factory=dict)
     identifiers_masked: int = 0  # how many personal identifiers were removed from the text sent to the model
     calls: list[CallStats] = field(default_factory=list)

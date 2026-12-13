@@ -2,7 +2,7 @@
 
 Merges all of a patient's Layer 0 JSON documents into one record: a dated timeline of documents, each test as a
 series over time (the same test from different labs and languages together), medicines with their dose
-history, and vitals. Layer 2 (doctor visit brief) and Layer 4 (assistant) read this record.
+history, vitals, and allergies and conditions. Layer 2 (doctor visit brief) and Layer 4 (assistant) read this record.
 
 **Code only, no AI model.** Values are copied as printed and never converted. Nothing is compared with normal
 ranges; the only arithmetic is the change between the two latest results. The service stores nothing: the
@@ -54,6 +54,14 @@ Answer (shortened):
                    "last_seen": "2026-04-12"}],
   "vitals": [{"vital_key": "heart rate|count/min", "name": "Heart rate", "unit": "count/min",
               "readings": [{"measured_at": "2026-03-03 08:00:00 +0300", "value": "68"}], "latest": {"...": "..."}}],
+  "allergies": [{"allergy_key": "penicillin", "substance": "Penicillin", "other_names": [], "category": "medication",
+                 "criticality": "high", "reactions": "Hives; Wheezing", "clinical_status": "active",
+                 "verification_status": "confirmed", "recorded_at": "2025-11-02", "last_seen": "2026-02-10",
+                 "document_ids": ["doc_3"]}],
+  "conditions": [{"condition_key": "type 2 diabetes mellitus", "name": "Type 2 diabetes mellitus", "other_names": [],
+                  "category": "problem-list-item", "clinical_status": "active", "verification_status": "confirmed",
+                  "onset": "2019", "recorded_at": "2020-01-15", "last_seen": "2026-02-10",
+                  "document_ids": ["doc_3"]}],
   "review_reasons": []
 }
 ```
@@ -69,7 +77,8 @@ Answer (shortened):
 | Same report twice | One point listing both documents; the later document gets `duplicate_of` → `duplicate_documents` |
 | Different values, same day | Both kept → `conflicting_values` |
 | Medicines | Grouped by name with strength ("500 mg" = "500mg"; "tablet" ignored); one history entry per dose/frequency/route |
+| Allergies, conditions | From FHIR / Apple Health / health-link files. One entry per normalized name, listing every document; details (status, reactions, criticality) are the newest dated document's, never mixed field by field. Not stated as inactive / resolved / in remission first |
 | Layer 0 flagged a document | `source_needs_review` |
 
-Limits: `MAX_DOCUMENTS` (500), `MAX_ITEMS` (50 000 results + medicines + vitals), 20 MB body → 413.
+Limits: `MAX_DOCUMENTS` (500), `MAX_ITEMS` (50 000 results + medicines + vitals + allergies + conditions), 20 MB body → 413.
 Errors: `{"status": "error", "error_code", "message", "request_id"}`; messages and logs never contain medical data.

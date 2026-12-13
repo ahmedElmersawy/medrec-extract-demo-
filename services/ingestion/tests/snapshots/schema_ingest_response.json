@@ -1,5 +1,192 @@
 {
   "$defs": {
+    "AllergyOut": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR codes: food, medication, environment, biologic.",
+          "title": "Category"
+        },
+        "clinical_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR code: active, inactive, resolved.",
+          "title": "Clinical Status"
+        },
+        "criticality": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR code: low, high, unable-to-assess. Copied, not judged.",
+          "title": "Criticality"
+        },
+        "reactions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The reactions recorded (e.g. 'Hives; Wheezing').",
+          "title": "Reactions"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it was recorded, as written in the source.",
+          "title": "Recorded At"
+        },
+        "substance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the patient reacts to, as written in the source.",
+          "title": "Substance"
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR code: unconfirmed, presumed, confirmed.",
+          "title": "Verification Status"
+        }
+      },
+      "required": [
+        "substance",
+        "category",
+        "criticality",
+        "reactions",
+        "clinical_status",
+        "verification_status",
+        "recorded_at"
+      ],
+      "title": "AllergyOut",
+      "type": "object"
+    },
+    "ConditionOut": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR codes: problem-list-item, encounter-diagnosis, health-concern.",
+          "title": "Category"
+        },
+        "clinical_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR code: active, recurrence, relapse, inactive, remission, resolved.",
+          "title": "Clinical Status"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The diagnosis or problem, as written in the source.",
+          "title": "Name"
+        },
+        "onset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it started, as written in the source.",
+          "title": "Onset"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it was recorded, as written in the source.",
+          "title": "Recorded At"
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FHIR code: unconfirmed, provisional, differential, confirmed.",
+          "title": "Verification Status"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "clinical_status",
+        "verification_status",
+        "onset",
+        "recorded_at"
+      ],
+      "title": "ConditionOut",
+      "type": "object"
+    },
     "LabOut": {
       "additionalProperties": false,
       "properties": {
@@ -273,6 +460,22 @@
   },
   "additionalProperties": false,
   "properties": {
+    "allergies": {
+      "description": "Allergies and intolerances from FHIR, Apple Health or health-link files only; empty for scans.",
+      "items": {
+        "$ref": "#/$defs/AllergyOut"
+      },
+      "title": "Allergies",
+      "type": "array"
+    },
+    "conditions": {
+      "description": "Diagnoses and problems from FHIR, Apple Health or health-link files only; empty for scans.",
+      "items": {
+        "$ref": "#/$defs/ConditionOut"
+      },
+      "title": "Conditions",
+      "type": "array"
+    },
     "document_id": {
       "anyOf": [
         {

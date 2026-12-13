@@ -28,7 +28,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi.testclient import TestClient
 from PIL import Image
 from svc_helpers import KEY, make_settings, upload
-from test_svc_fhir import CRP, DR, HB, MED, ORG, WBC, bundle, raw
+from test_svc_fhir import ALLERGY_R4, COND, CRP, DR, HB, MED, ORG, WBC, bundle, raw
 
 H = {"X-Internal-API-Key": KEY}
 
@@ -76,6 +76,7 @@ def export_zip(xml: str | None = EXPORT_XML, clinical: dict[str, bytes] | None =
 
 def test_apple_health_export_upload(client):
     data = export_zip(clinical={"Observation-1.json": raw(HB), "MedicationRequest-1.json": raw(MED),
+                                "AllergyIntolerance-1.json": raw(ALLERGY_R4), "Condition-1.json": raw(COND),
                                 "broken.json": b"{not json"})
     body = upload(client, data, "export.zip").json()
     assert body["extraction_method"] == "apple_health_export"
@@ -85,6 +86,8 @@ def test_apple_health_export_upload(client):
         ("Oxygen saturation", "97", "%")]  # newest first; Apple's 0.97 "%" shown as 97 %
     assert body["vitals"][2]["measured_at"] == "2026-03-03 08:00:00 +0300"
     assert [x["test_name"] for x in body["labs"]] == ["Hemoglobin"] and len(body["medications"]) == 1
+    assert [a["substance"] for a in body["allergies"]] == ["Penicillin"]
+    assert [c["name"] for c in body["conditions"]] == ["Type 2 diabetes mellitus"]
     assert "Watch" not in json.dumps(body)  # device names (often a person's name) are never copied
     assert body["needs_review"] is False
     assert any("1 clinical record file(s) could not be read" in w for w in body["warnings"])

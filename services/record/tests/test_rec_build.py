@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import pytest
-from rec_helpers import build, doc, lab
+from rec_helpers import H, build, doc, lab, rec_client
 
-from record.build import medication_key
+from record.build import build_record, medication_key
 from record.errors import ServiceError
+from record.schemas import BuildRecordRequest
 
 
 def test_same_test_across_labs_and_languages():
@@ -114,3 +115,68 @@ def test_limits():
     with pytest.raises(ServiceError) as e:
         build(doc("a", None, [lab("Hb", "1")]), doc("a", None, [lab("Hb", "2")]))
     assert e.value.error_code == "invalid_request"
+
+
+def _allergy(name, status="active", **kw) -> dict:
+    return {"substance": name, "category": kw.get("category", "medication"), "criticality": kw.get("criticality"),
+            "reactions": kw.get("reactions"), "clinical_status": status, "verification_status": "confirmed",
+            "recorded_at": kw.get("recorded_at")}
+
+
+def test_allergies_and_conditions_merged():
+    old = doc("s1", "2024-05-01", document_type="other", extraction_method="fhir_structured",
+              allergies=[_allergy("Penicillin", reactions="Rash"), _allergy("Latex", status="resolved")],
+              conditions=[{"name": "Type 2 diabetes mellitus", "clinical_status": "active", "onset": "2019"},
+                          {"name": "Appendicitis", "clinical_status": "resolved"}])
+    new = doc("s2", "2026-02-10", document_type="other", extraction_method="apple_health_export",
+              allergies=[_allergy("penicillin ", reactions="Hives; Wheezing", criticality="high"),
+                         _allergy("فول سوداني", category="food", status=None)],
+              conditions=[{"name": "Type 2 Diabetes Mellitus", "clinical_status": "active"},
+                          {"name": "Hypertension", "clinical_status": "active"}])
+    undated = doc("s3", None, document_type="other", allergies=[_allergy("Penicillin", reactions="Old note")])
+    r = build(old, new, undated)
+    # the newest document's details win; an undated one never overrides a dated one
+    pen = r.allergies[0]
+    assert (pen.substance, pen.reactions, pen.criticality, pen.last_seen) == ("penicillin", "Hives; Wheezing",
+                                                                              "high", "2026-02-10")
+    assert pen.other_names == ["Penicillin"] and pen.document_ids == ["s1", "s2", "s3"]
+    # not stated as resolved first, then by name; resolved last
+    assert [a.substance for a in r.allergies] == ["penicillin", "فول سوداني", "Latex"]
+    assert [(c.name, c.clinical_status, c.last_seen) for c in r.conditions] == [
+        ("Hypertension", "active", "2026-02-10"), ("Type 2 Diabetes Mellitus", "active", "2026-02-10"),
+        ("Appendicitis", "resolved", "2024-05-01")]
+    assert r.conditions[1].onset is None  # the newest document's entry, as written (no mixing of fields)
+    assert [(t.document_id, t.n_allergies, t.n_conditions) for t in r.documents] == [
+        ("s2", 2, 2), ("s1", 2, 2), ("s3", 1, 0)]
+    assert r.review_reasons == []
+
+
+def test_summary_only_duplicates_and_limits():
+    a = doc("a", "2026-01-01", document_type="other", allergies=[_allergy("Penicillin")])
+    b = doc("b", "2026-01-01", document_type="other", allergies=[_allergy("penicillin")])
+    r = build(a, b)
+    assert r.documents[1].duplicate_of == "a" and "duplicate_documents" in r.review_reasons
+    assert len(r.allergies) == 1 and r.allergies[0].document_ids == ["a", "b"]
+    c = doc("c", "2026-01-01", document_type="other", allergies=[_allergy("Dust", status="active")])
+    assert build(a, c).documents[1].duplicate_of is None
+    big = doc("x", None, allergies=[_allergy(f"A{i}") for i in range(3)])
+    with pytest.raises(ServiceError) as e:
+        build_record(BuildRecordRequest(documents=[big]), request_id="r", max_documents=5, max_items=2)
+    assert e.value.error_code == "too_many_items"
+
+
+def test_layer0_v11_response_is_accepted_as_is():
+    """A real Layer 0 v1.1 answer (allergies + conditions from FHIR) goes straight in."""
+    layer0 = {"status": "success", "request_id": "x", "extraction_method": "fhir_structured",
+              "document_type": "other", "report_date": "2026-02-10", "pages_processed": 1, "routes": [],
+              "labs": [], "medications": [], "vitals": [], "needs_review": False, "review_reasons": [], "warnings": [],
+              "allergies": [{"substance": "Penicillin", "category": "medication", "criticality": "high",
+                             "reactions": "Hives", "clinical_status": "active", "verification_status": "confirmed",
+                             "recorded_at": "2025-11-02"}],
+              "conditions": [{"name": "Asthma", "category": "problem-list-item", "clinical_status": "active",
+                              "verification_status": "confirmed", "onset": "2010", "recorded_at": None}]}
+    c = rec_client()
+    out = c.post("/api/v1/ai/build-record", json={"documents": [{"document_id": "d1", "extraction": layer0}]},
+                 headers=H).json()
+    assert out["allergies"][0]["substance"] == "Penicillin" and out["allergies"][0]["criticality"] == "high"
+    assert out["conditions"][0]["name"] == "Asthma" and out["documents"][0]["n_conditions"] == 1

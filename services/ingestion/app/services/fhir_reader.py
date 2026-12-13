@@ -3,7 +3,9 @@
 Accepted: a FHIR R4 (also STU3/R5 where the fields match) JSON resource, a Bundle (any type, nested Bundles
 included), or NDJSON (one resource per line, as in FHIR bulk export).
 Read:     Observation (laboratory, or no category) and DiagnosticReport -> labs;
-          Observation (vital-signs) -> vitals; MedicationRequest / MedicationStatement -> medications.
+          Observation (vital-signs) -> vitals; MedicationRequest / MedicationStatement -> medications;
+          AllergyIntolerance -> allergies; Condition -> conditions (e.g. an International Patient Summary).
+          Allergies and conditions marked entered-in-error or refuted are skipped, with a warning.
 Ignored:  everything else. Patient, Practitioner and other people's details are never copied to the output.
 
 Values are copied as written in the JSON: decimals keep their digits ("5.10" stays "5.10"), nothing is
@@ -18,13 +20,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from app.errors import ServiceError
-from app.services.result import ExtractionResult, Lab, Medication, PageRoute, Vital
+from app.services.result import Allergy, Condition, ExtractionResult, Lab, Medication, PageRoute, Vital
 
 LAB_CATEGORY = "laboratory"
 VITAL_CATEGORY = "vital-signs"
 LAB_DR_CATEGORIES = {"LAB", "laboratory", "HM", "CH", "MB", "SP", "CP", "SR", "IMM", "BLB", "VR", "CUS", "HEM"}
 RAD_DR_CATEGORIES = {"RAD", "imaging", "radiology", "CT", "MR", "US", "XR", "NMR", "NMS", "RX", "VUS"}
 SKIP_STATUS = {"entered-in-error", "cancelled"}
+SKIP_VERIFICATION = {"entered-in-error", "refuted"}  # AllergyIntolerance / Condition verificationStatus
 NOT_FINAL_STATUS = {"registered", "preliminary"}
 UNITS = {"s": "second", "min": "minute", "h": "hour", "d": "day", "wk": "week", "mo": "month", "a": "year"}
 ARABIC = re.compile(r"[؀-ۿ]")
@@ -357,6 +360,58 @@ def _medication(m: dict, idx: _Index) -> Medication:
                       instructions="; ".join(notes) or None, page=1)
 
 
+# ---------- allergies and conditions ----------
+
+def _status(v: object) -> str | None:
+    """A status: a plain code (STU3) or a CodeableConcept (R4/R5) -> its code, else its text."""
+    if isinstance(v, str):
+        return _s(v)
+    if isinstance(v, dict):
+        for c in _list(v.get("coding")):
+            if isinstance(c, dict) and _s(c.get("code")):
+                return _s(c["code"])
+        return _s(v.get("text"))
+    return None
+
+
+def _joined(values: list[str | None], sep: str) -> str | None:
+    out: list[str] = []
+    for v in values:
+        if v and v not in out:
+            out.append(v)
+    return sep.join(out) or None
+
+
+def _category(r: dict) -> str | None:
+    cats: list[str | None] = []
+    for c in _list(r.get("category")):
+        cats.append(_s(c) if isinstance(c, str) else _status(c))  # AllergyIntolerance: codes; Condition: concepts
+    return _joined(cats, ", ")
+
+
+def _allergy(a: dict) -> Allergy:
+    substance = _concept(a.get("code"))
+    reactions: list[str | None] = []
+    for rx in _list(a.get("reaction")):
+        if not isinstance(rx, dict):
+            continue
+        substance = substance or _concept(rx.get("substance"))
+        for m in _list(rx.get("manifestation")):  # R5: CodeableReference {concept}
+            reactions.append(_concept(m.get("concept")) if isinstance(m, dict) and "concept" in m else _concept(m))
+    return Allergy(substance=substance, category=_category(a), criticality=_s(a.get("criticality")),
+                   reactions=_joined(reactions, "; "), clinical_status=_status(a.get("clinicalStatus")),
+                   verification_status=_status(a.get("verificationStatus")),
+                   recorded_at=_date(a, "recordedDate", "assertedDate", "onsetDateTime", "onsetPeriod"))
+
+
+def _condition(c: dict) -> Condition:
+    onset = _date(c, "onsetDateTime", "onsetPeriod", "onsetString")
+    return Condition(name=_concept(c.get("code")), category=_category(c),
+                     clinical_status=_status(c.get("clinicalStatus")),
+                     verification_status=_status(c.get("verificationStatus")), onset=onset,
+                     recorded_at=_date(c, "recordedDate", "assertedDate"))
+
+
 # ---------- the whole document ----------
 
 def _organization(res: dict, idx: _Index) -> str | None:
@@ -416,13 +471,30 @@ def read_resources(items: list[dict], *, max_resources: int, branch: str = "fhir
                 continue
             meds.append(_medication(m, idx))
 
-    if not labs and not meds and not reports and not vitals:
-        raise ServiceError("empty_document", "The FHIR data has no lab results, medications or vitals to read.")
+    allergies: list[Allergy] = []
+    conditions: list[Condition] = []
+    refuted = 0
+    for r in idx.resources:
+        rt = r.get("resourceType")
+        if rt not in ("AllergyIntolerance", "Condition"):
+            continue
+        if _status(r.get("verificationStatus")) in SKIP_VERIFICATION:
+            refuted += 1
+            continue
+        if rt == "AllergyIntolerance":
+            allergies.append(_allergy(r))
+        else:
+            conditions.append(_condition(r))
+
+    if not labs and not meds and not reports and not vitals and not allergies and not conditions:
+        raise ServiceError("empty_document", "The FHIR data has no lab results, medications, vitals, allergies or "
+                                             "conditions to read.")
 
     result = ExtractionResult(source_kind=branch, page_count=1,
                               routes=[PageRoute(page=1, branch=branch, reason=reason)],  # type: ignore[arg-type]
                               provider="none")
     result.labs, result.medications, result.vitals = labs, meds, vitals
+    result.allergies, result.conditions = allergies, conditions
     if labs and not meds:
         result.document_type = "laboratory_report"
     elif meds and not labs:
@@ -430,8 +502,12 @@ def read_resources(items: list[dict], *, max_resources: int, branch: str = "fhir
     elif not labs and not meds:
         result.document_type = "radiology_report" if dr_codes & RAD_DR_CATEGORIES else \
             "laboratory_report" if dr_codes & LAB_DR_CATEGORIES else "other"
+    if allergies or conditions:
+        result.document_type = "other"  # a patient summary, not one lab report or prescription
     result.language = _language([x for lab in labs for x in (lab.test_name,) if x] +
-                                [m.name for m in meds if m.name])  # type: ignore[assignment]
+                                [m.name for m in meds if m.name] +
+                                [x.substance for x in allergies if x.substance] +
+                                [x.name for x in conditions if x.name])  # type: ignore[assignment]
     first = reports[0] if reports else next((o for o in idx.resources if o.get("resourceType") == "Observation"
                                              and id(o) in seen and _is_lab_observation(o)), None)
     if first is not None:
@@ -440,6 +516,10 @@ def read_resources(items: list[dict], *, max_resources: int, branch: str = "fhir
     elif meds:
         mr = next(m for m in idx.resources if m.get("resourceType") in ("MedicationRequest", "MedicationStatement"))
         result.report_date_original = _date(mr, "authoredOn", "effectiveDateTime", "dateAsserted")
+    else:  # e.g. a patient summary: the date of its Composition
+        comp = next((r for r in idx.resources if r.get("resourceType") == "Composition"), None)
+        if comp is not None:
+            result.report_date_original = _date(comp, "date")
     if notes["not_final"]:
         result.review_reasons.append("fhir_result_not_final")
     if notes["value_type_not_read"]:
@@ -447,6 +527,9 @@ def read_resources(items: list[dict], *, max_resources: int, branch: str = "fhir
     if notes["skipped_entered_in_error"]:
         result.warnings.append(f"fhir_skipped: {notes['skipped_entered_in_error']} resource(s) marked "
                                "entered-in-error or cancelled")
+    if refuted:
+        result.warnings.append(f"fhir_skipped: {refuted} allergy or condition record(s) marked entered-in-error "
+                               "or refuted")
     if skipped_other:
         result.warnings.append(f"fhir_skipped: {skipped_other} Observation(s) that are not lab results or vitals "
                                "(e.g. social history)")
