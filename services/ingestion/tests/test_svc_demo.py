@@ -66,6 +66,9 @@ def test_my_record_tab_builds_record_from_sample_patient():
                                            "same_test_in_different_units", "source_needs_review"}
     metformin = next(m for m in rec["medications"] if m["name"].startswith("Metformin"))
     assert [e["frequency"] for e in metformin["history"]] == ["twice a day", "three times a day"]
+    assert [a["substance"] for a in rec["allergies"]] == ["Penicillin", "روبيان"]
+    assert [c["name"] for c in rec["conditions"]][-1] == "Appendicitis"  # resolved: listed last
+    assert 'id="t-record"' in page and "rec.allergies" in page
     assert r.headers["cache-control"] == "no-store"
 
 

@@ -609,7 +609,7 @@
     return n;
   }
   const bidi = (s) => el("span", { dir: "auto" }, s ?? "—");
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
   const minus = (s) => String(s).replace(/^-/, "−");
   function table(head, rows) {
     return el("div", { class: "scroll" }, el("table", { class: "rec" },
@@ -661,6 +661,22 @@
       body.push(el("p", { class: "muted" }, "\"Last listed\" is the latest report that mentions it, not proof it is still taken."));
       v.append(el("details", { class: "item" }, sum, ...body));
     });
+    // allergies and conditions (FHIR, Apple Health and health-link files only)
+    const allergies = rec.allergies || [], conditions = rec.conditions || [];
+    const past = (st) => ["inactive", "resolved", "remission"].includes(st);
+    const status = (st) => st ? el("span", { class: past(st) ? "pill" : "pill warn" }, st) : el("span", { class: "muted" }, "not stated");
+    v.append(el("h2", {}, "Allergies ", el("span", { class: "count" }, `(${allergies.length})`)));
+    if (!allergies.length) v.append(el("p", { class: "muted" }, "No allergies in the reports. Only FHIR, Apple Health and health-link files carry them; scans and photos are not read for allergies."));
+    else v.append(table(["Allergy", "Status", "Reactions", "Criticality", "Type", "Last listed", "From"],
+      allergies.map((a) => [el("strong", { dir: "auto" }, a.substance), status(a.clinical_status), bidi(a.reactions),
+                            a.criticality || "—", a.category || "—", a.last_seen || "no date", names(a.document_ids)])));
+    v.append(el("h2", {}, "Conditions ", el("span", { class: "count" }, `(${conditions.length})`)));
+    if (!conditions.length) v.append(el("p", { class: "muted" }, "No conditions in the reports (FHIR, Apple Health and health-link files only)."));
+    else v.append(table(["Condition", "Status", "Since", "Kind", "Last listed", "From"],
+      conditions.map((c) => [el("strong", { dir: "auto" }, c.name), status(c.clinical_status), c.onset || "—",
+                             (c.category || "—").replaceAll("-", " "), c.last_seen || "no date", names(c.document_ids)])));
+    if (allergies.length || conditions.length)
+      v.append(el("p", { class: "muted" }, "Copied as the source wrote them; details are from the newest report that lists each one."));
     // vitals
     v.append(el("h2", {}, "Vitals ", el("span", { class: "count" }, `(${rec.vitals.length})`)));
     if (!rec.vitals.length) v.append(el("p", { class: "muted" }, "No vitals."));
@@ -671,7 +687,7 @@
     v.append(el("h2", {}, "Timeline ", el("span", { class: "count" }, `(${rec.documents.length} reports)`)));
     v.append(table(["Date", "Report", "Type", "From", "Contains", "Notes"],
       rec.documents.map((d) => [d.date || "no date", bidi(label[d.document_id] || d.document_id), TYPES[d.document_type] || d.document_type,
-        bidi(d.organization), [d.n_labs && plural(d.n_labs, "result"), d.n_medications && plural(d.n_medications, "medicine"), d.n_vitals && plural(d.n_vitals, "vital")].filter(Boolean).join(", ") || "—",
+        bidi(d.organization), [d.n_labs && plural(d.n_labs, "result"), d.n_medications && plural(d.n_medications, "medicine"), d.n_vitals && plural(d.n_vitals, "vital"), d.n_allergies && plural(d.n_allergies, "allergy", "allergies"), d.n_conditions && plural(d.n_conditions, "condition")].filter(Boolean).join(", ") || "—",
         [d.needs_review ? "needs review" : "", d.duplicate_of ? `same as ${label[d.duplicate_of] || d.duplicate_of}` : ""].filter(Boolean).join("; ") || ""])));
   }
   $("p-record").addEventListener("submit", async (e) => {

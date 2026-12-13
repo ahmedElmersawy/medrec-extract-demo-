@@ -337,6 +337,66 @@
     "needs_review": false,
     "review_reasons": []
    }
+  },
+  {
+   "document_id": "sample-summary",
+   "label": "Patient summary (health link: allergies, conditions)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-04-15",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Penicillin",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "Hives; Wheezing",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2019-08-20"
+     },
+     {
+      "substance": "روبيان",
+      "category": "food",
+      "criticality": "low",
+      "reactions": "Itching",
+      "clinical_status": "active",
+      "verification_status": "unconfirmed",
+      "recorded_at": null
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Type 2 diabetes mellitus",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2021",
+      "recorded_at": "2021-02-03"
+     },
+     {
+      "name": "Hypercholesterolaemia",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2023-05",
+      "recorded_at": "2023-05-11"
+     },
+     {
+      "name": "Appendicitis",
+      "category": "encounter-diagnosis",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2012-06-01",
+      "recorded_at": "2012-06-01"
+     }
+    ]
+   }
   }
  ]
 }
