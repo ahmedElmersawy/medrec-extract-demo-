@@ -3,6 +3,7 @@ part of open-clinical-conversations) with several model set-ups, through the ser
 (scribe.pipeline.process). Public, fully synthetic / role-played data: no patient data.
 
     uv run python services/scribe/tools/bench_sully.py [CONFIG ...]
+    BENCH_RUN=2 uv run python services/scribe/tools/bench_sully.py A_gemini-3.5-flash-lite   # a repeat run
 
 Answers -> downloaded_test_data/scribe_sully/results/<config>/<visit>.json (git-ignored). Scoring: judge_sully.py.
 """
@@ -68,7 +69,9 @@ def run_config(name: str, gkey: str, lock: threading.Lock) -> None:
     approach, model = CONFIGS[name]
     s = Settings(_env_file=None, internal_api_key="x", approach=approach, audio_provider="gemini", audio_model=model,
                  gemini_api_key=gkey, max_output_tokens=32768, provider_timeout_seconds=600, provider_max_retries=1)
-    out = DATA / "results" / name
+    # BENCH_RUN=2, 3...: a repeat run of the same set-up in its own folder (measures run-to-run variance)
+    run = __import__("os").environ.get("BENCH_RUN", "")
+    out = DATA / "results" / (f"{name}__run{run}" if run else name)
     out.mkdir(parents=True, exist_ok=True)
     for vid, lang, f in visits()[: int(__import__("os").environ.get("BENCH_LIMIT", "999"))]:
         dest = out / f"{vid}.json"
@@ -82,7 +85,7 @@ def run_config(name: str, gkey: str, lock: threading.Lock) -> None:
         else:
             llm = OpenAICompatLLM(s, Http(), base_url=GEMINI_OPENAI, key=gkey, model=model)
             prov = Providers(stt=lambda v=vid: WhisperSTT(v), llm=lambda m=llm: m, audio=None)
-        rec: dict = {"config": name, "visit": vid, "language": lang}
+        rec: dict = {"config": out.name, "visit": vid, "language": lang}  # out.name includes __runN
         for attempt in range(6):
             t0 = time.perf_counter()
             try:
