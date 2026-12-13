@@ -83,8 +83,8 @@ def capture_m2(out: Path) -> list[tuple[str, str]]:
         for pno, img in enumerate(page_images(SYN / t["file"]), start=1):
             name = f"{doc_id}_p{pno}.jpg"
             cv2.imwrite(str(docs / name), draw_truth(img, t["results"], pno), [cv2.IMWRITE_JPEG_QUALITY, JPEG_Q])
-    index.append(("documents/", "Every page of every document; green box = truth location of each lab value "
-                                "(label = truth `tid` in `<doc>.truth.json`)."))
+    index.append(("documents/", ("Every page of every document; green box = truth location of each lab value "
+                                "(label = truth `tid` in `<doc>.truth.json`).")))
 
     checks = out / "checks"
     checks.mkdir()
@@ -92,8 +92,8 @@ def capture_m2(out: Path) -> list[tuple[str, str]]:
     ar_img = page_images(ar, 130)[0]
     cv2.imwrite(str(checks / "arabic_render_06_header_table.png"), ar_img[: int(ar_img.shape[0] * 0.37)])
     index.append(("checks/arabic_render_06_header_table.png",
-                  "Arabic shaping + RTL check (doc 06): joined letters, RTL labels, Arabic-Indic digits, `٫`, "
-                  "and Arabic-digit ranges that read right-to-left (trap `arabic_digit_range_rtl`)."))
+                  ("Arabic shaping + RTL check (doc 06): joined letters, RTL labels, Arabic-Indic digits, `٫`, "
+                  "and Arabic-digit ranges that read right-to-left (trap `arabic_digit_range_rtl`).")))
 
     t10 = truths["10_scanned_en"]
     hgb = next(r for r in t10["results"] if r["test_name_canonical"] == "hemoglobin")
@@ -162,11 +162,11 @@ def capture_f0_m2(out: Path) -> list[tuple[str, str]]:
                                                  encoding="utf-8")
     (out / "sample_error_401.json").write_text(json.dumps(json.loads(unauth), indent=2) + "\n", encoding="utf-8")
     return [
-        ("swagger_docs.png", "Swagger UI (`/docs`) served by the service with no API keys: upload endpoint, "
-                             "X-Internal-API-Key auth, success schema and the error shape for every status code."),
+        ("swagger_docs.png", ("Swagger UI (`/docs`) served by the service with no API keys: upload endpoint, "
+                             "X-Internal-API-Key auth, success schema and the error shape for every status code.")),
         ("health.json", "`/health` with no keys: provider fell back to `mock` (D38)."),
-        ("sample_upload_mock.json", "Upload of synthetic `20_multipage_en.pdf` (mock provider, no fixture): per-page "
-                                    "routes, fail-closed review reasons, mock warning."),
+        ("sample_upload_mock.json", ("Upload of synthetic `20_multipage_en.pdf` (mock provider, no fixture): per-page "
+                                    "routes, fail-closed review reasons, mock warning.")),
         ("sample_error_401.json", "Missing `X-Internal-API-Key` -> 401 in the structured error shape."),
     ]
 
@@ -197,12 +197,12 @@ def capture_f0_m3(out: Path) -> list[tuple[str, str]]:
     from PIL import Image
 
     sys.path.insert(0, str(REPO / "services" / "ingestion"))
+    from app.services.image_prep import prepare_images
+
     from medrec.textlayer import classify_page
     from tests import pdf_fixtures as F
     from tests.test_to_heic import _mod as to_heic
     from tests.test_to_heic import upright_page
-
-    from app.services.image_prep import prepare_images
 
     cases = [
         ("clean English", [("text", F.EN_LINES, "en")]),
@@ -263,11 +263,11 @@ def capture_f0_m3(out: Path) -> list[tuple[str, str]]:
                     "--pages", "--csv", str(out / "text_layer_synthetic.csv")], cwd=REPO, check=True,
                    capture_output=True)
     return [
-        ("router_fixtures.png", "Per-page route + reason + signals for 9 fixture PDFs (clean EN/AR, reversed, "
-                                "fragmented, presentation-form, Arabic-Indic digits, scan, OCR layer, blank)."),
+        ("router_fixtures.png", ("Per-page route + reason + signals for 9 fixture PDFs (clean EN/AR, reversed, "
+                                "fragmented, presentation-form, Arabic-Indic digits, scan, OCR layer, blank).")),
         ("heic_roundtrip.png", "iPhone-style HEIC (irot + EXIF 1/3/6/8): stored pixels vs. prepared image, upright once."),
-        ("text_layer_synthetic.csv", "`check_text_layer.py --pages` on the 25 part-1 synthetic docs (per document "
-                                     "and per page). The Chromium-made Arabic PDFs are `suspect_broken`."),
+        ("text_layer_synthetic.csv", ("`check_text_layer.py --pages` on the 25 part-1 synthetic docs (per document "
+                                     "and per page). The Chromium-made Arabic PDFs are `suspect_broken`.")),
     ]
 
 
@@ -351,9 +351,9 @@ def capture_f0_m5(out: Path) -> list[tuple[str, str]]:
     for name in ("dataset_coverage.md", "patient_data_check.md", "labeling_queue.md", "text_layer_external.csv"):
         shutil.copy(REPO / "reports" / name, out / name)
     return [
-        ("contact_sheet_3_per_dataset.jpg", "3 random documents from each dataset that may be committed (part-1 "
+        ("contact_sheet_3_per_dataset.jpg", ("3 random documents from each dataset that may be committed (part-1 "
                                             "synthetic, Feature 0 synthetic, ClinOCR-Bench MIT). Real or eval-only "
-                                            "sets get local-only sheets in `data/external/_contact_sheets/` (D52)."),
+                                            "sets get local-only sheets in `data/external/_contact_sheets/` (D52).")),
         ("contact_sheet_f0_types_formats.jpg", "One Feature 0 synthetic document per doc_type × source_format."),
         ("dataset_coverage.md", "Counts per dataset/split/label status and the coverage matrix (thin cells flagged)."),
         ("patient_data_check.md", "Local-OCR patient-identifier counts (no text kept)."),
@@ -375,12 +375,12 @@ def capture_f0_m6(out: Path) -> list[tuple[str, str]]:
     shutil.copy(REPO / "reports" / "ingestion_results.md", out / "mock_truth_results.md")
     shutil.copy(REPO / "reports" / "ingestion_failures.md", out / "mock_truth_failures.md")
     return [
-        ("dry_run.txt", "`make eval-ingestion DRY_RUN=1` with no keys: per-page routes summarised per dataset and the "
-                        "ESTIMATED cost of the default real run (held datasets excluded). No API calls."),
-        ("mock_truth_results.md", "Wiring check: the mock provider answered from the truth files, so every field "
-                                  "should score 100 %. NOT model results."),
-        ("mock_truth_failures.md", "The failures report format (expected vs actual JSON + thumbnail path), from the "
-                                   "wiring check."),
+        ("dry_run.txt", ("`make eval-ingestion DRY_RUN=1` with no keys: per-page routes summarised per dataset and the "
+                        "ESTIMATED cost of the default real run (held datasets excluded). No API calls.")),
+        ("mock_truth_results.md", ("Wiring check: the mock provider answered from the truth files, so every field "
+                                  "should score 100 %. NOT model results.")),
+        ("mock_truth_failures.md", ("The failures report format (expected vs actual JSON + thumbnail path), from the "
+                                   "wiring check.")),
     ]
 
 
@@ -404,8 +404,8 @@ def main(argv: list[str] | None = None) -> int:
     summary = run_pytest(out)
     manifest = json.loads((SYN / "manifest.json").read_text())
     lines = [f"# {args.milestone.upper()} results", "",
-             f"Dataset seed: `{manifest['seed']}` · generator v{manifest['generator_version']} · "
-             f"regenerate with `uv run python -m tools.capture_results --milestone {args.milestone}`", "",
+             (f"Dataset seed: `{manifest['seed']}` · generator v{manifest['generator_version']} · "
+             f"regenerate with `uv run python -m tools.capture_results --milestone {args.milestone}`"), "",
              f"**Tests:** `{summary}` (full log: [pytest.txt](pytest.txt))", "",
              "| File | What it shows |", "|---|---|"]
     lines += [f"| `{f}` | {d} |" for f, d in index]

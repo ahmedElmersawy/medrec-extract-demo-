@@ -182,7 +182,7 @@ def build_lab(doc_id: str, rng: random.Random, *, arabic_body: bool, pages: int 
 # ------------------------------------------------------------------------------------------ prescriptions
 
 def _med_line(rng: random.Random, arabic: bool, patterns: set[str], page: int) -> tuple[str, dict]:
-    name, strength, form, route_en, route_ar, kind = rng.choice(V.DRUGS)
+    name, strength, _form, route_en, route_ar, kind = rng.choice(V.DRUGS)
     freq = rng.choice(V.FREQUENCIES)
     if kind == "inhaler":
         freq = rng.choice(["2 puffs BID", "2 puffs PRN", "بخّتان مرتين يوميا"])
@@ -204,8 +204,8 @@ def _med_line(rng: random.Random, arabic: bool, patterns: set[str], page: int) -
         duration = None
     parts = [f"{name} {dosage}" if dosage else name]
     parts += [p for p in (route, freq, duration, instr) if p]
-    return " — ".join(parts), dict(name=name, dosage=dosage, route=route, frequency=freq, duration=duration,
-                                    instructions=instr, page=page)
+    return " — ".join(parts), {"name": name, "dosage": dosage, "route": route, "frequency": freq, "duration": duration,
+                                    "instructions": instr, "page": page}
 
 
 def build_rx(doc_id: str, rng: random.Random) -> FDoc:

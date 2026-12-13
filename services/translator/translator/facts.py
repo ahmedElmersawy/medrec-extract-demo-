@@ -38,7 +38,7 @@ _GROUP = re.compile(
     r"neonates?|pregnan\w*|age|aged|years?|yrs?|y/o|premenopausal|postmenopausal|follicular|luteal|"
     r"ovulat\w*|trimester)(?![a-z])"
     r"|ذكور|ذكر|إناث|اناث|أنثى|انثى|رجال|نساء|أطفال|اطفال|طفل|بالغين|بالغ|حوامل|حامل|سنة|سنوات|عمر",
-    re.I,
+    re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _QUALITATIVE = {

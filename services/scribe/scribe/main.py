@@ -22,13 +22,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartParser
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from medrec import consent as consent_rules
 from scribe import __version__, logs
 from scribe.audio import check
 from scribe.config import Settings, get_settings
 from scribe.errors import HTTP_STATUS_CODES, STATUS, ServiceError
 from scribe.fetch import fetch_bytes, resolve_host
 from scribe.pipeline import Options, build_providers, process
-from medrec import consent as consent_rules
 from scribe.providers import Http
 from scribe.schemas import (
     ConsultationResponse,

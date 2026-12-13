@@ -96,7 +96,7 @@ def finalize_result(
     policy = policy or default_policy()
     try:
         return _finalize(item, method=method, page_count=page_count, catalog=catalog, policy=policy)
-    except Exception as exc:  # fail closed
+    except Exception as exc:  # noqa: BLE001  fail closed
         return LabResult(
             test_name_raw=str(item.test_name_raw),
             test_name_canonical=None,

@@ -11,9 +11,6 @@ import anthropic
 import httpx2
 import pytest
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import LAB_EXTRACTION, make_settings, upload
-
 from app.errors import ServiceError
 from app.main import create_app
 from app.services.llm.anthropic_provider import FALLBACK_BETA, AnthropicProvider
@@ -21,6 +18,8 @@ from app.services.llm.base import CallContext, ImageInput, TextInput
 from app.services.llm.openai_provider import OpenAIProvider
 from app.services.llm.openrouter_provider import OpenRouterProvider
 from app.services.llm.prompt import extraction_schema
+from fastapi.testclient import TestClient
+from svc_helpers import LAB_EXTRACTION, make_settings, upload
 
 CTX = CallContext(request_id="r", doc_sha256="0" * 64, include_raw_text=True)
 GOOD = json.dumps(LAB_EXTRACTION)

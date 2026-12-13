@@ -57,8 +57,8 @@ def clinocr(rng: random.Random) -> list[str]:
             (d / f"{r['doc_id']}.jpg").write_bytes(r["image"]["bytes"])
             (d / f"{r['doc_id']}.txt").write_text(r["ground_truth"], encoding="utf-8")
             n += 1
-    return [f"clinocr: {n} scans (2 each: normal, handwriting, poor quality, rotated, tables, mixed) + correct text "
-            f"(.txt) -> {d.name}/"]
+    return [(f"clinocr: {n} scans (2 each: normal, handwriting, poor quality, rotated, tables, mixed) + correct text "
+            f"(.txt) -> {d.name}/")]
 
 
 def clinocr_templates(rng: random.Random) -> list[str]:

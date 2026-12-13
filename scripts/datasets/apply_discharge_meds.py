@@ -74,19 +74,19 @@ def _page(cards, keys) -> None:
            "mark{background:#d8f0ff}")
     out = [f"<!doctype html><meta charset='utf-8'><title>Check discharge medicines</title><style>{css}</style>",
            "<h1>Check the medicine answers: 16 discharge summaries</h1>",
-           "<p>Left: the document's text (open the file to see exactly what the AI will see). Right: the answer the "
+           ("<p>Left: the document's text (open the file to see exactly what the AI will see). Right: the answer the "
            "AI is scored against. <b>Rule:</b> list every drug prescribed <i>for after discharge</i>, copied as "
            "printed; anything not printed is empty. Drugs only given in hospital or mentioned in passing go in "
-           "<i>also mentioned</i>: not required, not penalised. Photos show page 1 only.</p>",
-           "<p>To fix one: edit <code>downloaded_test_data/labelling_discharge/medicines.json</code>, or tell Claude "
+           "<i>also mentioned</i>: not required, not penalised. Photos show page 1 only.</p>"),
+           ("<p>To fix one: edit <code>downloaded_test_data/labelling_discharge/medicines.json</code>, or tell Claude "
            "the file name and the change. When all are right, tell Claude: it sets <code>checked_by</code> and "
-           "rebuilds.</p>", f"<p>Status now: <b>{'checked by ' + html.escape(keys['checked_by']) if keys.get('checked_by') else 'draft, waiting for your check'}</b></p>"]
+           "rebuilds.</p>"), f"<p>Status now: <b>{'checked by ' + html.escape(keys['checked_by']) if keys.get('checked_by') else 'draft, waiting for your check'}</b></p>"]
     for i, (name, t, k) in enumerate(cards, 1):
         raw = html.escape(t["raw_text"])
         for m in k["medications"]:
             if m.get("name"):
                 raw = re.sub(re.escape(html.escape(m["name"])), lambda x: f"<mark>{x.group(0)}</mark>", raw,
-                             flags=re.I)
+                             flags=re.IGNORECASE)
         rows = "".join("<tr>" + "".join(f"<td>{html.escape(m[f]) if m.get(f) else '<span class=none>—</span>'}</td>"
                                         for f in FIELDS) + "</tr>" for m in k["medications"])
         table = (f"<table><tr>{''.join(f'<th>{f}</th>' for f in FIELDS)}</tr>{rows}</table>" if rows

@@ -74,8 +74,8 @@ def main() -> None:
         with Image.open(src) as im:
             out = args.dst / f"{src.stem}_o{tag}.heic"
             out.write_bytes(make_heic(im, tag, args.quality))
-        rows.append(dict(heic=str(out), source=str(src), exif_orientation=tag,
-                         pixels_rotated_deg=ORIENTATIONS[tag]))
+        rows.append({"heic": str(out), "source": str(src), "exif_orientation": tag,
+                         "pixels_rotated_deg": ORIENTATIONS[tag]})
         print(f"{out.name}  (orientation={tag})")
 
     with (args.dst / "heic_manifest.csv").open("w", newline="", encoding="utf-8") as f:

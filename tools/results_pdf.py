@@ -21,14 +21,13 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from reportlab.lib import colors  # noqa: E402
-from reportlab.lib.enums import TA_LEFT  # noqa: E402
-from reportlab.lib.pagesizes import A4  # noqa: E402
-from reportlab.lib.styles import ParagraphStyle  # noqa: E402
-from reportlab.lib.units import cm  # noqa: E402
-from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer,  # noqa: E402
-                                Table, TableStyle)
+import matplotlib.pyplot as plt
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import cm
+from reportlab.platypus import Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 REPO = Path(__file__).resolve().parents[1]
 LOG = REPO / "json_results" / "_test_log.jsonl"
@@ -75,7 +74,7 @@ def load() -> list[dict]:
     return list(latest.values())
 
 
-def GEMINI_COSTS() -> dict:  # noqa: N802
+def GEMINI_COSTS() -> dict:
     f = REPO / "json_results" / "_gemini_costs_v2.json"
     return json.loads(f.read_text()) if f.exists() and SET == "real_data_for_test_v2" else {}
 
@@ -161,7 +160,7 @@ def tiles(items: list[tuple[str, str]], width: float) -> Table:
     return t
 
 
-def footer(canvas, doc) -> None:  # noqa: ANN001
+def footer(canvas, doc) -> None:
     canvas.saveState()
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(colors.HexColor(MUTED))
@@ -205,8 +204,8 @@ def build_pdf(rows: list[dict]) -> None:
         f"<b>Hardest:</b> {', '.join(worst)}. These need the most work.",
         f"<b>Errors:</b> {len(errors)} file(s) failed: "
         + (", ".join(f"{r['file']} ({r['error_code'] or r['http_status']})" for r in errors) or "none") + ".",
-        "<b>The safety check works:</b> when the AI is unsure or finds nothing, the service flags the file for a "
-        f"person to check ({rev} of {len(rows)} files) instead of returning a quiet, wrong answer.",
+        ("<b>The safety check works:</b> when the AI is unsure or finds nothing, the service flags the file for a "
+        f"person to check ({rev} of {len(rows)} files) instead of returning a quiet, wrong answer."),
     ]
     if empty_labs:
         findings.append(f"<b>To fix:</b> {len(empty_labs)} lab report(s) or prescription(s) were read but no "

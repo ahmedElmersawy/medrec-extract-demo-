@@ -49,7 +49,7 @@ _AR_LETTER = re.compile(r"[ء-يٱ-ۓۺ-ۼ]")
 _AR_PRES = re.compile(r"[ﭐ-﷿ﹰ-ﻼ]")
 _AR_INDIC_DIGIT = re.compile(r"[٠-٩۰-۹]")
 _AR_WORD = re.compile(r"[ء-ي]+")
-_PUNCT_BEFORE_WORD = re.compile(r"(?:(?<=\s)|^)[.،؛:!؟](?=[\u0621-\u064A])", re.M)
+_PUNCT_BEFORE_WORD = re.compile(r"(?:(?<=\s)|^)[.،؛:!؟](?=[\u0621-\u064A])", re.MULTILINE)
 _PUNCT_AFTER_WORD = re.compile(r"(?<=[\u0621-\u064A])[.،؛:!؟]")
 _BAD_SEQ = re.compile(r"ى(?=[\u0621-\u064A])|ا[أإآ]")
 _DIACRITICS = re.compile(r"[ـً-ٰٟ]")  # tatweel + harakat
@@ -194,7 +194,7 @@ class PageVerdict:
         return asdict(self)
 
 
-def _image_coverage(page) -> float:  # noqa: ANN001 (pymupdf.Page)
+def _image_coverage(page) -> float:
     area = page.rect.width * page.rect.height or 1.0
     covered = 0.0
     for info in page.get_image_info():
@@ -204,7 +204,7 @@ def _image_coverage(page) -> float:  # noqa: ANN001 (pymupdf.Page)
     return min(1.0, covered / area)
 
 
-def _ink_ratio(page) -> float:  # noqa: ANN001
+def _ink_ratio(page) -> float:
     import pymupdf
 
     pix = page.get_pixmap(dpi=30, colorspace=pymupdf.csGRAY, alpha=False)
@@ -213,7 +213,7 @@ def _ink_ratio(page) -> float:  # noqa: ANN001
     return dark / max(1, len(samples))
 
 
-def classify_page(page, cfg: TextLayerConfig | None = None) -> PageVerdict:  # noqa: ANN001 (pymupdf.Page)
+def classify_page(page, cfg: TextLayerConfig | None = None) -> PageVerdict:
     """Decide text / vision / blank for one PDF page. Reads only this page; no disk."""
     cfg = cfg or default_config()
     tv = analyze_text(page.get_text("text"), cfg)

@@ -6,12 +6,11 @@ from __future__ import annotations
 import io
 
 import svc_docs as d
+from app.services.docx_reader import read_docx
 from docx import Document
 from docx.oxml import parse_xml
 from docx.oxml.ns import qn
 from svc_helpers import upload
-
-from app.services.docx_reader import read_docx
 
 TEXTBOX_XML = (
     '<w:r xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

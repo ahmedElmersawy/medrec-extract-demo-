@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from app.services.result import CallStats, ExtractionResult, Lab, Medication, PageRoute
 from app.services.review import review_reasons
 

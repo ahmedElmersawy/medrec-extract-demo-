@@ -30,7 +30,7 @@ class DocxContent:
     images: list[bytes] = field(default_factory=list)
 
 
-def _cell_text(cell) -> str:  # noqa: ANN001
+def _cell_text(cell) -> str:
     parts: list[str] = []
     for block in cell.iter_inner_content():
         if isinstance(block, Paragraph):
@@ -75,7 +75,7 @@ def _textbox_lines(paragraph: Paragraph) -> list[str]:
     return lines
 
 
-def _blocks(container) -> list[str]:  # noqa: ANN001 (Document body, header or footer)
+def _blocks(container) -> list[str]:
     lines: list[str] = []
     for block in container.iter_inner_content():
         if isinstance(block, Paragraph):
@@ -96,7 +96,7 @@ def _images(data: bytes) -> list[bytes]:
                 with Image.open(io.BytesIO(blob)) as im:
                     if min(im.size) >= MIN_IMAGE_SIDE:
                         out.append(blob)
-            except Exception:  # EMF/WMF and other vector formats: not page scans
+            except Exception:  # noqa: BLE001, S112  EMF/WMF and other vector formats: not page scans
                 continue
     return out
 

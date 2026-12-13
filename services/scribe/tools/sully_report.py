@@ -21,13 +21,23 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import yaml  # noqa: E402
+import matplotlib.pyplot as plt
+import yaml
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools" / "firm"))
-from firm_style import (  # noqa: E402
-    GREYS, HATCH, mpl_axes_style, mpl_setup, pdf_doc, pdf_footer, pdf_image, pdf_setup, pdf_table, pdf_tiles)
+from firm_style import (
+    GREYS,
+    HATCH,
+    mpl_axes_style,
+    mpl_setup,
+    pdf_doc,
+    pdf_footer,
+    pdf_image,
+    pdf_setup,
+    pdf_table,
+    pdf_tiles,
+)
 
 DATA = REPO / "downloaded_test_data/scribe_sully"
 PRICES = yaml.safe_load((REPO / "config/prices.yaml").read_text())["llm"]
@@ -161,7 +171,7 @@ CHARTS = [("med_recall", "Medicines found (%)", "%"), ("test_recall", "Tests fou
           ("sec", "Seconds per visit", " s")]
 
 
-def _save(fig) -> io.BytesIO:  # noqa: ANN001
+def _save(fig) -> io.BytesIO:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", facecolor="white")
     plt.close(fig)
@@ -256,45 +266,45 @@ def main() -> int:
                    ("$" + fmt(metric(a35, "cost15"), "", 3), "Per 15-minute visit, A · 3.5 Flash-Lite")], W, S),
         Paragraph("Findings", S["h"])]
     for t in [
-        f"<b>Approach A wins on Arabic.</b> Sending the audio to one Gemini model found "
+        (f"<b>Approach A wins on Arabic.</b> Sending the audio to one Gemini model found "
         f"{fmt(metric(a35, 'med_recall'), '%')} (3.5 Flash-Lite) and {fmt(metric(a38, 'med_recall'), '%')} "
         f"(3.8 Flash) of the medicines in the first run. Whisper + a text model (approach B) found "
         f"{fmt(metric(b35, 'med_recall'), '%')}: Whisper makes more mistakes in Gulf Arabic and cannot tell who is "
-        "speaking.",
-        f"<b>Gemini 3.5 Flash-Lite is the best value.</b> About {fmt(metric(a35, 'sec'), ' s')} and "
+        "speaking."),
+        (f"<b>Gemini 3.5 Flash-Lite is the best value.</b> About {fmt(metric(a35, 'sec'), ' s')} and "
         f"${fmt(metric(a35, 'cost15'), '', 3)} per 15-minute visit. 3.8 Flash is the most accurate but about 4 times "
-        "slower and 2 times the price (4 times from January 2027).",
-        "<b>No made-up items.</b> Every wrong item was really said in the visit: other people's medicines, the "
-        "doctor's examples in a question, or a past test listed as ordered.",
-        f"<b>The fixes worked.</b> After the prompt and quote-check fixes (11 December), approach B found "
+        "slower and 2 times the price (4 times from January 2027)."),
+        ("<b>No made-up items.</b> Every wrong item was really said in the visit: other people's medicines, the "
+        "doctor's examples in a question, or a past test listed as ordered."),
+        (f"<b>The fixes worked.</b> After the prompt and quote-check fixes (11 December), approach B found "
         f"{fmt(metric(fb, 'med_recall'), '%')} → {fmt(metric(ab, 'med_recall'), '%')} of the Arabic medicines and "
         f"{fmt(metric(fb, 'test_recall'), '%')} → {fmt(metric(ab, 'test_recall'), '%')} of the tests; real items "
         f"removed by the quote check fell from {int(fb['unverified'])} to {int(ab['unverified'])}. Every medicine and "
-        "test name now comes in English letters. Gemini 3.8 Flash no longer lists any of the trap items.",
-        f"<b>One point to watch.</b> Approach A's Arabic medicine score moved from "
+        "test name now comes in English letters. Gemini 3.8 Flash no longer lists any of the trap items."),
+        (f"<b>One point to watch.</b> Approach A's Arabic medicine score moved from "
         f"{fmt(metric(fa, 'med_recall'), '%')} to {fmt(metric(aa, 'med_recall'), '%')} (tests "
         f"{fmt(metric(fa, 'test_recall'), '%')} → {fmt(metric(aa, 'test_recall'), '%')}). Answers vary from run to "
-        "run on a few visits; repeated runs are needed to tell noise from a real drop.",
-        "<b>Recommendation.</b> Default: approach A with Gemini 3.5 Flash-Lite; keep 3.8 Flash as a setting. Before "
+        "run on a few visits; repeated runs are needed to tell noise from a real drop."),
+        ("<b>Recommendation.</b> Default: approach A with Gemini 3.5 Flash-Lite; keep 3.8 Flash as a setting. Before "
         "real patients: run the paid speaker-separating speech-to-text (OpenAI, ElevenLabs) and a stronger judge on "
-        "the same visits, with the owner's OK on the cost.",
+        "the same visits, with the owner's OK on the cost."),
     ]:
         st.append(bullet(t))
 
     st.append(Paragraph("What was tested", S["h"]))
     for t in [
-        "<b>Data.</b> SullyHQ/open-clinical-conversations-ar: 12 synthetic Gulf-Arabic visits (UAE and Saudi), "
+        ("<b>Data.</b> SullyHQ/open-clinical-conversations-ar: 12 synthetic Gulf-Arabic visits (UAE and Saudi), "
         "105 minutes, each with a list of clinical facts and of traps (things that must NOT go into this patient's "
         "record). SullyHQ/open-clinical-conversations (PriMock57 part): 6 role-played UK English visits, each with "
-        "the doctor's own note. No real patient data.",
-        "<b>Set-ups.</b> Approach A: the audio goes to one Gemini model that writes the transcript and the JSON. "
+        "the doctor's own note. No real patient data."),
+        ("<b>Set-ups.</b> Approach A: the audio goes to one Gemini model that writes the transcript and the JSON. "
         "Approach B: Whisper large-v3-turbo (open source, run on the Mac, $0) writes the transcript, then a Gemini "
-        "text model writes the JSON. Both run through the service's own code, with its quote check.",
-        "<b>Scoring.</b> Character error rate (CER) of the transcript is computed by code. Medicines, doses, tests "
+        "text model writes the JSON. Both run through the service's own code, with its quote check."),
+        ("<b>Scoring.</b> Character error rate (CER) of the transcript is computed by code. Medicines, doses, tests "
         "and wrong items are graded by a judge model (Gemini 3.5 Flash-Lite) against the answer key, the same judge "
-        "for every set-up. Cost uses Google's paid prices on the measured tokens; the runs used a free key.",
-        "<b>Not tested.</b> Gemini 2.5 Flash / Flash-Lite (named in the specification) and every Pro model answer "
-        "HTTP 404 on our key. OpenAI and ElevenLabs speech-to-text and Claude need paid keys.",
+        "for every set-up. Cost uses Google's paid prices on the measured tokens; the runs used a free key."),
+        ("<b>Not tested.</b> Gemini 2.5 Flash / Flash-Lite (named in the specification) and every Pro model answer "
+        "HTTP 404 on our key. OpenAI and ElevenLabs speech-to-text and Claude need paid keys."),
     ]:
         st.append(Paragraph(t, S["p"]))
 
@@ -309,14 +319,14 @@ def main() -> int:
 
     st += [PageBreak(), Paragraph("After the fixes, 11 December 2026", S["h"]), Paragraph("What changed", S["h2"])]
     for t in [
-        "<b>Prompt:</b> leave out medicines of someone else and names the doctor gives only as examples in a "
+        ("<b>Prompt:</b> leave out medicines of someone else and names the doctor gives only as examples in a "
         "question; keep medicines the doctor stops and those taken or given at home; vaccines and supplements count; "
         "names always in English letters and exactly as said (Adol stays Adol); each test as its own item; quotes "
-        "from one place only.",
-        "<b>Quote check:</b> ignores filler sounds, the Arabic article (al-), unit spellings (mg = milligrams) and "
+        "from one place only."),
+        ("<b>Quote check:</b> ignores filler sounds, the Arabic article (al-), unit spellings (mg = milligrams) and "
         "number words (thalath = 3); a quote may run over 3 transcript lines; a fuzzy match now also needs the quote's "
         "words, numbers and units, so a swapped medicine name or a wrong dose no longer passes; removed items keep "
-        "their quote for review.",
+        "their quote for review."),
     ]:
         st.append(bullet(t))
     st.append(Paragraph(f"Before and after, Gemini 3.5 Flash-Lite set-ups ({len(both)} answers scored in both runs "
@@ -364,8 +374,8 @@ def main() -> int:
         "18 visits is a small set; one visit changes a percentage a lot, and answers vary from run to run.",
         "The voices are synthetic (Arabic) or role-played (English), not real clinics.",
         "The judge is a small model of the same family as the set-ups; a person should check a sample.",
-        "The English key is the doctor's own note: it names some medicines never said in the conversation, so "
-        "English scores are too low for every set-up.",
+        ("The English key is the doctor's own note: it names some medicines never said in the conversation, so "
+        "English scores are too low for every set-up."),
         "Whisper gives no speakers, so approach B cannot tell doctor from patient (the service flags this).",
         "Free-tier speed is not paid-tier speed; seconds are indicative.",
     ]:

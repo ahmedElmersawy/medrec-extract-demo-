@@ -1,4 +1,3 @@
-import math
 
 import pytest
 
@@ -20,7 +19,7 @@ from medrec.parsing import (
         ("٦٫٨", "6.8"),  # Arabic-Indic digits + Arabic decimal separator
         ("۱۲۳", "123"),  # Eastern Arabic-Indic (Persian) digits
         ("١٣٫٥", "13.5"),
-        ("‏٤٫٠‎", "4.0"),  # bidi marks stripped
+        ("\u200f٤٫٠\u200e", "4.0"),  # bidi marks stripped
         ("12 500", "12 500"),  # NBSP -> space
         ("−2", "-2"),  # unicode minus
         ("１２", "12"),  # full-width (NFKC)

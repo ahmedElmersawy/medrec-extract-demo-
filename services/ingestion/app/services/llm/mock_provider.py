@@ -17,9 +17,9 @@ from app.services.llm.base import (
     LLMCallResult,
     LLMExtraction,
     LLMProvider,
-    parse_extraction,
     TextInput,
     Usage,
+    parse_extraction,
 )
 
 DEFAULT_FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "mock"

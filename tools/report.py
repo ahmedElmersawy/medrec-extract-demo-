@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import statistics
 import sys
 from collections import defaultdict
@@ -20,7 +21,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 REPO = Path(__file__).resolve().parent.parent
 RUNS = REPO / "data" / "runs"
@@ -78,11 +79,9 @@ def group(rows: list[dict], key: str) -> dict[str, dict]:
             "med_name_acc": sum(s["meds_matched"] for s in sc) / mt if mt else None,
             "dosage_acc": sum(s["med_dosage_ok"] for s in sc) / mt if mt else None,
             "freq_acc": sum(s["med_frequency_ok"] for s in sc) / mt if mt else None,
-            "doctype_acc": (lambda xs: sum(xs) / len(xs) if xs else None)(
-                [s["doc_type_ok"] for s in sc if s["doc_type_ok"] is not None]),
+            "doctype_acc": _mean([s["doc_type_ok"] for s in sc if s["doc_type_ok"] is not None]),
             "review_rate": sum(1 for r in ok if r["needs_review"]) / len(ok) if ok else None,
-            "cer": (lambda xs: statistics.mean(xs) if xs else None)(
-                [s["raw_text_cer"] for s in sc if s.get("raw_text_cer") is not None]),
+            "cer": _mean([s["raw_text_cer"] for s in sc if s.get("raw_text_cer") is not None]),
             "valid_json": len(ok) / (len(rs) - expected_errors) if len(rs) - expected_errors else None,
             "errors": {e: sum(1 for r in rs if r["error_code"] == e) for e in {r["error_code"] for r in rs} if e},
             "p50": pctl(per_page, 0.5), "p95": pctl(per_page, 0.95), "per_page": per_page,
@@ -96,11 +95,11 @@ def group(rows: list[dict], key: str) -> dict[str, dict]:
     return out
 
 
-def order(keys) -> list[str]:  # noqa: ANN001
+def order(keys) -> list[str]:
     return sorted(keys, key=lambda k: (FORMAT_ORDER.index(k) if k in FORMAT_ORDER else 99, k))
 
 
-def style(ax, title: str, xlabel: str = "") -> None:  # noqa: ANN001
+def style(ax, title: str, xlabel: str = "") -> None:
     ax.set_title(title, loc="left", fontsize=12, color=INK, pad=10)
     ax.set_xlabel(xlabel, color=MUTED, fontsize=9)
     for s in ("top", "right", "left"):
@@ -222,16 +221,19 @@ def charts(stats: dict) -> list[tuple[str, str]]:
         fig.savefig(CHARTS / "route_mix.png")
         plt.close(fig)
         made.append(("route_mix.png", "Route mix"))
-    errs = {k: sum(stats[k]["errors"].values()) / stats[k]["docs"] for k in stats}
-    for k in stats:
-        stats[k]["error_rate"] = errs[k]
+    for st in stats.values():
+        st["error_rate"] = sum(st["errors"].values()) / st["docs"]
     hbar(stats, "error_rate", "Errors (share of documents; negatives expected to error)", "errors.png")
     made.append(("errors.png", "Errors"))
     return made
 
 
-def fmt(v, kind: str = "pct") -> str:  # noqa: ANN001
-    if v is None or v != v:
+def _mean(xs: list) -> float | None:
+    return statistics.mean(xs) if xs else None
+
+
+def fmt(v, kind: str = "pct") -> str:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
         return "—"
     return {"pct": f"{v:.1%}", "s": f"{v / 1000:.1f}", "n": f"{v:,.0f}", "usd": f"${v:.4f}",
             "k": f"${v * 1000:.2f}"}[kind]

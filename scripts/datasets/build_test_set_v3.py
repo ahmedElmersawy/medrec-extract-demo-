@@ -145,7 +145,7 @@ def synthmedic(n: int) -> int:
         text = f.read_text(encoding="utf-8")
         secs: list[tuple[str, str]] = []
         for block in re.split(r"\n\s*\n", text):
-            block = re.sub(r"\*\*|^#+\s*", "", block.strip(), flags=re.M)
+            block = re.sub(r"\*\*|^#+\s*", "", block.strip(), flags=re.MULTILINE)
             if block:
                 head, _, body = block.partition("\n")
                 secs.append((head.strip(), body.strip()) if body else ("", head.strip()))
@@ -276,7 +276,7 @@ def behaviour() -> dict:
     px = stripes.load()
     for y in range(H):
         v = int(28 * (1 + __import__("math").sin(y / 2.3 + (y // 40) * 0.7)))
-        for x in range(0, W):
+        for x in range(W):
             px[x, y] = v
     im = Image.composite(Image.new("RGB", (W, H), (20, 30, 60)), im, stripes)
     photo_look(im).save(d / "screen_photo_03_digital_en.jpg", quality=75)

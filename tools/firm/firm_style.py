@@ -28,7 +28,7 @@ TTF = {  # reportlab name -> file. Aptos Display is not installed on this Mac: P
 
 # ---------------------------------------------------------------- PDF (reportlab)
 
-def pdf_setup():  # noqa: ANN201
+def pdf_setup():
     """Register the fonts and return (styles, helpers) for reportlab documents."""
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT
@@ -69,7 +69,7 @@ def pdf_setup():  # noqa: ANN201
     return S, letter, inch
 
 
-def pdf_table(rows: list[list], widths: list[float], S: dict, header: bool = True):  # noqa: ANN201
+def pdf_table(rows: list[list], widths: list[float], S: dict, header: bool = True):
     """The house table: thin black frame on every cell, bold header row repeated on each page, no fill."""
     from reportlab.lib import colors
     from reportlab.platypus import Paragraph, Table, TableStyle
@@ -83,7 +83,7 @@ def pdf_table(rows: list[list], widths: list[float], S: dict, header: bool = Tru
     return t
 
 
-def pdf_tiles(items: list[tuple[str, str]], width: float, S: dict):  # noqa: ANN201
+def pdf_tiles(items: list[tuple[str, str]], width: float, S: dict):
     """Headline numbers in a row of framed boxes."""
     from reportlab.lib import colors
     from reportlab.platypus import Paragraph, Table, TableStyle
@@ -97,13 +97,13 @@ def pdf_tiles(items: list[tuple[str, str]], width: float, S: dict):  # noqa: ANN
     return t
 
 
-def pdf_footer(title: str):  # noqa: ANN201
+def pdf_footer(title: str):
     """Footer on every page: firm, document title, page number (same as the Word documents)."""
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.units import inch
 
-    def draw(canvas, doc) -> None:  # noqa: ANN001
+    def draw(canvas, doc) -> None:
         canvas.saveState()
         canvas.setFont("Aptos", SMALL_PT)
         canvas.setFillColor(colors.black)
@@ -116,7 +116,7 @@ def pdf_footer(title: str):  # noqa: ANN201
     return draw
 
 
-def pdf_doc(path: Path, title: str):  # noqa: ANN201
+def pdf_doc(path: Path, title: str):
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.units import inch
     from reportlab.platypus import SimpleDocTemplate
@@ -125,9 +125,9 @@ def pdf_doc(path: Path, title: str):  # noqa: ANN201
                              bottomMargin=inch, title=title, author=FIRM)
 
 
-def pdf_image(buf, width: float):  # noqa: ANN001, ANN201
-    from reportlab.platypus import Image
+def pdf_image(buf, width: float):
     from PIL import Image as PILImage
+    from reportlab.platypus import Image
 
     w, h = PILImage.open(buf).size
     buf.seek(0)
@@ -147,7 +147,7 @@ def mpl_setup() -> None:
                                 "axes.edgecolor": "black", "axes.titleweight": "bold"})
 
 
-def mpl_axes_style(ax) -> None:  # noqa: ANN001
+def mpl_axes_style(ax) -> None:
     ax.grid(axis="x", color="#d9d9d9", linewidth=0.6)
     ax.set_axisbelow(True)
     for s in ("top", "right", "left"):
@@ -158,7 +158,7 @@ def mpl_axes_style(ax) -> None:  # noqa: ANN001
 
 # ---------------------------------------------------------------- Excel (openpyxl)
 
-def xlsx_styles():  # noqa: ANN201
+def xlsx_styles():
     from openpyxl.styles import Alignment, Border, Font, Side
 
     thin = Side(style="thin", color=BLACK)

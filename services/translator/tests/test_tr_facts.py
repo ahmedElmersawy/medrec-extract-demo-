@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from translator.facts import lab_facts, range_depends_on_group
 
 

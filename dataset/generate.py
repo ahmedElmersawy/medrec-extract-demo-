@@ -19,14 +19,25 @@ from datetime import date
 from pathlib import Path
 
 import cv2
-import pymupdf as fitz
 import numpy as np
+import pymupdf as fitz
 from jinja2 import Environment, FileSystemLoader
 
 from dataset import degrade
 from dataset.render import render_pdf
 from dataset.spec import (
-    PANEL_TITLES, PANELS, Page, Report, Row, Section, Style, T, make_row, random_dates, random_people, to_ar,
+    PANEL_TITLES,
+    PANELS,
+    Page,
+    Report,
+    Row,
+    Section,
+    Style,
+    T,
+    make_row,
+    random_dates,
+    random_people,
+    to_ar,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -138,14 +149,14 @@ def narrative_pages(kind: str, style: Style, rng: random.Random, n: list[int]) -
     egfr = T("egfr", "eGFR", "معدل الترشيح الكبيبي", "mL/min/1.73m²", "gt", 60, None, 0)
     if kind == "discharge_en":
         paras = [
-            ["Fictional case prepared for software testing. The patient was admitted for evaluation of fatigue "
-             "and intermittent dizziness of two weeks' duration. Vital signs were stable throughout the stay."],
+            [("Fictional case prepared for software testing. The patient was admitted for evaluation of fatigue "
+             "and intermittent dizziness of two weeks' duration. Vital signs were stable throughout the stay.")],
             ["Admission laboratory work showed ", row("hemoglobin"), ", ", row("wbc"), " and ", row("platelets"),
              ". Repeat testing on day two was not required."],
             ["Renal function: ", row("creatinine"), " with ", row("potassium"), ". ", row("sodium", False),
              " was recorded on the point-of-care analyser."],
-            ["The patient was discharged in stable condition with a follow-up appointment in the outpatient clinic. "
-             "Medication reconciliation was completed by the ward pharmacist."],
+            [("The patient was discharged in stable condition with a follow-up appointment in the outpatient clinic. "
+             "Medication reconciliation was completed by the ward pharmacist.")],
         ]
         return [Page("narrative", paragraphs=paras, narrative_title="DISCHARGE SUMMARY")]
     if kind == "radiology_en":
@@ -155,8 +166,8 @@ def narrative_pages(kind: str, style: Style, rng: random.Random, n: list[int]) -
             ["Examination: CT abdomen and pelvis with intravenous contrast (fictional report for software testing)."],
             ["Clinical information: abdominal discomfort. Pre-contrast renal check: ", row("creatinine"), "; ", e,
              ". Contrast was administered without immediate complication."],
-            ["Findings: The liver, spleen and pancreas are of normal size and attenuation. No focal lesion is "
-             "identified. The kidneys enhance symmetrically. No free fluid. Bowel loops are unremarkable."],
+            [("Findings: The liver, spleen and pancreas are of normal size and attenuation. No focal lesion is "
+             "identified. The kidneys enhance symmetrically. No free fluid. Bowel loops are unremarkable.")],
             ["Impression: No acute abnormality on this synthetic study."],
         ]
         return [Page("narrative", paragraphs=paras, narrative_title="RADIOLOGY REPORT")]
@@ -226,7 +237,7 @@ def _page_rgb(page: fitz.Page, dpi: int) -> np.ndarray:
 def _image_pdf(pages: list[np.ndarray], out: Path) -> None:
     doc = fitz.open()
     for img in pages:
-        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        _ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
         page = doc.new_page(width=595.28, height=841.89)
         page.insert_image(page.rect, stream=buf.tobytes())
     doc.save(out, garbage=4, deflate=True)

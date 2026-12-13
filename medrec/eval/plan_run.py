@@ -21,12 +21,20 @@ import json
 import re
 from collections import Counter
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from medrec import REPO_ROOT
-from medrec.eval.ingestion import (RUNS, CachingProvider, Settings, _part1_expected_date, aggregate, pct, plan,
-                                   print_plan, run)
+from medrec.eval.ingestion import (
+    RUNS,
+    CachingProvider,
+    Settings,
+    _part1_expected_date,
+    aggregate,
+    plan,
+    print_plan,
+    run,
+)
 from medrec.eval.scoring import DocScore, ntext, score_document
 
 DL = REPO_ROOT / "downloaded_test_data"
@@ -178,9 +186,9 @@ def mock_fixtures(rows: list[dict]) -> Path:
 def report(rows, recs, scores: dict[str, DocScore], recall: dict[str, float], run_dir: Path, mode: str) -> str:
     beh = [(r, scores[r["doc_id"]]) for r in rows if r["doc_id"] in scores and scores[r["doc_id"]].expected_ok is not None]
     rc = [recall[r["doc_id"]] for r in rows if r["doc_id"] in recall]
-    lines = [f"# Test-plan run: {mode} ({datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC})", "",
-             f"`{run_dir.relative_to(REPO_ROOT)}` · {len(rows)} documents · "
-             f"cost ${sum(r['cost_usd'] for r in recs):.3f}", "",
+    lines = [f"# Test-plan run: {mode} ({datetime.now(UTC):%Y-%m-%d %H:%M UTC})", "",
+             (f"`{run_dir.relative_to(REPO_ROOT)}` · {len(rows)} documents · "
+             f"cost ${sum(r['cost_usd'] for r in recs):.3f}"), "",
              "**Silent-error rate** = documents with a wrong or invented value that were NOT flagged for review.", "",
              "## By group", ""] + aggregate(rows, recs, scores, "dataset") + \
             ["", "## By how the file arrived", ""] + aggregate(rows, recs, scores, "source_format") + [""]
@@ -189,8 +197,8 @@ def report(rows, recs, scores: dict[str, DocScore], recall: dict[str, float], ru
         lines += ["## Refuse / flag behaviour", "", f"{len(beh) - len(bad)}/{len(beh)} as expected"
                   + (": failed " + ", ".join(f"`{b}`" for b in bad) if bad else ""), ""]
     if rc:
-        lines += ["## Text found (pathology, partial keys)", "", f"mean recall {100 * sum(rc) / len(rc):.1f}% "
-                  f"over {len(rc)} documents", ""]
+        lines += ["## Text found (pathology, partial keys)", "", (f"mean recall {100 * sum(rc) / len(rc):.1f}% "
+                  f"over {len(rc)} documents"), ""]
     (run_dir / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return "\n".join(lines)
 
@@ -259,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     provider, choice = build_provider(settings)
     if choice.name != "mock":
         provider = CachingProvider(provider, settings)
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-plan-" + re.sub(r"[^\w.-]+", "_", mode)
+    run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S") + "-plan-" + re.sub(r"[^\w.-]+", "_", mode)
     run_dir = RUNS / run_id
     recs = run(rows, settings, provider, choice, run_dir, args.profile)
 

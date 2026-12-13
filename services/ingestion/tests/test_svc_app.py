@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import pytest
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import make_settings, upload
-
 from app.main import create_app
 from app.services.llm import resolve_provider
+from fastapi.testclient import TestClient
+from svc_helpers import make_settings, upload
 
 
 def test_health_reports_mock_fallback(client):

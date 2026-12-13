@@ -7,7 +7,6 @@ from types import SimpleNamespace as NS
 
 import pytest
 from tr_helpers import tr_settings
-
 from translator.errors import ProviderFailed
 from translator.llm.anthropic import AnthropicExplainer
 from translator.llm.base import AskItem, answer_schema

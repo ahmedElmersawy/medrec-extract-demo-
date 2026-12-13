@@ -107,7 +107,7 @@ def _in_scope(page: int | None, pages: set[int] | None) -> bool:
     return pages is None or (page in pages)
 
 
-def match(truth: list[dict], pred: list[dict], key_t, key_p, sim) -> list[tuple[int, int]]:  # noqa: ANN001
+def match(truth: list[dict], pred: list[dict], key_t, key_p, sim) -> list[tuple[int, int]]:
     cands = []
     for i, t in enumerate(truth):
         for j, p in enumerate(pred):
@@ -152,7 +152,7 @@ def score_document(doc_id: str, truth: dict, pred: dict | None, *, error_code: s
         t_labs = [r for r in truth.get("results", []) if _in_scope(r.get("page"), pages)]
         p_labs = [x for x in pred.get("labs", []) if _in_scope(x.get("page"), pages)]
         sim = lambda t, p: name_sim(t.get("test_name_raw"), p.get("test_name"), t.get("unit_raw"), p.get("unit")) \
-            + (1 if nval(t.get("value_raw")) == nval(p.get("value")) else 0)  # noqa: E731
+            + (1 if nval(t.get("value_raw")) == nval(p.get("value")) else 0)
         pairs = match(t_labs, p_labs, None, None, sim)
         s.labs_truth, s.labs_matched = len(t_labs), len(pairs)
         for i, j in pairs:

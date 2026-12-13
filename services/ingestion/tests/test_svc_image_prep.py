@@ -5,9 +5,9 @@ from __future__ import annotations
 import io
 
 import pytest
+from app.services.image_prep import prepare_images
 from PIL import Image
 
-from app.services.image_prep import prepare_images
 from tests.test_to_heic import _mod as to_heic
 from tests.test_to_heic import marker_corner, upright_page
 

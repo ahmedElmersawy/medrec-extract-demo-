@@ -6,7 +6,6 @@ import hashlib
 import time
 
 from app import logs
-from medrec import consent as consent_rules
 from app.config import Settings
 from app.errors import ServiceError
 from app.mapper import to_public, to_public_v1
@@ -19,6 +18,7 @@ from app.services.llm import ProviderChoice
 from app.services.llm.base import CallContext, LLMProvider
 from app.services.result import STRUCTURED, ExtractionResult
 from app.services.review import review_reasons
+from medrec import consent as consent_rules
 
 
 def process_document_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Settings,

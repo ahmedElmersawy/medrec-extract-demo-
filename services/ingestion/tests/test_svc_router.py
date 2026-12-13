@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pymupdf
 import pytest
+from app.services.router_engine import route_pdf
 from svc_helpers import upload
 
-from app.services.router_engine import route_pdf
 from tests import pdf_fixtures as F
 
 

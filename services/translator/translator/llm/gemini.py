@@ -7,7 +7,7 @@ from typing import Any
 
 from translator.config import Settings
 from translator.errors import ProviderFailed
-from translator.llm.base import AskItem, ExplainResult, Explainer, answer_schema, parse_answer
+from translator.llm.base import AskItem, Explainer, ExplainResult, answer_schema, parse_answer
 from translator.llm.prompt import SYSTEM_PROMPT, user_message
 
 
@@ -33,7 +33,7 @@ class GeminiExplainer(Explainer):
             try:
                 resp = self.client.models.generate_content(model=self.model, contents=[user_message(items, language)],
                                                            config=cfg)
-            except Exception as e:  # noqa: BLE001 - the SDK raises several unrelated types
+            except Exception as e:
                 raise ProviderFailed("provider_error") from e
             um = getattr(resp, "usage_metadata", None)
             tin += getattr(um, "prompt_token_count", 0) or 0

@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, Resp
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import ServiceError
-from medrec import consent as consent_rules
 from app.pipeline import process_document_pipeline
 from app.schemas import (
     EmailDocument,
@@ -22,6 +21,7 @@ from app.security import require_internal_key
 from app.services import email_intake, filetype, health_links
 from app.services.fetch import fetch_bytes
 from app.services.fhir_reader import looks_like_fhir
+from medrec import consent as consent_rules
 
 ERRORS = {code: {"model": ErrorResponse} for code in (400, 401, 413, 415, 422, 500, 502, 504)}
 

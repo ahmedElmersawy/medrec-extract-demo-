@@ -27,7 +27,7 @@ _BANNED_EN = re.compile(
     r"|\b(?:stop|start|increase|decrease|reduce|double|skip) (?:taking|the dose|your dose|your medicine|this medicine)\b"
     r"|\bdos(?:e|es|age|ing)\b|\b\d+\s*(?:mg|mcg|µg|ml|g|iu|units?)\b"
     r"|\bno need to see\b|\bnothing to worry\b|\bnot serious\b|\bdangerous\b|\bemergency\b|\bcancer\b",
-    re.I,
+    re.IGNORECASE,
 )
 _BANNED_AR = re.compile(
     r"لديك (?:مرض|داء|نقص|التهاب|سرطان)|أنت مصاب|انت مصاب|مصاب ب|تشخيص|يؤكد|"
@@ -39,8 +39,8 @@ _LATIN = re.compile(r"[A-Za-z]")
 # Letters from the Arabic Unicode block that are not used in Modern Standard Arabic (Persian/Urdu/other
 # letters). A model writing them is producing garbled Arabic (seen in testing: "صڭة").
 _ODD_ARABIC = re.compile(r"[\u0600-\u06FF]")
-_STANDARD_ARABIC = set(chr(c) for c in range(0x0621, 0x063B)) | set(chr(c) for c in range(0x0640, 0x0653)) | {
-    "\u0670", "\u060C", "\u061B", "\u061F", "\u066A", "\u066B", "\u066C"} | set(chr(c) for c in range(0x0660, 0x066A))
+_STANDARD_ARABIC = {chr(c) for c in range(0x0621, 0x063B)} | {chr(c) for c in range(0x0640, 0x0653)} | {
+    "\u0670", "\u060C", "\u061B", "\u061F", "\u066A", "\u066B", "\u066C"} | {chr(c) for c in range(0x0660, 0x066A)}
 
 
 def check_text(text: str | None, language: str, *, item_texts: tuple[str | None, ...]) -> str | None:

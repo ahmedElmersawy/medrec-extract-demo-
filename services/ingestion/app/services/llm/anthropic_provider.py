@@ -17,10 +17,10 @@ from app.services.llm.base import (
     CallContext,
     ImageInput,
     LLMCallResult,
-    parse_extraction,
     LLMProvider,
     TextInput,
     Usage,
+    parse_extraction,
 )
 from app.services.llm.prompt import SYSTEM_PROMPT, extraction_schema, image_instruction, text_user_message
 
@@ -74,7 +74,7 @@ class AnthropicProvider(LLMProvider):
             raise ServiceError("provider_error", f"Model provider error (HTTP {e.status_code}).") from e
 
     @staticmethod
-    def _parse(msg: Any, profile: str = "v1.1"):  # noqa: ANN205
+    def _parse(msg: Any, profile: str = "v1.1"):
         if msg.stop_reason == "refusal":
             raise ServiceError("provider_error", "The model declined to process this document.")
         if msg.stop_reason == "max_tokens":

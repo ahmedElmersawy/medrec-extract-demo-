@@ -66,7 +66,7 @@ def _merge(result: ExtractionResult, answers: list[tuple[LLMCallResult, list[int
         result.report_date_original = result.report_date_original or ext.report_date_original
         result.handwriting_present |= ext.handwriting_present
 
-        def fix_page(p: int) -> int:
+        def fix_page(p: int, allowed: set[int] = allowed, pages: list[int] = pages) -> int:
             if p in allowed:
                 return p
             if len(pages) == 1:  # single-page call: the item can only be on that page

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from translator.safety import check_text
 
 OK_EN = "This test measures the protein in red blood cells that carries oxygen around the body."

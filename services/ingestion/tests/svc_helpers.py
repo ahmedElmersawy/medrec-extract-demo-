@@ -6,9 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from app.config import Settings
+from fastapi.testclient import TestClient
 
 KEY = "test-internal-key-123"
 

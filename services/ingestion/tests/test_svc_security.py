@@ -5,11 +5,10 @@ from __future__ import annotations
 import hmac
 
 import svc_docs as d
-from fastapi.testclient import TestClient
-from svc_helpers import KEY, make_settings, upload
-
 from app import security
 from app.main import create_app
+from fastapi.testclient import TestClient
+from svc_helpers import KEY, make_settings, upload
 
 
 def test_missing_key_401(client):

@@ -33,7 +33,7 @@ _DIGIT_MAP.update(
     }
 )
 # Bidi controls and zero-width characters that PDF/OCR text often carries.
-_INVISIBLES = re.compile("[​-‏؜‪-‮⁦-⁩﻿]")
+_INVISIBLES = re.compile("[\u200b-\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def normalize_digits(text: str) -> str:
@@ -104,10 +104,10 @@ _QUALIFIERS = [
     (re.compile(r"^(>=|≥|=>)\s*"), ">="),
     (re.compile(r"^<\s*"), "<"),
     (re.compile(r"^>\s*"), ">"),
-    (re.compile(r"^(less than|below|أقل من|اقل من)\s*", re.I), "<"),
-    (re.compile(r"^(more than|greater than|above|أكثر من|اكثر من)\s*", re.I), ">"),
+    (re.compile(r"^(less than|below|أقل من|اقل من)\s*", re.IGNORECASE), "<"),
+    (re.compile(r"^(more than|greater than|above|أكثر من|اكثر من)\s*", re.IGNORECASE), ">"),
 ]
-_TRAILING_FLAG = re.compile(r"(\s*[*!↑↓]+|\s+(?:HH|LL|H|L|HIGH|LOW))$", re.I)
+_TRAILING_FLAG = re.compile(r"(\s*[*!↑↓]+|\s+(?:HH|LL|H|L|HIGH|LOW))$", re.IGNORECASE)
 
 
 def parse_value(raw: str | None) -> ParsedValue:
@@ -149,12 +149,12 @@ class ParsedRange:
 
 
 _SEP = r"(?:-|–|—|~|to|إلى|الى|حتى)"
-_RANGE_BETWEEN = re.compile(rf"^({_NUM_TOKEN})\s*{_SEP}\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.I)
+_RANGE_BETWEEN = re.compile(rf"^({_NUM_TOKEN})\s*{_SEP}\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.IGNORECASE)
 _RANGE_UPPER = re.compile(
-    rf"^(<=|≤|=<|<|up\s*to|upto|less than|below|أقل من|اقل من|حتى)\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.I
+    rf"^(<=|≤|=<|<|up\s*to|upto|less than|below|أقل من|اقل من|حتى)\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.IGNORECASE
 )
 _RANGE_LOWER = re.compile(
-    rf"^(>=|≥|=>|>|more than|greater than|above|أكثر من|اكثر من)\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.I
+    rf"^(>=|≥|=>|>|more than|greater than|above|أكثر من|اكثر من)\s*({_NUM_TOKEN})(?:\s*[^\d\s].*)?$", re.IGNORECASE
 )
 _LABEL = re.compile(r"^[^\d<>≤≥=+\-.]*?[:：]\s*")
 
@@ -171,13 +171,13 @@ def parse_ref_range(raw: str | None) -> ParsedRange:
         return fail("empty")
     s = normalize_digits(raw).strip().strip("()[]{} ")
     rules: list[str] = []
-    if re.search(r"[;\n|]", s) or len(re.findall(r"\b(male|female|men|women)\b|ذكور|إناث|اناث", s, re.I)) > 1:
+    if re.search(r"[;\n|]", s) or len(re.findall(r"\b(male|female|men|women)\b|ذكور|إناث|اناث", s, re.IGNORECASE)) > 1:
         return fail("multiple_ranges")
     m = _LABEL.match(s)
     if m:
         s = s[m.end():]
         rules.append("stripped_label")
-    s = re.sub(r"^(?:from|من)\s+", "", s, flags=re.I)
+    s = re.sub(r"^(?:from|من)\s+", "", s, flags=re.IGNORECASE)
 
     if m := _RANGE_BETWEEN.match(s):
         lo, r1, e1 = _to_float(m.group(1))
@@ -290,7 +290,7 @@ def _hijri_to_gregorian(y: int, m: int, d: int) -> date | None:
         from hijridate import Hijri
 
         return Hijri(y, m, d).to_gregorian()
-    except Exception:
+    except Exception:  # noqa: BLE001  any impossible Hijri date: no Gregorian date (fail closed)
         return None
 
 
@@ -321,8 +321,8 @@ def parse_date(raw: str | None) -> ParsedDate:
             return _build(y, a, b, ["mdy_inferred_day_gt_12"])
         rule = "dmy" if a > 12 else "dmy_assumed_ambiguous"
         return _build(y, b, a, [rule])
-    if m := re.search(rf"(\d{{1,2}})[\s\-/.]*({_MONTH_ALT})[\s\-/.,]*(\d{{4}})", s, re.I):
+    if m := re.search(rf"(\d{{1,2}})[\s\-/.]*({_MONTH_ALT})[\s\-/.,]*(\d{{4}})", s, re.IGNORECASE):
         return _build(int(m[3]), _MONTHS[m[2].lower()], int(m[1]), ["d_monthname_y"])
-    if m := re.search(rf"({_MONTH_ALT})[\s\-/.]*(\d{{1,2}}),?[\s\-/.]*(\d{{4}})", s, re.I):
+    if m := re.search(rf"({_MONTH_ALT})[\s\-/.]*(\d{{1,2}}),?[\s\-/.]*(\d{{4}})", s, re.IGNORECASE):
         return _build(int(m[3]), _MONTHS[m[1].lower()], int(m[2]), ["monthname_d_y"])
     return ParsedDate(None, (), "unparsed")

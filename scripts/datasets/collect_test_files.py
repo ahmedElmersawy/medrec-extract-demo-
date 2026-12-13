@@ -59,14 +59,14 @@ def main() -> int:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    parts = ["<!doctype html><meta charset='utf-8'><title>AI test files</title><style>body{font:14px -apple-system,"
+    parts = [("<!doctype html><meta charset='utf-8'><title>AI test files</title><style>body{font:14px -apple-system,"
              "sans-serif;margin:24px;color:#1d2329}h2{margin-top:32px}table{border-collapse:collapse;width:100%}"
              "td,th{border-bottom:1px solid #e3e7eb;padding:6px;text-align:left;vertical-align:top}"
-             "img{max-width:160px;max-height:120px}.held{color:#b8321d}.muted{color:#5f6b76}</style>",
-             f"<h1>AI test files</h1><p class='muted'>{sum('_holdout' not in r['category'] for r in rows)} files used "
+             "img{max-width:160px;max-height:120px}.held{color:#b8321d}.muted{color:#5f6b76}</style>"),
+             (f"<h1>AI test files</h1><p class='muted'>{sum('_holdout' not in r['category'] for r in rows)} files used "
              f"in testing, {sum('_holdout' in r['category'] for r in rows)} holdout files kept out. Click a name to "
              "open it; the answer is the .json next to it. <span class='held'>Held</span> = shows real names, not "
-             "sent to any AI until cleared.</p>"]
+             "sent to any AI until cleared.</p>")]
     for cat in sorted({r["category"] for r in rows}):
         rs = [r for r in rows if r["category"] == cat]
         parts.append(f"<h2>{html.escape(cat)} ({len(rs)})</h2><table><tr><th>Preview</th><th>File</th><th>Arrives as"

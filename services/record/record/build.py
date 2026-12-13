@@ -10,7 +10,6 @@ from decimal import Decimal
 
 from medrec.catalog import default_catalog, normalize_name, normalize_unit
 from medrec.parsing import normalize_digits, parse_value
-
 from record.errors import ServiceError
 from record.schemas import (
     AllergyEntry,

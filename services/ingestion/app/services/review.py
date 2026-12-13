@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from medrec.catalog import normalize_name, normalize_unit
-from medrec.parsing import normalize_digits
-
 from app.services.result import ExtractionResult
 from app.services.router_engine import GARBLED_REASONS
+from medrec.catalog import normalize_name, normalize_unit
+from medrec.parsing import normalize_digits
 
 PLACEHOLDERS = {"", "-", "--", "—", "–", "n/a", "na", "null", "none", "nil", "."}
 
