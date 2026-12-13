@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.openai.com/v1"  # OpenRouter, DeepSeek, Gemini's OpenAI endpoint...
     audio_provider: Literal["mock", "gemini"] = "mock"
     audio_model: str = ""
+    # PDPL consent: with any real provider set, the request needs X-Patient-Consent with "ai", plus "abroad"
+    # unless every provider used runs in Saudi Arabia (e.g. a local Whisper server): then set this to false.
+    ai_provider_abroad: bool = True
 
     openai_api_key: SecretStr | None = _key("OPENAI_API_KEY")
     elevenlabs_api_key: SecretStr | None = _key("ELEVENLABS_API_KEY")

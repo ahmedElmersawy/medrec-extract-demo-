@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 
+import pytest
 from tr_helpers import H, tr_client
-
 from translator.errors import ProviderFailed
-from translator.llm.base import Answer, AnswerItem, AskItem, ExplainResult, Explainer
+from translator.llm.base import Answer, AnswerItem, AskItem, Explainer, ExplainResult
 
 URL = "/api/v1/ai/translate-report"
 
@@ -160,3 +160,19 @@ def test_health(client):
 def test_missing_key_falls_back_to_mock():
     j = tr_client(llm_provider="anthropic").get("/health").json()
     assert j["provider"] == "mock" and j["provider_fallback_to_mock"] is True
+
+
+@pytest.mark.parametrize("consent", [None, "store", "ai"])
+def test_no_ai_text_without_consent(consent):
+    rec = Recorder()
+    headers = {"X-Internal-API-Key": H["X-Internal-API-Key"]} | ({"X-Patient-Consent": consent} if consent else {})
+    j = tr_client(rec).post(URL, json={"report": REPORT, "language": "en"}, headers=headers).json()
+    assert rec.seen == [] and "ai_explanations_unavailable: no_patient_consent" in j["warnings"]
+    assert len(j["labs"]) == 3  # every fact is still there
+
+
+def test_provider_in_saudi_arabia_needs_only_ai():
+    rec = Recorder()
+    headers = {"X-Internal-API-Key": H["X-Internal-API-Key"], "X-Patient-Consent": "ai"}
+    tr_client(rec, ai_provider_abroad=False).post(URL, json={"report": REPORT, "language": "en"}, headers=headers)
+    assert rec.seen

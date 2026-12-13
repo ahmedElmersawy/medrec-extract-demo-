@@ -14,8 +14,8 @@ COPY services/brief/requirements.in services/brief/requirements.in
 RUN pip install -r services/brief/requirements.in
 
 COPY services/brief/brief/ services/brief/brief/
-# Only the identifier masking of the shared package (standard library only).
-COPY medrec/__init__.py medrec/deid.py medrec/
+# Only the identifier masking and consent rules of the shared package (standard library only).
+COPY medrec/__init__.py medrec/deid.py medrec/consent.py medrec/
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin svc
 USER svc

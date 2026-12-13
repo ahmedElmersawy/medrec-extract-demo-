@@ -9,7 +9,7 @@ from translator.llm.base import Explainer
 from translator.main import create_app
 
 KEY = "test-internal-key"
-H = {"X-Internal-API-Key": KEY}
+H = {"X-Internal-API-Key": KEY, "X-Patient-Consent": "store,ai,abroad"}  # tests use made-up reports
 
 
 def tr_settings(**kw) -> Settings:

@@ -348,7 +348,8 @@
     const t0 = performance.now();
     try {
       const r = await fetch(url + (url.includes("?") ? "&" : "?") + "profile=" + encodeURIComponent($("profile").value), {
-        method: "POST", headers: { "X-Internal-API-Key": code.value }, body: fd,
+        // Team test page, test documents only: it sends every consent switch. The real app sends the patient's own choices.
+        method: "POST", headers: { "X-Internal-API-Key": code.value, "X-Patient-Consent": "store,ai,abroad" }, body: fd,
       });
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       const text = await r.text();

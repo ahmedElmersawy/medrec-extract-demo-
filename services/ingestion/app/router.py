@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.errors import ServiceError
+from medrec import consent as consent_rules
 from app.pipeline import process_document_pipeline
 from app.schemas import (
     EmailDocument,
@@ -27,12 +28,24 @@ ERRORS = {code: {"model": ErrorResponse} for code in (400, 401, 413, 415, 422, 5
 api = APIRouter(prefix="/api/v1/ai", tags=["ingestion"], dependencies=[Depends(require_internal_key)])
 
 
+def patient_consent(value: str | None = Header(
+        None, alias=consent_rules.HEADER,
+        description="The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document "
+                    "goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. "
+                    "FHIR, Apple Health and health links are read by code and do not need it.")) -> frozenset[str]:
+    try:
+        return consent_rules.parse(value)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+
+
 def _run(request: Request, data: bytes, document_id: str | None, include_raw_text: bool | None,
-         profile: str | None, response: Response) -> IngestResponse | IngestResponseV1:
+         profile: str | None, response: Response, consent: frozenset[str] = frozenset(),
+         ) -> IngestResponse | IngestResponseV1:
     state = request.app.state
     out = process_document_pipeline(data, settings=state.settings, provider=state.provider, choice=state.choice,
                                     request_id=request.state.request_id, document_id=document_id,
-                                    include_raw_text=include_raw_text, profile=profile)
+                                    include_raw_text=include_raw_text, profile=profile, consent=consent)
     # The v1 JSON has no review field; the review result travels in headers instead (body unchanged).
     needs, reasons = (out.needs_review, out.review_reasons) if isinstance(out, IngestResponse) else out._review
     response.headers["X-Needs-Review"] = "true" if needs else "false"
@@ -52,6 +65,7 @@ def ingest_upload(
     include_raw_text: bool | None = Form(None, description="Default from INCLUDE_RAW_TEXT."),
     profile: Profile | None = Query(None, description="Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE."),
     response: Response = None,  # type: ignore[assignment]
+    consent: frozenset[str] = Depends(patient_consent),
 ) -> IngestResponse | IngestResponseV1:
     uploads = ([file] if file is not None else []) + list(files or [])
     if not uploads:
@@ -63,18 +77,20 @@ def ingest_upload(
     finally:
         for u in uploads:
             u.file.close()
-    return _run(request, parts[0] if len(parts) == 1 else parts, document_id, include_raw_text, profile, response)
+    return _run(request, parts[0] if len(parts) == 1 else parts, document_id, include_raw_text, profile, response,
+                consent)
 
 
 @api.post("/ingest-document", response_model=IngestResponseV1 | IngestResponse, responses=ERRORS,
           summary="Backend integration: fetch a pre-signed https URL (allowlisted hosts) and extract")
-def ingest_document(request: Request, body: IngestDocumentRequest, response: Response) -> IngestResponse | IngestResponseV1:
+def ingest_document(request: Request, body: IngestDocumentRequest, response: Response,
+                    consent: frozenset[str] = Depends(patient_consent)) -> IngestResponse | IngestResponseV1:
     if body.callback_url:
         raise ServiceError("callback_not_supported", "callback_url is not supported in MVP v1; call synchronously.")
     state = request.app.state
     data = fetch_bytes(body.file_url, state.settings, resolver=state.fetch_resolver, transport=state.fetch_transport)
     try:
-        return _run(request, data, body.document_id, body.include_raw_text, body.profile, response)
+        return _run(request, data, body.document_id, body.include_raw_text, body.profile, response, consent)
     finally:
         del data
 
@@ -112,15 +128,17 @@ async def ingest_email(
     request: Request,
     include_raw_text: bool | None = Query(None),
     profile: Profile | None = Query(None, description="JSON of each document: 'v1' (spec) or 'v1.1'."),
+    consent: frozenset[str] = Depends(patient_consent),
 ) -> EmailIngestResponse:
     raw = await request.body()  # size-capped by the middleware; in memory only
     try:
-        return await run_in_threadpool(_email, request, raw, include_raw_text, profile)
+        return await run_in_threadpool(_email, request, raw, include_raw_text, profile, consent)
     finally:
         del raw
 
 
-def _email(request: Request, raw: bytes, include_raw_text: bool | None, profile: str | None) -> EmailIngestResponse:
+def _email(request: Request, raw: bytes, include_raw_text: bool | None, profile: str | None,
+           consent: frozenset[str] = frozenset()) -> EmailIngestResponse:
     state = request.app.state
     s = state.settings
     parts = email_intake.read_email(raw, max_attachments=s.max_files_per_report,
@@ -130,7 +148,7 @@ def _email(request: Request, raw: bytes, include_raw_text: bool | None, profile:
         try:
             out = process_document_pipeline(data, settings=s, provider=state.provider, choice=state.choice,
                                             request_id=request.state.request_id, document_id=None,
-                                            include_raw_text=include_raw_text, profile=profile)
+                                            include_raw_text=include_raw_text, profile=profile, consent=consent)
             needs, reasons = (out.needs_review, out.review_reasons) if isinstance(out, IngestResponse) else out._review
             docs.append(EmailDocument(attachment=position, needs_review=needs, review_reasons=list(reasons),
                                       result=out))

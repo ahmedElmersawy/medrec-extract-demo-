@@ -14,7 +14,7 @@ import time
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
@@ -28,6 +28,7 @@ from scribe.config import Settings, get_settings
 from scribe.errors import HTTP_STATUS_CODES, STATUS, ServiceError
 from scribe.fetch import fetch_bytes, resolve_host
 from scribe.pipeline import Options, build_providers, process
+from medrec import consent as consent_rules
 from scribe.providers import Http
 from scribe.schemas import (
     ConsultationResponse,
@@ -110,8 +111,28 @@ ERRORS = {s: {"model": ErrorResponse} for s in (400, 401, 413, 415, 422, 500, 50
 Lang = Literal["ar", "en", "auto"]
 
 
-def run(request: Request, data: bytes, opts: Options) -> ConsultationResponse:
+def patient_consent(value: str | None = Header(
+        None, alias=consent_rules.HEADER,
+        description="The patient's consent switches that are ON, e.g. 'store,ai,abroad'. The visit goes to AI "
+                    "models: needs 'ai', plus 'abroad' while a provider is outside Saudi Arabia.")) -> frozenset[str]:
+    try:
+        return consent_rules.parse(value)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+
+
+def check_ai_consent(consent: frozenset[str], s: Settings) -> None:
+    """Before the audio is read. Stand-in (mock) providers send nothing anywhere."""
+    if all(p == "mock" for p in (s.stt_provider, s.llm_provider, s.audio_provider)):
+        return
+    missing = consent_rules.missing_for_ai(consent, s.ai_provider_abroad)
+    if missing:
+        raise ServiceError("ai_consent_required", consent_rules.message(missing))
+
+
+def run(request: Request, data: bytes, opts: Options, consent: frozenset[str] = frozenset()) -> ConsultationResponse:
     s: Settings = request.app.state.settings
+    check_ai_consent(consent, s)
     audio = check(data, "visit", s.max_audio_bytes)
     return process(audio, opts, s, request.app.state.providers, request.state.request_id)
 
@@ -127,22 +148,26 @@ def ingest_upload(
     summary_language: Lang = Form("auto", description="Language of the AI summary: ar, en, or auto."),
     include_transcript: bool = Form(True),
     approach: Literal["A", "B"] | None = Form(None, description="Only when SCRIBE_ALLOW_APPROACH_OVERRIDE=true."),
+    consent: frozenset[str] = Depends(patient_consent),
 ) -> ConsultationResponse:
     if not consent_confirmed:
         raise ServiceError("consent_required", CONSENT_MESSAGE)
     data = file.file.read()  # in memory (spooling raised to the body cap in create_app)
-    return run(request, data, Options(consultation_id, language_hint, summary_language, include_transcript, approach))
+    return run(request, data, Options(consultation_id, language_hint, summary_language, include_transcript, approach),
+               consent)
 
 
 @api.post("/ingest-consultation", response_model=ConsultationResponse, responses=ERRORS,
           summary="Production: audio from a pre-signed https URL on SCRIBE_ALLOWED_URL_HOSTS.")
-def ingest_url(body: ConsultationURLRequest, request: Request) -> ConsultationResponse:
+def ingest_url(body: ConsultationURLRequest, request: Request,
+               consent: frozenset[str] = Depends(patient_consent)) -> ConsultationResponse:
     if not body.consent_confirmed:
         raise ServiceError("consent_required", CONSENT_MESSAGE)
     s: Settings = request.app.state.settings
+    check_ai_consent(consent, s)  # before the audio is even fetched
     data = request.app.state.fetch(body.audio_url, s)
     return run(request, data, Options(body.consultation_id, body.language_hint, body.summary_language,
-                                      body.include_transcript, body.approach))
+                                      body.include_transcript, body.approach), consent)
 
 
 def _error(request: Request, code: str, message: str, status: int | None = None) -> JSONResponse:

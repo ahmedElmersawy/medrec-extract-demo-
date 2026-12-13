@@ -28,6 +28,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from medrec.consent import SWITCHES
 from medrec import REPO_ROOT
 from medrec.costs import image_tokens, llm_cost, text_tokens_estimate
 from medrec.eval.scoring import DocScore, score_document
@@ -301,7 +302,8 @@ def run(rows: list[dict], settings: Settings, provider: LLMProvider, choice, run
             try:
                 resp, internal = run_pipeline(data, settings=settings, provider=provider, choice=choice,
                                               request_id=row["doc_id"], document_id=row["doc_id"], include_raw_text=None,
-                                              profile=profile)
+                                              profile=profile,
+                                              consent=frozenset(SWITCHES))  # team test data, not a patient's
                 rec["response"] = resp.model_dump(mode="json")
                 rec["calls"] = [asdict(c) for c in internal.calls]
                 rec["route_signals"] = [{"page": r.page, **r.signals} for r in internal.routes]

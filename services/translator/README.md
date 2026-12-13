@@ -87,3 +87,5 @@ nothing is written to disk, secrets come from the environment.
   the safety checks cannot catch spelling. Choosing the model needs a small review by an Arabic reader
   (see `docs/DESIGN_layer1.md`).
 - No caching: the same test name is explained again on every report.
+
+**Patient consent (PDPL):** AI explanations need `X-Patient-Consent` with `ai` (and `abroad` unless `AI_PROVIDER_ABROAD=false`). Without it the answer still has every fact and code-written sentence, with the warning `ai_explanations_unavailable: no_patient_consent`.

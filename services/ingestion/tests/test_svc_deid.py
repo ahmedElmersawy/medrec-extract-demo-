@@ -1,11 +1,21 @@
-"""PDPL: names and ID numbers in the page text never reach the model; the lab content does."""
+"""PDPL: names and ID numbers in the page text never reach the model (the lab content does), and nothing reaches
+the model without the patient's consent."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
 import svc_docs as d
 from app.services import extractor
 from app.services.filetype import detect
-from app.services.llm.base import CallContext, LLMCallResult, LLMExtraction, LLMProvider, Usage
+from app.services.llm.base import (
+    CallContext,
+    LLMCallResult,
+    LLMExtraction,
+    LLMProvider,
+    Usage,
+)
 from svc_helpers import LAB_EXTRACTION, make_settings
 
 PAGE = ("Synthetic Lab - Laboratory Report\n"
@@ -57,3 +67,57 @@ def test_identifiers_are_removed_before_the_model():
 def test_masking_can_be_switched_off_for_evaluation():
     rec, res = _run(deid_text=False)
     assert "Test Person Alpha" in "\n".join(rec.sent) and res.identifiers_masked == 0
+
+
+# ---- consent (PDPL): nothing goes to the model without the patient's "ai" and "abroad" switches ----
+
+def _client(**kw: object):
+    from app.main import create_app
+    from app.services.llm import ProviderChoice
+    from fastapi.testclient import TestClient
+
+    rec = Recorder()
+    app = create_app(make_settings(**kw), provider=rec)
+    app.state.choice = ProviderChoice("anthropic", "anthropic", False, "m", "m")
+    return TestClient(app), rec
+
+
+def _post(client, consent: str | None):
+    headers = {"X-Internal-API-Key": "test-internal-key-123"}
+    if consent is not None:
+        headers["X-Patient-Consent"] = consent
+    return client.post("/api/v1/ai/ingest-upload", files={"file": ("r.pdf", d.pdf([PAGE]))}, headers=headers)
+
+
+@pytest.mark.parametrize(("consent", "missing"), [(None, "processing by AI"), ("", "processing by AI"),
+                                                   ("store", "processing by AI"), ("store,ai", "outside Saudi")])
+def test_no_model_call_without_consent(consent, missing):
+    client, rec = _client()
+    r = _post(client, consent)
+    assert r.status_code == 403 and r.json()["error_code"] == "ai_consent_required"
+    assert missing in r.json()["message"] and rec.sent == []
+
+
+def test_model_call_with_consent():
+    client, rec = _client()
+    r = _post(client, "ai, Abroad ,store")
+    assert r.status_code == 200 and rec.sent
+
+
+def test_provider_in_saudi_arabia_needs_only_ai():
+    client, _ = _client(ai_provider_abroad=False)
+    assert _post(client, "ai").status_code == 200
+
+
+def test_unknown_consent_value_is_rejected():
+    client, rec = _client()
+    r = _post(client, "ai,everything")
+    assert r.status_code == 422 and rec.sent == []
+
+
+def test_fhir_is_read_by_code_without_consent():
+    client, rec = _client()
+    fhir = (Path(__file__).resolve().parents[1] / "samples" / "fhir_lab_and_meds_synthetic.json").read_bytes()
+    r = client.post("/api/v1/ai/ingest-fhir", content=fhir, headers={
+        "X-Internal-API-Key": "test-internal-key-123", "Content-Type": "application/fhir+json"})
+    assert r.status_code == 200 and rec.sent == []
