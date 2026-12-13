@@ -183,7 +183,33 @@ def _footer(doc, title: str) -> None:  # noqa: ANN001
     run(field="NUMPAGES")
 
 
+_AR = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def is_arabic(text: str) -> bool:
+    """More Arabic letters than Latin letters."""
+    ar = len(_AR.findall(text))
+    return ar > 0 and ar >= sum(c.isascii() and c.isalpha() for c in text)
+
+
+def _rtl_run(r, size: float | None) -> None:  # noqa: ANN001
+    """Arabic run: right-to-left, and the complex-script size Word uses for Arabic letters."""
+    rpr = r._r.get_or_add_rPr()  # noqa: SLF001
+    if size:  # schema order: ... sz, szCs, ..., rtl, cs, ...
+        szcs = OxmlElement("w:szCs")
+        szcs.set(qn("w:val"), str(int(size * 2)))
+        rpr.append(szcs)
+    rpr.append(OxmlElement("w:rtl"))
+
+
 def _add_runs(p, runs: Runs, size: float | None = None) -> None:  # noqa: ANN001
+    whole = "".join(t for t, _, _ in runs)
+    if is_arabic(whole):  # an Arabic paragraph reads right to left (alignment 'start' becomes the right edge)
+        ppr = p._p.get_or_add_pPr()  # noqa: SLF001
+        _insert_before(ppr, OxmlElement("w:bidi"), ("adjustRightInd", "snapToGrid", "spacing", "ind",
+                                                    "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc",
+                                                    "textDirection", "textAlignment", "textboxTightWrap",
+                                                    "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"))
     for text, bold, italic in runs:
         parts = text.split("\n")
         for i, part in enumerate(parts):
@@ -191,6 +217,8 @@ def _add_runs(p, runs: Runs, size: float | None = None) -> None:  # noqa: ANN001
             r.bold, r.italic = bold or None, italic or None
             if size:
                 r.font.size = Pt(size)
+            if _AR.search(part):
+                _rtl_run(r, size)
             if i < len(parts) - 1:
                 r.add_break(WD_BREAK.LINE)
 
@@ -253,6 +281,11 @@ def _table(doc, rows: list[list], width_in: float, size: float | None = None) ->
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
     _borders(t)
+    head = "".join(c if isinstance(c, str) else "".join(x[0] for x in c) for c in rows[0])
+    if is_arabic(head):  # Arabic table: first column on the right
+        _insert_before(t._tbl.tblPr, OxmlElement("w:bidiVisual"),  # noqa: SLF001
+                       ("tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing", "tblInd",
+                        "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook"))
     size = size or (BODY_PT if n <= 3 else (10 if n <= 5 else SMALL_PT))
     widths = _widths([[c if isinstance(c, str) else "".join(x[0] for x in c) for c in r] for r in rows], width_in,
                      size)
