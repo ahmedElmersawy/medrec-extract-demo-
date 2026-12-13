@@ -73,6 +73,18 @@ L: dict[str, tuple[str, str]] = {
     "none_given": ("Not given", "لم تُذكر"),
 }
 
+# How the patient's copy arrived (Layer 1 document source).
+CHANNELS: dict[str, tuple[str, str]] = {
+    "upload": ("via upload", "رفع ملف"),
+    "camera": ("via camera", "تصوير بالكاميرا"),
+    "share": ("shared from an app", "مشاركة من تطبيق"),
+    "whatsapp": ("via WhatsApp", "عبر واتساب"),
+    "email": ("via e-mail", "عبر البريد الإلكتروني"),
+    "fhir": ("FHIR file", "ملف FHIR"),
+    "apple_health": ("Apple Health", "Apple Health"),
+    "health_link": ("health link (QR)", "رابط صحي (QR)"),
+}
+
 DOC_TYPES: dict[str, tuple[str, str]] = {
     "laboratory_report": ("Lab report", "تقرير مختبر"),
     "prescription": ("Prescription", "وصفة طبية"),

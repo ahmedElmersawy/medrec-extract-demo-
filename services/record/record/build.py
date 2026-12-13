@@ -167,7 +167,8 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
         timeline.append(TimelineDocument(document_id=d.document_id, date=_iso_date(e.report_date),
                                          document_type=e.document_type, organization=e.organization,
                                          n_labs=len(e.labs), n_medications=len(e.medications),
-                                         n_vitals=len(e.vitals), needs_review=needs, duplicate_of=dup))
+                                         n_vitals=len(e.vitals), needs_review=needs, duplicate_of=dup,
+                                         source=d.source))
 
     # ---- tests ----
     tests: dict[tuple[str, str], _Test] = {}

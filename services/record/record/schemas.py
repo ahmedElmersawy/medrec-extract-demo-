@@ -48,9 +48,28 @@ class InExtraction(_In):
     needs_review: bool | None = None  # v1.1 only (v1 sends it in a header the backend can store)
 
 
+Channel = Literal["upload", "camera", "share", "whatsapp", "email", "fhir", "apple_health", "health_link", "other"]
+
+
+class DocumentSource(BaseModel):
+    """Where a document came from. Sent by the app backend, which knows how the file arrived; copied unchanged."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provided_by: Literal["patient", "institution"] = Field(
+        "patient", description="patient: the patient uploaded, shared or forwarded it (every channel today). "
+                               "institution: received directly from a hospital or lab system (future pilots).")
+    channel: Channel = Field(description="How it arrived.")
+    received_at: str | None = Field(default=None, max_length=32, pattern=r"^\d{4}-\d{2}-\d{2}",
+                                    description="When it arrived (ISO date or date-time).")
+    source_app: str | None = Field(default=None, max_length=60,
+                                   description="The app or sender it came from, if known (e.g. 'Sehhaty').")
+
+
 class InDocument(_In):
     document_id: str = Field(min_length=1, max_length=128)
     needs_review: bool | None = Field(default=None, description="For v1 documents: the X-Needs-Review header.")
+    source: DocumentSource | None = Field(default=None, description="Where the document came from.")
     extraction: InExtraction
 
 
@@ -75,6 +94,7 @@ class TimelineDocument(_Out):
     n_vitals: int
     needs_review: bool | None
     duplicate_of: str | None = Field(default=None, description="An earlier document with exactly the same content.")
+    source: DocumentSource | None = Field(default=None, description="Where it came from, as the backend sent it.")
 
 
 class ResultPoint(_Out):

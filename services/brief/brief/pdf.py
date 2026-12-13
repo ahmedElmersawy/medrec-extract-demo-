@@ -31,7 +31,7 @@ from reportlab.platypus import (
 
 from brief.errors import ServiceError
 from brief.labels import _AR as AR_LETTER
-from brief.labels import DOC_TYPES, L, fmt_date
+from brief.labels import CHANNELS, DOC_TYPES, L, fmt_date
 from brief.schemas import BriefContent, PatientText
 
 FONT, BOLD = "BriefSans", "BriefSans-Bold"
@@ -451,7 +451,12 @@ def appendix(ctx: Ctx, c: BriefContent) -> list[Flowable]:
         for d in a.documents:
             en, ar = DOC_TYPES.get(d.document_type, DOC_TYPES["other"])
             typ = {"en": en, "ar": ar}.get(lang or "", f"{en}\n{ar}")
-            rows.append([f"[{d.n}]", ctx.date(d.date), typ, d.organization,
+            how = None
+            if d.channel:
+                cen, car = CHANNELS[d.channel]
+                how = {"en": cen, "ar": car}.get(lang or "", f"{cen}\n{car}")
+            frm = "\n".join(x for x in (d.organization, how) if x) or None
+            rows.append([f"[{d.n}]", ctx.date(d.date), typ, frm,
                          f"[{d.duplicate_of}]" if d.duplicate_of else None])
         hdr = [ctx.lab("c_src"), ctx.lab("c_date"), ctx.lab("c_type"), ctx.lab("c_from"), ctx.lab("c_same_as")]
         s += [heading(ctx, "documents"), Spacer(0, 2), grid(ctx, hdr, rows, [14, 30, 44, 72, 20])]

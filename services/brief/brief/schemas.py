@@ -21,6 +21,12 @@ class _In(BaseModel):
 # ---------- input: the Layer 1 record ----------
 
 
+class InSource(_In):
+    provided_by: str | None = None
+    channel: str | None = None
+    received_at: str | None = None
+
+
 class InDocument(_In):
     document_id: str = Field(min_length=1, max_length=128)
     date: str | None = None
@@ -28,6 +34,7 @@ class InDocument(_In):
     organization: str | None = None
     duplicate_of: str | None = None
     needs_review: bool | None = None
+    source: InSource | None = None
 
 
 class InPoint(_In):
@@ -173,6 +180,7 @@ class Source(_Out):
     document_type: str
     organization: str | None
     duplicate_of: int | None = None
+    channel: str | None = Field(default=None, description="How the patient's copy arrived (Layer 1 source).")
 
 
 class PatientText(_Out):

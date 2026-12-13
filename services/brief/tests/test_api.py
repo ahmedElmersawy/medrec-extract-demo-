@@ -186,3 +186,16 @@ def test_translation_needs_consent(monkeypatch, consent, translated):
 def test_bad_consent_header_is_rejected():
     r = brief_client().post(URL, json=_body(P3), headers=dict(H) | {"X-Patient-Consent": "all"})
     assert r.status_code == 422
+
+
+def test_document_list_says_how_each_copy_arrived():
+    import pymupdf
+
+    body = _body(P3)
+    body["record"]["documents"][0]["source"] = {"provided_by": "patient", "channel": "whatsapp",
+                                                "received_at": "2026-12-01"}
+    j = brief_client().post(URL, json=body, headers=H).json()
+    docs = j["content"]["appendix"]["documents"]
+    assert docs[0]["channel"] == "whatsapp" and all(d["channel"] is None for d in docs[1:])
+    text = "".join(p.get_text() for p in pymupdf.open(stream=base64.b64decode(j["pdf_base64"]), filetype="pdf"))
+    assert "via WhatsApp" in text
