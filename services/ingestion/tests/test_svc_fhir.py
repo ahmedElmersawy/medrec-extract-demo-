@@ -225,9 +225,10 @@ def test_patient_summary_allergies_and_conditions(fclient):
     assert body["report_date"] == "2026-02-10" and body["language"] == "mixed"
     assert body["allergies"] == [
         {"substance": "Penicillin", "category": "medication", "criticality": "high", "reactions": "Hives; Wheezing",
-         "clinical_status": "active", "verification_status": "confirmed", "recorded_at": "2025-11-02"},
+         "clinical_status": "active", "verification_status": "confirmed", "recorded_at": "2025-11-02",
+         "page": None},
         {"substance": "فول سوداني", "category": "food", "criticality": None, "reactions": None,
-         "clinical_status": None, "verification_status": "unconfirmed", "recorded_at": None}]
+         "clinical_status": None, "verification_status": "unconfirmed", "recorded_at": None, "page": None}]
     assert body["conditions"] == [
         {"name": "Type 2 diabetes mellitus", "category": "problem-list-item", "clinical_status": "active",
          "verification_status": "confirmed", "onset": "2019", "recorded_at": "2020-01-15"},

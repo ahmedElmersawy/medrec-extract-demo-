@@ -52,8 +52,9 @@ class Vital:
 
 @dataclass
 class Allergy:
-    """An allergy or intolerance from a structured source (FHIR AllergyIntolerance): never from a model.
-    Every field as written in the source; codes (status, criticality, category) are FHIR codes."""
+    """An allergy or intolerance, as written in the source: from a structured file (FHIR AllergyIntolerance), or
+    read by the model from a page (then only substance, reactions and page are set, and the document is flagged
+    for review). Codes (status, criticality, category) are FHIR codes."""
     substance: str | None
     category: str | None  # food | medication | environment | biologic, comma-separated when several
     criticality: str | None  # low | high | unable-to-assess
@@ -61,6 +62,7 @@ class Allergy:
     clinical_status: str | None  # active | inactive | resolved
     verification_status: str | None  # unconfirmed | presumed | confirmed
     recorded_at: str | None
+    page: int | None = None  # set when a model read it from a page; None for structured files
 
 
 @dataclass

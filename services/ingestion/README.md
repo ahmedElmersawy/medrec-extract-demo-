@@ -137,6 +137,13 @@ informational only: the type always comes from the file's bytes.
   to read ambiguous dates day-first.
 - `extraction_method`: `docx_text_llm` · `pdf_text_llm` · `vision_llm` · `mixed` (blank pages don't count).
 - `document_type`: `laboratory_report` · `prescription` · `radiology_report` · `discharge_summary` · `other`.
+- `allergies` (v1.1 only): from FHIR / Apple Health / health-link files with every field, or **read by the
+  model from the pages** with only `substance`, `reactions` and `page` (status, criticality and dates are never
+  filled in). The model lists only what the document says the patient is allergic to or intolerant of: "no known
+  allergies", a relative's allergy, a side effect not called an allergy or a question about one give no item. On a
+  page with a text layer, an allergy whose name is not written on that page is dropped (warning
+  `allergies_dropped`). Every model-read allergy adds review reason **`allergies_read_by_model`**: a person checks
+  it before it is relied on. `conditions` come from structured files only.
 - The output shape lives only in `app/schemas.py` plus `app/mapper.py`. A snapshot test makes any change visible.
 
 ### Errors
@@ -238,6 +245,8 @@ contain document text or the URL.
 - **Licences:** several sources are eval-only (CrelioHealth, MOH and SFDA material) and are never redistributed.
   egypt_labs (CC BY 4.0) and the Kaggle prescriptions (MIT) show patient names: cleared on 2026-12-07 for paid
   model APIs that do not train on the data, never for git.
+- **Allergies read from pages are measured on 12 made-up documents only** (`tools/eval_allergies.py`); they
+  always need review. The v1 JSON (the default for this testing phase) does not ask for them.
 - **Hijri conversion is deferred.** Hijri report dates return `report_date: null`.
 - **Handwriting accuracy is unmeasured on real prescriptions.** The synthetic handwriting is a font, not a hand.
 - **Arabic table pages almost always go to vision:** PyMuPDF extracts mixed Arabic and number rows in visual
