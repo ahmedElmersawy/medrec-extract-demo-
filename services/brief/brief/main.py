@@ -34,6 +34,8 @@ from brief.schemas import (
     VisitBriefRequest,
     VisitBriefResponse,
 )
+from brief.letter import LetterRequest, LetterResponse
+from brief.letter import render as render_letter
 from brief.translate import translator
 from medrec import consent as consent_rules
 
@@ -150,6 +152,25 @@ def visit_brief(body: VisitBriefRequest, request: Request,
                         headers={"Content-Disposition": 'inline; filename="visit-brief.pdf"',
                                  "Cache-Control": "no-store"})
     return out
+
+
+@api.post("/records-request-letter", response_model=LetterResponse, tags=["letter"],
+          responses={200: {"content": {"application/pdf": {}}},
+                     **{s: {"model": ErrorResponse} for s in (400, 401, 413, 422, 500)}},
+          summary="A letter the patient sends a hospital or clinic to ask for a copy of their records (Arabic, "
+                  "English or both). Code only, no model. The wording is a draft until the lawyer approves it.")
+def records_request_letter(body: LetterRequest, request: Request,
+                           format: Literal["json", "pdf"] = Query("json", description="pdf: the PDF file only.")):
+    s: Settings = request.app.state.settings
+    t0 = time.perf_counter()
+    pdf, pages, texts = render_letter(body, body.as_of or date.today(), s.font_regular, s.font_bold)
+    logs.event("letter_built", request_id=request.state.request_id, language=body.language, n_pages=pages,
+               duration_ms=round((time.perf_counter() - t0) * 1000))
+    if format == "pdf":
+        return Response(pdf, media_type="application/pdf", headers={
+            "Content-Disposition": 'inline; filename="records-request.pdf"', "Cache-Control": "no-store"})
+    return LetterResponse(request_id=request.state.request_id, text_en=texts.get("en"), text_ar=texts.get("ar"),
+                          pdf_base64=base64.b64encode(pdf).decode(), pages=pages)
 
 
 def _error(request: Request, code: str, message: str, status: int | None = None) -> JSONResponse:

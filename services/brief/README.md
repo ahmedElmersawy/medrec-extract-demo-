@@ -74,3 +74,5 @@ medicines. The translation is shown under the original and marked "translated". 
 with "translation not available".
 
 **Patient consent (PDPL):** the optional translation runs only when the request carries `X-Patient-Consent` with `ai` and `abroad` (`BRIEF_AI_PROVIDER_ABROAD=false` for an in-country provider). Otherwise the brief is made without the translation. Names and numbers in the patient's text are replaced by placeholders before translation (decision D119).
+
+**Records request letter:** `POST /api/v1/ai/records-request-letter` makes a letter the patient sends a hospital or clinic to ask for a copy of their records (Arabic, English, or both on two pages; `?format=pdf` for the file only). Code only, nothing stored, nothing about the patient logged. The legal wording is a draft until the data-protection lawyer approves it (the response's `notice` says so).
