@@ -53,8 +53,9 @@ The PDF needs a font with Latin and Arabic letters: DejaVu Sans (Linux, installe
   conditions in the documents (not confirmed by the patient)", built from the record's `allergies` and `conditions`
   (send them in `record`): item, kind, details and status as written ("not stated" when the document gave none),
   last seen, document number. It never merges with what the patient typed, which keeps its own "reported by the
-  patient" rows. Allergies always stay on page 1 (up to 8); conditions (up to 6) move to the appendix first when
-  page 1 is full; the appendix lists them all. For the doctor review (`tools/make_samples.py` writes
+  patient" rows. Allergies stay on page 1 (up to 8): when page 1 is full, conditions (up to 6), test rows and
+  translations move to the appendix first; only if the patient's own words still leave no room do allergies move
+  too, never all of them, and page 1 says in bold how many are in the appendix. The appendix lists them all. For the doctor review (`tools/make_samples.py` writes
   `draft_recorded_allergies_conditions_*.pdf`); the app should not turn it on until the doctors approve it.
 
 Answer: `{"status": "success", "request_id", "notice", "content": {...}, "pdf_base64": "...", "pages": 2}`.

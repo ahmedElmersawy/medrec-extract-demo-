@@ -35,7 +35,7 @@ from brief.schemas import (
 PAGE1_UNCONFIRMED = 5
 PAGE1_VITALS = 4
 PAGE1_CHECKS = 3
-PAGE1_ALLERGIES = 8  # allergies are never moved off page 1 to make it fit; beyond 8 they are in the appendix
+PAGE1_ALLERGIES = 8  # beyond 8: appendix. Moved off page 1 to make it fit only as the last resort (pdf.fit_page1)
 PAGE1_CONDITIONS = 6
 MAX_VISITS = 3
 

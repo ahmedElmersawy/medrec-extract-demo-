@@ -322,10 +322,13 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
           Spacer(0, 6)]
 
     # draft (D128): allergies and conditions in the documents, apart from what the patient typed
-    if p1.recorded or p1.more_recorded:
+    if p1.recorded or p1.more_recorded or p1.more_recorded_allergies:
         block = [heading(ctx, "recorded"), Spacer(0, 2)]
         if p1.recorded:
             block.append(_recorded_grid(ctx, p1.recorded))
+        if p1.more_recorded_allergies:
+            block.append(BText(ctx.lab1("more_recorded_allergies", n=p1.more_recorded_allergies), 8, True,
+                               ctx.align()))
         if p1.more_recorded:
             block.append(BText(ctx.lab1("more_recorded", n=p1.more_recorded), 7.5, False, ctx.align(), GREY))
         s += [KeepTogether(block), Spacer(0, 6)]
@@ -573,6 +576,11 @@ def fit_page1(c: BriefContent) -> BriefContent:
                 floors = (0, 0, 1, 0)
             elif floors != (0, 0, 1, 0):
                 floors = (0, 0, 1, 0)
+            elif sum(r.kind == "allergy" for r in p1.recorded) > 1:
+                # last resort (draft D128): the patient's own words fill page 1; the bold count says so
+                i = max(i for i, r in enumerate(p1.recorded) if r.kind == "allergy")
+                p1.recorded.pop(i)
+                p1.more_recorded_allergies += 1
             else:
                 break  # cannot happen within the input limits (tested): page 1 would run over
     return c
@@ -589,7 +597,7 @@ def _drop_row(p1, tests: int, meds: int, checks: int, vitals: int) -> bool:
         p1.checks.pop()
     elif len(p1.vitals) > vitals:
         p1.vitals.pop()
-    elif p1.recorded and p1.recorded[-1].kind == "condition":  # conditions last; allergies always stay on page 1
+    elif p1.recorded and p1.recorded[-1].kind == "condition":  # conditions; allergies only in fit_page1
         p1.recorded.pop()
         p1.more_recorded += 1
     else:

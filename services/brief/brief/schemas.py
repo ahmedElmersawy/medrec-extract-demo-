@@ -297,6 +297,8 @@ class Page1(_Out):
     recorded: list[RecordedRow] = Field(default_factory=list, description=(
         "Allergies, then conditions, from the documents (draft option; empty when off)."))
     more_recorded: int = Field(default=0, description="Recorded conditions not on page 1 (see the appendix).")
+    more_recorded_allergies: int = Field(default=0, description=(
+        "Recorded allergies not on page 1: only when the patient's own text leaves no room (last resort)."))
     translations_in_appendix: bool = Field(default=False, description=(
         "True when the translations of the patient's text did not fit on page 1: page 1 shows the patient's "
         "original words only and the appendix shows them with their translations."))

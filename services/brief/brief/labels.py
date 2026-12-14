@@ -29,6 +29,7 @@ L: dict[str, tuple[str, str]] = {
                  "الحساسية والأمراض في المستندات (لم يؤكّدها المريض)"),
     "all_recorded": ("All allergies and conditions in the documents", "جميع الحساسيات والأمراض في المستندات"),
     "more_recorded": ("More conditions in the appendix: {n}", "أمراض أخرى في الملحق: {n}"),
+    "more_recorded_allergies": ("More allergies in the appendix: {n}", "حساسيات أخرى في الملحق: {n}"),
     "c_item": ("Item", "البند"),
     "c_kind": ("Kind", "النوع"),
     "c_details": ("Details as written", "التفاصيل كما كُتبت"),
