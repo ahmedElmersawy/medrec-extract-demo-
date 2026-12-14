@@ -97,11 +97,34 @@ class InVital(_In):
     latest: InReading | None = None
 
 
+class InAllergy(_In):
+    allergy_key: str
+    substance: str
+    reactions: str | None = None
+    criticality: str | None = None
+    clinical_status: str | None = None
+    verification_status: str | None = None
+    last_seen: str | None = None
+    document_ids: list[str] = Field(default_factory=list)
+
+
+class InCondition(_In):
+    condition_key: str
+    name: str
+    onset: str | None = None
+    clinical_status: str | None = None
+    verification_status: str | None = None
+    last_seen: str | None = None
+    document_ids: list[str] = Field(default_factory=list)
+
+
 class InRecord(_In):
     documents: list[InDocument] = Field(default_factory=list, max_length=500)
     tests: list[InTest] = Field(default_factory=list, max_length=5000)
     medications: list[InMedication] = Field(default_factory=list, max_length=1000)
     vitals: list[InVital] = Field(default_factory=list, max_length=200)
+    allergies: list[InAllergy] = Field(default_factory=list, max_length=500)
+    conditions: list[InCondition] = Field(default_factory=list, max_length=500)
     review_reasons: list[str] = Field(default_factory=list)
 
 
@@ -157,6 +180,9 @@ class BriefOptions(_In):
     max_tests: int = Field(default=10, ge=1, le=15, description="Most tests on page 1. All are in the appendix.")
     show_identity: bool = Field(default=False, description="Show the patient's name and age. Off by default.")
     translate: bool = Field(default=True, description="Translate the patient's typed text when the service allows it.")
+    show_recorded_allergies_conditions: bool = Field(default=False, description=(
+        "DRAFT, off by default (D128): also show the allergies and conditions found in the documents, in their own "
+        "section, apart from what the patient typed. For the doctor review; not for patients until approved."))
 
 
 class VisitBriefRequest(_In):
@@ -231,6 +257,17 @@ class VitalRow(_Out):
     sources: list[int]
 
 
+class RecordedRow(_Out):
+    kind: Literal["allergy", "condition"]
+    key: str
+    name: str
+    details: str | None = Field(description="Reactions (allergy) or onset (condition), as written.")
+    status: str | None = Field(description="FHIR clinical status code as written (active, resolved...), or null.")
+    verification: str | None = Field(description="FHIR verification code as written (unconfirmed...), or null.")
+    last_seen: str | None
+    sources: list[int]
+
+
 class VisitRow(_Out):
     date: str | None
     clinic: str | None
@@ -257,6 +294,9 @@ class Page1(_Out):
     checks: list[Check]
     more_tests: int = Field(description="Tests in the period not on page 1 (see the appendix).")
     more_unconfirmed: int
+    recorded: list[RecordedRow] = Field(default_factory=list, description=(
+        "Allergies, then conditions, from the documents (draft option; empty when off)."))
+    more_recorded: int = Field(default=0, description="Recorded conditions not on page 1 (see the appendix).")
     translations_in_appendix: bool = Field(default=False, description=(
         "True when the translations of the patient's text did not fit on page 1: page 1 shows the patient's "
         "original words only and the appendix shows them with their translations."))
@@ -284,6 +324,8 @@ class Appendix(_Out):
     visits: list[VisitRow]
     checks: list[Check]
     documents: list[Source]
+    recorded: list[RecordedRow] = Field(default_factory=list, description="Every recorded allergy and condition "
+                                                                          "(draft option; empty when off).")
 
 
 class BriefContent(_Out):

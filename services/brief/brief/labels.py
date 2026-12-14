@@ -25,6 +25,17 @@ L: dict[str, tuple[str, str]] = {
     "not_confirmed": ("Seen in documents, not confirmed", "وردت في المستندات، لم يؤكّدها المريض"),
     "allergies": ("Allergies (reported by the patient)", "الحساسية (حسب المريض)"),
     "conditions": ("Long-term conditions (reported by the patient)", "الأمراض المزمنة (حسب المريض)"),
+    "recorded": ("Allergies and conditions in the documents (not confirmed by the patient)",
+                 "الحساسية والأمراض في المستندات (لم يؤكّدها المريض)"),
+    "all_recorded": ("All allergies and conditions in the documents", "جميع الحساسيات والأمراض في المستندات"),
+    "more_recorded": ("More conditions in the appendix: {n}", "أمراض أخرى في الملحق: {n}"),
+    "c_item": ("Item", "البند"),
+    "c_kind": ("Kind", "النوع"),
+    "c_details": ("Details as written", "التفاصيل كما كُتبت"),
+    "c_status": ("Status as written", "الحالة كما كُتبت"),
+    "k_allergy": ("Allergy", "حساسية"),
+    "k_condition": ("Condition", "مرض"),
+    "status_not_stated": ("not stated", "غير مذكورة"),
     "results": ("Recent results", "النتائج الحديثة"),
     "vitals": ("Vital signs", "العلامات الحيوية"),
     "visits": ("Earlier recorded visits", "زيارات سابقة مسجّلة"),
@@ -71,6 +82,14 @@ L: dict[str, tuple[str, str]] = {
                "منظَّم من مستندات المريض. القيم منقولة كما طُبعت ولم تُقارن بالمعدلات المرجعية. ليس نصيحة طبية."),
     "page": ("Page {p} of {n}", "صفحة {p} من {n}"),
     "none_given": ("Not given", "لم تُذكر"),
+}
+
+# FHIR status codes as the source wrote them -> fixed wording (a translation of the code, not a judgement).
+STATUS: dict[str, tuple[str, str]] = {
+    "active": ("active", "نشطة"), "inactive": ("inactive", "غير نشطة"), "resolved": ("resolved", "زالت"),
+    "remission": ("in remission", "في هدأة"), "recurrence": ("came back", "عادت"), "relapse": ("relapse", "انتكاس"),
+    "unconfirmed": ("unconfirmed", "غير مؤكّدة"), "provisional": ("provisional", "مبدئية"),
+    "differential": ("possible", "محتملة"), "confirmed": ("confirmed", "مؤكّدة"), "presumed": ("presumed", "مفترضة"),
 }
 
 # How the patient's copy arrived (Layer 1 document source).

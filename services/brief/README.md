@@ -49,6 +49,13 @@ The PDF needs a font with Latin and Arabic letters: DejaVu Sans (Linux, installe
 - `visits`: only the Feature 1 results the patient picked; the newest 3 are shown (page 2).
 - `language`: `en`, `ar` or `both` (default; labels in both languages, values as printed).
 - Name and age appear only with `show_identity: true`.
+- **Draft, off by default (D128):** `show_recorded_allergies_conditions: true` adds a page-1 section "Allergies and
+  conditions in the documents (not confirmed by the patient)", built from the record's `allergies` and `conditions`
+  (send them in `record`): item, kind, details and status as written ("not stated" when the document gave none),
+  last seen, document number. It never merges with what the patient typed, which keeps its own "reported by the
+  patient" rows. Allergies always stay on page 1 (up to 8); conditions (up to 6) move to the appendix first when
+  page 1 is full; the appendix lists them all. For the doctor review (`tools/make_samples.py` writes
+  `draft_recorded_allergies_conditions_*.pdf`); the app should not turn it on until the doctors approve it.
 
 Answer: `{"status": "success", "request_id", "notice", "content": {...}, "pdf_base64": "...", "pages": 2}`.
 `content` is what the PDF shows, so the app can show it on screen for the patient to check before sharing.

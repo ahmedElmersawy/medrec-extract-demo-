@@ -23,6 +23,7 @@ from brief.schemas import (
     MedRow,
     Page1,
     PatientText,
+    RecordedRow,
     ResultCell,
     Source,
     TestRow,
@@ -34,6 +35,8 @@ from brief.schemas import (
 PAGE1_UNCONFIRMED = 5
 PAGE1_VITALS = 4
 PAGE1_CHECKS = 3
+PAGE1_ALLERGIES = 8  # allergies are never moved off page 1 to make it fit; beyond 8 they are in the appendix
+PAGE1_CONDITIONS = 6
 MAX_VISITS = 3
 
 # (text, target language) -> translation, or None when it failed / is off.
@@ -175,6 +178,17 @@ def _med_text(m) -> str:
     return " ".join(x for x in (m.name, m.dosage, m.frequency) if x)
 
 
+def _recorded_rows(req: VisitBriefRequest, src: _Sources) -> list[RecordedRow]:
+    """Allergies, then conditions, in the record's order (current first, then inactive / resolved). As written."""
+    rec = req.record
+    return [RecordedRow(kind="allergy", key=a.allergy_key, name=a.substance, details=a.reactions,
+                        status=a.clinical_status, verification=a.verification_status, last_seen=a.last_seen,
+                        sources=src(a.document_ids)) for a in rec.allergies] + \
+        [RecordedRow(kind="condition", key=c.condition_key, name=c.name, details=c.onset, status=c.clinical_status,
+                     verification=c.verification_status, last_seen=c.last_seen, sources=src(c.document_ids))
+         for c in rec.conditions]
+
+
 def _visit_row(v: InVisit) -> VisitRow:
     by: dict[str, list[str]] = defaultdict(list)
     for m in v.medications:
@@ -274,7 +288,14 @@ def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | 
     allergies = _patient_text("allergies", p.allergies, lang, translate)
     conditions = _patient_text("conditions", p.conditions, lang, translate)
 
-    if not (rec.tests or rec.medications or rec.vitals or texts or others or visits or allergies or conditions):
+    # ---- draft (D128): allergies and conditions from the documents, apart from what the patient typed ----
+    recorded = _recorded_rows(req, src) if o.show_recorded_allergies_conditions else []
+    rec_allergies = [r for r in recorded if r.kind == "allergy"]
+    rec_conditions = [r for r in recorded if r.kind == "condition"]
+    page1_recorded = rec_allergies[:PAGE1_ALLERGIES] + rec_conditions[:PAGE1_CONDITIONS]
+
+    if not (rec.tests or rec.medications or rec.vitals or texts or others or visits or allergies or conditions
+            or recorded):
         raise ServiceError("nothing_to_show", "There is nothing to put in the brief: no results, medicines, vital "
                                               "signs, visits or text from the patient.")
 
@@ -289,8 +310,9 @@ def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | 
         page1=Page1(tests=page1_tests, confirmed_medications=confirmed, other_medications=others,
                     unconfirmed_medications=unconfirmed_all[:PAGE1_UNCONFIRMED], vitals=vit_latest[:PAGE1_VITALS],
                     checks=checks[:PAGE1_CHECKS], more_tests=more_tests,
-                    more_unconfirmed=max(0, len(unconfirmed_all) - PAGE1_UNCONFIRMED)),
+                    more_unconfirmed=max(0, len(unconfirmed_all) - PAGE1_UNCONFIRMED),
+                    recorded=page1_recorded, more_recorded=len(recorded) - len(page1_recorded)),
         appendix=Appendix(tests=appendix_tests,
                           medications=[_med_row(m, src, m.medication_key in confirmed_keys) for m in meds_sorted],
                           vitals=vit_all, visits=[_visit_row(v) for v in visits], checks=checks,
-                          documents=src.list))
+                          documents=src.list, recorded=recorded))
