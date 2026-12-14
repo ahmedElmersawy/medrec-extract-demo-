@@ -3,12 +3,14 @@ the option is on. All data is made up."""
 
 from __future__ import annotations
 
+import brief.pdf as briefpdf
 import pymupdf
 import pytest
 from brief.build import build_brief
 from brief.pdf import render
 from brief_helpers import AS_OF_DATE, request_for
 from patients import Patient, doc, lab
+from test_patients import _fonts
 
 
 def _doc(doc_id: str, date: str, allergies=(), conditions=(), labs=()) -> dict:
@@ -65,22 +67,60 @@ def test_arabic_wording(lang):
     assert len(c.page1.recorded) == 4 and pdf.startswith(b"%PDF")
 
 
-def test_crowded_page1_keeps_every_allergy_and_moves_conditions():
+@pytest.mark.parametrize("font", _fonts(), ids=lambda f: "dejavu" if f[0] else "default")
+@pytest.mark.parametrize("lang", ["en", "both"])
+def test_crowded_page1_still_fits_and_loses_nothing(font, lang):
+    """Every patient field at its maximum length, translated, plus 8 long allergies and 6 conditions: page 1 still
+    fits, allergies leave page 1 only after everything else, never all of them, and the count says so."""
+    ar, en = "ب" * 6 + " " + "ت" * 5 + " ", "words " * 2
+    longest = {"reason": (ar * 50)[:500], "symptoms": (ar * 50)[:500], "questions": [(ar * 20)[:200]] * 5,
+               "allergies": (ar * 30)[:300], "conditions": (ar * 30)[:300]}
     allergies = [{"substance": f"Synthetic allergen {i}", "reactions": "Rash and swelling of the face and lips",
                   "clinical_status": "active"} for i in range(8)]
     conditions = [{"name": f"Synthetic condition {i} with a long name as written", "onset": "2010"}
                   for i in range(6)]
     tests = [lab(f"Synthetic test {i:02d}", f"{i}.5", "U/L", "1-9") for i in range(15)]
-    p = Patient("crowded", [_doc("c-a", "2026-11-01", allergies, conditions, tests)],
-                patient={"reason": "Long reason " * 30, "symptoms": "Long symptoms " * 30,
-                         "questions": ["A long question for the doctor " * 6] * 5})
-    c = build_brief(request_for(p, language="both", show_recorded_allergies_conditions=True, max_tests=15),
-                    as_of=AS_OF_DATE)
-    pdf, pages, placed = render(c)
-    with pymupdf.open(stream=pdf, filetype="pdf") as d:
-        assert "Synthetic allergen 7" in d[0].get_text()  # every allergy stays on page 1
-        assert pages >= 2 and "Appendix" in d[1].get_text()  # page 1 fitted on one page
-    assert [r.name for r in placed.page1.recorded if r.kind == "allergy"] == [a["substance"] for a in allergies]
-    n_cond = sum(r.kind == "condition" for r in placed.page1.recorded)
-    assert n_cond + placed.page1.more_recorded == 6  # moved, never lost
+    p = Patient("crowded", [_doc("c-a", "2026-11-01", allergies, conditions, tests)], patient=longest)
+
+    def same_length(text: str, target: str) -> str:
+        return ((en * 100) if target == "en" else (ar * 100))[:len(text)]
+
+    c = build_brief(request_for(p, language=lang, show_recorded_allergies_conditions=True, max_tests=15),
+                    as_of=AS_OF_DATE, translate=same_length)
+    pdf, _, placed = render(c, *font)
+    p1 = placed.page1
+    ctx = briefpdf.Ctx(lang)
+    assert briefpdf._count_pages(briefpdf.page1(ctx, placed), ctx) == 1
+    n_all = sum(r.kind == "allergy" for r in p1.recorded)
+    n_cond = sum(r.kind == "condition" for r in p1.recorded)
+    assert n_all >= 1 and n_all + p1.more_recorded_allergies == 8  # moved, never lost
+    assert n_cond + p1.more_recorded == 6
+    if p1.more_recorded_allergies:  # the last resort (it depends on the font's widths)
+        assert n_cond == 0 and not p1.tests and p1.translations_in_appendix  # everything else moved first
+        with pymupdf.open(stream=pdf, filetype="pdf") as d:
+            page1_text = " ".join(d[0].get_text().split())
+        assert f"More allergies in the appendix: {p1.more_recorded_allergies}" in page1_text
     assert len(placed.appendix.recorded) == 14
+
+
+def test_allergies_move_last_and_never_all(monkeypatch):
+    """The order rows leave page 1, the same on every machine: page 1 is made to 'overflow' while more than 2
+    allergies are on it."""
+    allergies = [{"substance": f"Synthetic allergen {i}", "clinical_status": "active"} for i in range(8)]
+    conditions = [{"name": f"Synthetic condition {i}"} for i in range(6)]
+    tests = [lab(f"Synthetic test {i:02d}", f"{i}.5", "U/L", "1-9") for i in range(5)]
+    p = Patient("forced", [_doc("f-a", "2026-11-01", allergies, conditions, tests)], patient={"reason": "Check-up"})
+    c = build_brief(request_for(p, language="en", show_recorded_allergies_conditions=True), as_of=AS_OF_DATE)
+
+    def pages(story, _ctx):  # story is the content itself (page1 is replaced below)
+        return 2 if sum(r.kind == "allergy" for r in story[0].page1.recorded) > 2 else 1
+
+    monkeypatch.setattr(briefpdf, "page1", lambda _ctx, content: [content])
+    monkeypatch.setattr(briefpdf, "_count_pages", pages)
+    placed = briefpdf.fit_page1(c)
+    p1 = placed.page1
+    assert [r.kind for r in p1.recorded] == ["allergy", "allergy"]  # every condition moved before any allergy
+    assert p1.more_recorded == 6 and p1.more_recorded_allergies == 6
+    assert [r.name for r in p1.recorded] == ["Synthetic allergen 0", "Synthetic allergen 1"]  # the first ones stay
+    assert not p1.tests and len(placed.appendix.recorded) == 14
+
