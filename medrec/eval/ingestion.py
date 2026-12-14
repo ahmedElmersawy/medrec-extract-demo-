@@ -50,7 +50,7 @@ DEFAULT_DATASETS = ["synthetic", "synthetic_f0", "clinocr", "clinocr_templates",
                     "bh_moh_vacc_cert", "sa_moh_lung_protocol_neg", "egypt_labs", "arabic_rx", "private"]
 TYPE_MAP = {"lab": "laboratory_report", "prescription": "prescription", "radiology": "radiology_report",
             "discharge": "discharge_summary", "vaccination": "other", "form": "other", "other": "other"}
-PROMPT_VERSION = "f0-prompt-2"  # 2: rule 12 + allergies field (v1.1)
+PROMPT_VERSION = "f0-prompt-3"  # 2: rule 12 + allergies field (v1.1)
 
 
 # ------------------------------------------------------------------------------------------ truth

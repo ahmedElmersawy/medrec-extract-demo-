@@ -67,13 +67,15 @@ class Allergy:
 
 @dataclass
 class Condition:
-    """A diagnosis or problem from a structured source (FHIR Condition): never from a model."""
+    """A diagnosis or problem, as written in the source: from a structured file (FHIR Condition), or read by the
+    model from a page (then only name, onset and page are set, and the document is flagged for review)."""
     name: str | None
     category: str | None  # problem-list-item | encounter-diagnosis | health-concern, comma-separated
     clinical_status: str | None  # active | recurrence | relapse | inactive | remission | resolved
     verification_status: str | None  # unconfirmed | provisional | differential | confirmed
     onset: str | None
     recorded_at: str | None
+    page: int | None = None  # set when a model read it from a page; None for structured files
 
 
 @dataclass

@@ -53,6 +53,7 @@ class MockProvider(LLMProvider):
                 "labs": [x for x in fx.labs if x.page in want],
                 "medications": [x for x in fx.medications if x.page in want],
                 "allergies": [x for x in fx.allergies if x.page in want],
+                "conditions": [x for x in fx.conditions if x.page in want],
                 "page_texts": [x for x in fx.page_texts if x.page in want] if ctx.include_raw_text else [],
             })
         if ctx.profile == "v1":  # behave like a model asked for the small schema: v1.1-only fields are absent

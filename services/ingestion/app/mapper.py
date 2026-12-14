@@ -55,7 +55,8 @@ def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, 
                               verification_status=x.verification_status, recorded_at=x.recorded_at, page=x.page)
                    for x in r.allergies],
         conditions=[ConditionOut(name=x.name, category=x.category, clinical_status=x.clinical_status,
-                                 verification_status=x.verification_status, onset=x.onset, recorded_at=x.recorded_at)
+                                 verification_status=x.verification_status, onset=x.onset, recorded_at=x.recorded_at,
+                                 page=x.page)
                     for x in r.conditions],
         needs_review=bool(review_reasons),
         review_reasons=review_reasons,

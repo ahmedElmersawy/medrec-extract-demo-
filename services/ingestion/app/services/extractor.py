@@ -14,7 +14,7 @@ from app.errors import ServiceError
 from app.services import docx_reader, image_prep, pdf_reader, router_engine
 from app.services.filetype import DetectedFile
 from app.services.llm.base import CallContext, ImageInput, LLMCallResult, LLMProvider, TextInput
-from app.services.result import Allergy, CallStats, ExtractionResult, Lab, Medication, PageRoute
+from app.services.result import Allergy, CallStats, Condition, ExtractionResult, Lab, Medication, PageRoute
 from medrec.deid import Pseudonymizer
 
 
@@ -82,6 +82,9 @@ def _merge(result: ExtractionResult, answers: list[tuple[LLMCallResult, list[int
         result.allergies += [Allergy(substance=x.substance, category=None, criticality=None, reactions=x.reactions,
                                      clinical_status=None, verification_status=None, recorded_at=None,
                                      page=fix_page(x.page)) for x in ext.allergies]
+        result.conditions += [Condition(name=x.name, category=None, clinical_status=None, verification_status=None,
+                                        onset=x.onset, recorded_at=None, page=fix_page(x.page))
+                              for x in ext.conditions]
         for pt in ext.page_texts:
             if pt.page in vision_pages and pt.page in allowed:
                 result.page_texts[pt.page] = pt.text
@@ -221,13 +224,15 @@ def extract(data: bytes | list[tuple[bytes, DetectedFile]], detected: DetectedFi
         result.warnings.append("backup_model_used: the main model failed; a backup model answered")
 
     _merge(result, answers, vision_pages={p for p, _, _ in images})
-    _check_allergies(result, text_pages={p: t for p, t in text_pages})
+    pages_text = {p: t for p, t in text_pages}
+    _check_allergies(result, pages_text)
+    _check_conditions(result, pages_text)
     return result
 
 
-def _check_allergies(result: ExtractionResult, text_pages: dict[int, str]) -> None:
-    """An allergy on a page with a text layer must be written on that page (the model cannot add one there).
-    Allergies read from images cannot be checked this way; every model-read allergy is flagged for review."""
+def _on_page(items: list, name_of, text_pages: dict[int, str]) -> tuple[list, int]:
+    """(kept, dropped): an item read from a page with a text layer must have its name written on that page (the
+    model cannot add one there). Items read from images cannot be checked this way."""
     from medrec.catalog import normalize_name
     from medrec.parsing import normalize_digits
 
@@ -235,18 +240,31 @@ def _check_allergies(result: ExtractionResult, text_pages: dict[int, str]) -> No
         return " ".join(normalize_name(normalize_digits(s)).split())
 
     kept, dropped = [], 0
-    for a in result.allergies:
-        if not (a.substance or "").strip():
+    for x in items:
+        name = (name_of(x) or "").strip()
+        page_text = text_pages.get(x.page or 0)
+        if not name or (page_text is not None and norm(name) not in norm(page_text)):
             dropped += 1
             continue
-        page_text = text_pages.get(a.page or 0)
-        if page_text is not None and norm(a.substance) not in norm(page_text):  # type: ignore[arg-type]
-            dropped += 1
-            continue
-        kept.append(a)
-    result.allergies = kept
+        kept.append(x)
+    return kept, dropped
+
+
+def _flag(result: ExtractionResult, kept: list, dropped: int, kind: str, what: str) -> None:
     if dropped:
-        result.warnings.append(f"allergies_dropped: {dropped} allergy item(s) without a name or not found in the "
+        result.warnings.append(f"{kind}_dropped: {dropped} {what} item(s) without a name or not found in the "
                                "page text")
-    if kept and "allergies_read_by_model" not in result.review_reasons:
-        result.review_reasons.append("allergies_read_by_model")
+    if kept and f"{kind}_read_by_model" not in result.review_reasons:
+        result.review_reasons.append(f"{kind}_read_by_model")
+
+
+def _check_allergies(result: ExtractionResult, text_pages: dict[int, str]) -> None:
+    """Model-read allergies: the page-text check, then every kept one is flagged for review."""
+    result.allergies, dropped = _on_page(result.allergies, lambda a: a.substance, text_pages)
+    _flag(result, result.allergies, dropped, "allergies", "allergy")
+
+
+def _check_conditions(result: ExtractionResult, text_pages: dict[int, str]) -> None:
+    """Model-read conditions: the page-text check, then every kept one is flagged for review."""
+    result.conditions, dropped = _on_page(result.conditions, lambda c: c.name, text_pages)
+    _flag(result, result.conditions, dropped, "conditions", "condition")
