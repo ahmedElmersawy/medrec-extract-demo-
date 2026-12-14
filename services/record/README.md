@@ -75,17 +75,17 @@ read it; this service's own Layer 0 FHIR reader reads it back with the same fact
 
 | Record | Becomes |
 |---|---|
-| allergies | `AllergyIntolerance` (status codes, criticality, category, reactions, recorded date) |
-| conditions | `Condition` (status, category, onset: a date, or the text as written) |
+| allergies | `AllergyIntolerance` (status codes, criticality, category, reactions, recorded date); no status stated → `active` + `unconfirmed` with a note saying so (FHIR requires one; D126) |
+| conditions | `Condition` (status when stated, category, onset: a date, or the text as written) |
 | each medicine dose entry | `MedicationStatement`, status `unknown` (documents do not prove it is taken now), first and last date listed |
 | dated test results | `Observation` (laboratory): a plain number as `valueQuantity` with the printed digits (`13.50` stays `13.50`) and `<`/`>`, otherwise `valueString`; reference range and printed flag as text |
-| vitals with a time | `Observation` (vital-signs), with the LOINC code when the name is a known one (heart rate, blood pressure...) |
+| vitals with a time | `Observation` (vital-signs), with the LOINC code and UCUM unit code when the name and unit are known ones; a systolic and a diastolic reading at the same time become one blood-pressure panel |
 
-Nothing is filled in: an unknown status, a missing name or birth date gets the standard data-absent-reason
+Nothing is filled in (one exception, allergies above): a missing name or birth date gets the standard data-absent-reason
 extension; the required allergies / problems / medicines sections say `emptyReason: unavailable` when empty (the
 documents did not say, which is not "none"). Undated results and vitals without a time are left out and counted in
-the `X-Summary-Skipped` header and the section text. Shaped after the IPS guide; **not yet checked with the official
-FHIR validator**. The test page's My record tab has a "Download patient summary (FHIR)" button (never sends a name).
+the `X-Summary-Skipped` header and the section text. Checked with the official HL7 FHIR validator against IPS 2.0.0: 0 errors on the made-up summaries in
+`tools/validate_ips.py`, which runs in CI (the `fhir-validator` job). The test page's My record tab has a "Download patient summary (FHIR)" button (never sends a name).
 
 ### Rules in short
 

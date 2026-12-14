@@ -8,7 +8,8 @@ Sections: allergies, problems (conditions), medicines, results (labs), vital sig
 by IPS; when the record has none they carry emptyReason "unavailable" (not "no allergies": the documents simply
 did not say). Undated lab results are left out (IPS needs a date) and counted in the section text.
 
-Shaped after the IPS implementation guide; not checked with the official FHIR validator.
+Checked with the official HL7 FHIR validator against IPS 2.0.0 (tools/validate_ips.py, a CI job). One exception to
+"nothing filled in": an allergy listed without a status is exported as active and unconfirmed, with a note (D126).
 """
 
 from __future__ import annotations
@@ -42,28 +43,46 @@ CONDITION_VERIFICATION_CODES = {"unconfirmed", "provisional", "differential", "c
                                 "entered-in-error"}
 CONDITION_CATEGORIES = {"problem-list-item", "encounter-diagnosis"}
 
-# LOINC codes for the vitals Apple Health and FHIR files name this way (matched on the lower-cased name)
-VITAL_LOINC = {
-    "systolic blood pressure": ("8480-6", "Systolic blood pressure"),
-    "diastolic blood pressure": ("8462-4", "Diastolic blood pressure"),
-    "heart rate": ("8867-4", "Heart rate"),
-    "resting heart rate": ("40443-4", "Heart rate --resting"),
-    "oxygen saturation": ("59408-5", "Oxygen saturation in Arterial blood by Pulse oximetry"),
-    "body temperature": ("8310-5", "Body temperature"),
-    "weight": ("29463-7", "Body weight"),
-    "body weight": ("29463-7", "Body weight"),
-    "height": ("8302-2", "Body height"),
-    "body height": ("8302-2", "Body height"),
-    "body mass index": ("39156-5", "Body mass index (BMI) [Ratio]"),
-    "respiratory rate": ("9279-1", "Respiratory rate"),
+# LOINC codes for the vitals Apple Health and FHIR files name this way (matched on the lower-cased name). Some
+# need a second code the FHIR vital-sign profiles require (resting heart rate is also a heart rate).
+VITAL_LOINC: dict[str, list[tuple[str, str]]] = {
+    "heart rate": [("8867-4", "Heart rate")],
+    "resting heart rate": [("40443-4", "Heart rate --resting"), ("8867-4", "Heart rate")],
+    "oxygen saturation": [("2708-6", "Oxygen saturation in Arterial blood"),
+                          ("59408-5", "Oxygen saturation in Arterial blood by Pulse oximetry")],
+    "body temperature": [("8310-5", "Body temperature")],
+    "weight": [("29463-7", "Body weight")],
+    "body weight": [("29463-7", "Body weight")],
+    "height": [("8302-2", "Body height")],
+    "body height": [("8302-2", "Body height")],
+    "body mass index": [("39156-5", "Body mass index (BMI) [Ratio]")],
+    "respiratory rate": [("9279-1", "Respiratory rate")],
+}
+# Blood pressure: FHIR wants one panel with both numbers. A systolic and a diastolic reading taken at exactly the
+# same time (as Apple Health writes them) become one panel; any other reading stays text-only, never paired by guess.
+BP_PANEL = ("85354-9", "Blood pressure panel with all children optional")
+BP_PARTS = {"systolic blood pressure": ("8480-6", "Systolic blood pressure"),
+            "diastolic blood pressure": ("8462-4", "Diastolic blood pressure")}
+
+# Units as Apple Health and FHIR files spell them -> the UCUM code the FHIR vital-sign profiles require. Only
+# spellings of the same unit: nothing is converted. A coded vital whose unit is not here keeps its name as text
+# but not its LOINC code (a LOINC vital sign without a UCUM unit is invalid FHIR).
+UCUM = "http://unitsofmeasure.org"
+VITAL_UCUM = {
+    "count/min": "/min", "beats/min": "/min", "bpm": "/min", "/min": "/min", "breaths/min": "/min",
+    "mmhg": "mm[Hg]", "mm hg": "mm[Hg]", "mm[hg]": "mm[Hg]", "%": "%",
+    "degc": "Cel", "°c": "Cel", "cel": "Cel", "degf": "[degF]", "°f": "[degF]", "[degf]": "[degF]",
+    "kg": "kg", "g": "g", "lb": "[lb_av]", "lbs": "[lb_av]", "[lb_av]": "[lb_av]",
+    "cm": "cm", "in": "[in_i]", "[in_i]": "[in_i]",
+    "kg/m2": "kg/m2", "kg/m^2": "kg/m2", "kg/m²": "kg/m2",
 }
 
-SECTIONS = {  # key -> (LOINC code, title)
-    "allergies": ("48765-2", "Allergies and intolerances"),
-    "problems": ("11450-4", "Problem list"),
-    "medications": ("10160-0", "History of medication use"),
-    "results": ("30954-2", "Results"),
-    "vitals": ("8716-3", "Vital signs"),
+SECTIONS = {  # key -> (LOINC code, LOINC display, title shown to people)
+    "allergies": ("48765-2", "Allergies and adverse reactions Document", "Allergies and intolerances"),
+    "problems": ("11450-4", "Problem list - Reported", "Problem list"),
+    "medications": ("10160-0", "History of Medication use Narrative", "History of medication use"),
+    "results": ("30954-2", "Relevant diagnostic tests/laboratory data note", "Results"),
+    "vitals": ("8716-3", "Vital signs note", "Vital signs"),
 }
 
 _FHIR_DATETIME = re.compile(r"^\d{4}(-\d{2}(-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?)?)?$")
@@ -97,14 +116,8 @@ def _concept(text: str, system: str | None = None, code: str | None = None, disp
     return cc
 
 
-def _status(value: str | None, allowed: set[str], system: str) -> dict:
-    if value in allowed:
-        return {"coding": [{"system": system, "code": value}]}
-    return _absent()
-
-
-def _value(value: str | None, unit: str | None) -> dict:
-    """valueQuantity for a plain number (with < or >), else valueString as printed."""
+def _value(value: str | None, unit: str | None, ucum: str | None = None) -> dict:
+    """valueQuantity for a plain number (with < or >), else valueString as printed. `ucum`: the unit's UCUM code."""
     if value is None:
         return {"dataAbsentReason": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
                                                  "code": "unknown"}]}}
@@ -116,6 +129,8 @@ def _value(value: str | None, unit: str | None) -> dict:
         q["comparator"] = m[1]
     if unit:
         q["unit"] = unit
+    if ucum:
+        q["system"], q["code"] = UCUM, ucum
     return {"valueQuantity": q}
 
 
@@ -141,7 +156,9 @@ def build_summary(rec: RecordResponse, patient: SummaryPatient | None, *, now: d
     if patient and patient.name:
         pat["name"] = [{"text": patient.name}]
     else:
-        pat["name"] = [_absent("masked")]  # the patient chose not to include it (or the backend did not send it)
+        # the patient chose not to include it (or the backend did not send it); IPS needs a name element, so the
+        # text is present but marked masked
+        pat["name"] = [{"_text": _absent("masked")}]
     if patient and patient.birth_date:
         pat["birthDate"] = patient.birth_date
     else:
@@ -158,11 +175,19 @@ def build_summary(rec: RecordResponse, patient: SummaryPatient | None, *, now: d
 
     # ---- allergies ----
     for a in rec.allergies:
-        r: dict[str, Any] = {"resourceType": "AllergyIntolerance",
-                             "clinicalStatus": _status(a.clinical_status, ALLERGY_CLINICAL_CODES, ALLERGY_CLINICAL),
-                             "code": _concept(a.substance), "patient": pat_ref}
-        if a.verification_status in ALLERGY_VERIFICATION_CODES:
-            r["verificationStatus"] = {"coding": [{"system": ALLERGY_VERIFICATION, "code": a.verification_status}]}
+        r: dict[str, Any] = {"resourceType": "AllergyIntolerance", "code": _concept(a.substance), "patient": pat_ref}
+        verification = a.verification_status if a.verification_status in ALLERGY_VERIFICATION_CODES else None
+        if a.clinical_status in ALLERGY_CLINICAL_CODES:
+            r["clinicalStatus"] = {"coding": [{"system": ALLERGY_CLINICAL, "code": a.clinical_status}]}
+        else:
+            # FHIR requires a status on every allergy. A document that lists an allergy without one is read the
+            # cautious way, as active, with a note; unconfirmed unless the document said otherwise (D126).
+            r["clinicalStatus"] = {"coding": [{"system": ALLERGY_CLINICAL, "code": "active"}]}
+            r["note"] = [{"text": "The document did not state whether this allergy is current; listed as active "
+                                  "to be safe."}]
+            verification = verification or "unconfirmed"
+        if verification:
+            r["verificationStatus"] = {"coding": [{"system": ALLERGY_VERIFICATION, "code": verification}]}
         cats = [c.strip() for c in (a.category or "").split(",") if c.strip() in ALLERGY_CATEGORIES]
         if cats:
             r["category"] = cats
@@ -178,9 +203,9 @@ def build_summary(rec: RecordResponse, patient: SummaryPatient | None, *, now: d
 
     # ---- conditions ----
     for c in rec.conditions:
-        r = {"resourceType": "Condition",
-             "clinicalStatus": _status(c.clinical_status, CONDITION_CLINICAL_CODES, CONDITION_CLINICAL),
-             "code": _concept(c.name), "subject": pat_ref}
+        r = {"resourceType": "Condition", "code": _concept(c.name), "subject": pat_ref}
+        if c.clinical_status in CONDITION_CLINICAL_CODES:  # optional in FHIR: left out when not stated
+            r["clinicalStatus"] = {"coding": [{"system": CONDITION_CLINICAL, "code": c.clinical_status}]}
         if c.verification_status in CONDITION_VERIFICATION_CODES:
             r["verificationStatus"] = {"coding": [{"system": CONDITION_VERIFICATION, "code": c.verification_status}]}
         cats = [x.strip() for x in (c.category or "").split(",") if x.strip()]
@@ -241,27 +266,53 @@ def build_summary(rec: RecordResponse, patient: SummaryPatient | None, *, now: d
         sections["results"][1].append(f"{skipped['undated_results']} result(s) without a date are not included.")
 
     # ---- vitals ----
+    vital_cat = [{"coding": [{"system": OBS_CATEGORY, "code": "vital-signs"}]}]
+    bp: dict[str, dict[str, tuple[str, Any, Any]]] = {}  # time -> part -> (value, unit, ucum)
     for s in rec.vitals:
-        code = VITAL_LOINC.get(s.name.strip().casefold())
+        key = s.name.strip().casefold()
+        ucum = VITAL_UCUM.get((s.unit or "").strip().casefold())
+        for rd in s.readings:
+            if key in BP_PARTS and ucum == "mm[Hg]" and _fhir_datetime(rd.measured_at) and rd.value:
+                bp.setdefault(_fhir_datetime(rd.measured_at), {})[key] = (rd.value, s.unit, ucum)
+    paired = {t for t, parts in bp.items() if len(parts) == 2 and all(
+        "valueQuantity" in _value(v, u) for v, u, _ in parts.values())}
+    for when in sorted(paired):
+        parts = bp[when]
+        r = {"resourceType": "Observation", "status": "final", "category": vital_cat,
+             "code": _concept("Blood pressure", LOINC, *BP_PANEL), "subject": pat_ref, "effectiveDateTime": when,
+             "component": [{"code": _concept(BP_PARTS[k][1], LOINC, *BP_PARTS[k]), **_value(*parts[k])}
+                           for k in BP_PARTS]}
+        sections["vitals"][0].append({"reference": add(r)})
+        sections["vitals"][1].append(
+            f"{when} Blood pressure: {parts['systolic blood pressure'][0]}/{parts['diastolic blood pressure'][0]}"
+            f" {parts['systolic blood pressure'][1]}")
+    for s in rec.vitals:
+        key = s.name.strip().casefold()
+        ucum = VITAL_UCUM.get((s.unit or "").strip().casefold())
+        codes = VITAL_LOINC.get(key) if ucum else None
         for rd in s.readings:
             when = _fhir_datetime(rd.measured_at)
             if not when:
                 skipped["vitals_without_time"] += 1
                 continue
-            r = {"resourceType": "Observation", "status": "final",
-                 "category": [{"coding": [{"system": OBS_CATEGORY, "code": "vital-signs"}]}],
-                 "code": _concept(s.name, LOINC, *code) if code else _concept(s.name), "subject": pat_ref,
-                 "effectiveDateTime": when, **_value(rd.value, s.unit)}
+            if key in BP_PARTS and when in paired:
+                continue
+            value = _value(rd.value, s.unit, ucum)
+            code = _concept(s.name)
+            if codes and "valueQuantity" in value:  # a coded vital sign must carry a number with a UCUM unit
+                code["coding"] = [{"system": LOINC, "code": c, "display": d} for c, d in codes]
+            r = {"resourceType": "Observation", "status": "final", "category": vital_cat, "code": code,
+                 "subject": pat_ref, "effectiveDateTime": when, **value}
             sections["vitals"][0].append({"reference": add(r)})
             sections["vitals"][1].append(f"{when} {s.name}: {rd.value or '—'}" + (f" {s.unit}" if s.unit else ""))
 
     # ---- the composition (first entry) ----
     comp_sections = []
-    for key, (code, title) in SECTIONS.items():
+    for key, (code, display, title) in SECTIONS.items():
         refs, lines = sections[key]
         if not refs and key in ("results", "vitals"):
             continue  # optional in IPS: left out when empty
-        sec: dict[str, Any] = {"title": title, "code": _concept(title, LOINC, code, title), "text": _div(lines)}
+        sec: dict[str, Any] = {"title": title, "code": _concept(title, LOINC, code, display), "text": _div(lines)}
         if refs:
             sec["entry"] = refs
         else:

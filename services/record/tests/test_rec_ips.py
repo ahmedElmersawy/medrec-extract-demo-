@@ -77,6 +77,8 @@ def test_values_copied_exactly():
     hr = obs["Heart rate"]
     assert hr["effectiveDateTime"] == "2026-06-04T07:55:00+03:00"
     assert hr["code"]["coding"][0] == {"system": "http://loinc.org", "code": "8867-4", "display": "Heart rate"}
+    assert hr["valueQuantity"] == {"value": 68, "unit": "count/min", "system": "http://unitsofmeasure.org",
+                                   "code": "/min"}  # Apple's unit kept, its UCUM spelling added
 
 
 def test_allergies_conditions_and_medicines():
@@ -87,8 +89,8 @@ def test_allergies_conditions_and_medicines():
     assert [m["text"] for m in a["reaction"][0]["manifestation"]] == ["Hives", "Wheezing"]
     conds = {c["code"]["text"]: c for c in _by_type(b, "Condition")}
     assert conds["Type 2 diabetes mellitus"]["onsetDateTime"] == "2021"
-    # unknown status: marked absent, never guessed; free-text onset kept as text
-    assert conds["Appendicitis"]["clinicalStatus"]["extension"][0]["valueCode"] == "unknown"
+    # unknown status: left out (optional for conditions), never guessed; free-text onset kept as text
+    assert "clinicalStatus" not in conds["Appendicitis"] and "verificationStatus" not in conds["Appendicitis"]
     assert conds["Appendicitis"]["onsetString"] == "as a child"
     (m,) = _by_type(b, "MedicationStatement")
     assert m["status"] == "unknown" and m["medicationCodeableConcept"] == {"text": "Metformin 500 mg"}
@@ -96,10 +98,53 @@ def test_allergies_conditions_and_medicines():
     assert m["dosage"] == [{"text": "500 mg, twice a day, oral"}]
 
 
+def test_allergy_without_status_is_active_and_unconfirmed():
+    """FHIR needs a status on every allergy: one the document lists without it is read the cautious way."""
+    b, _, _ = _summary([doc("p", "2026-05-01", allergies=[{"substance": "Sulfa drugs", "page": 1}]),
+                        doc("q", "2026-05-02", allergies=[{"substance": "Latex", "verification_status": "confirmed"}])])
+    a = {x["code"]["text"]: x for x in _by_type(b, "AllergyIntolerance")}
+    for name, ver in (("Sulfa drugs", "unconfirmed"), ("Latex", "confirmed")):
+        assert a[name]["clinicalStatus"]["coding"][0]["code"] == "active"
+        assert a[name]["verificationStatus"]["coding"][0]["code"] == ver
+        assert "did not state" in a[name]["note"][0]["text"]
+    sec = b["entry"][0]["resource"]["section"][0]
+    assert "Sulfa drugs (status not stated)" in sec["text"]["div"]
+
+
+def _v(name, value, unit, when="2026-06-04 07:55:00 +0300"):
+    return {"name": name, "value": value, "unit": unit, "measured_at": when}
+
+
+def test_vital_codes_follow_the_fhir_vital_profiles():
+    b, _, _ = _summary([doc("apple", "2026-06-05", document_type="other", vitals=[
+        _v("Systolic blood pressure", "128", "mmHg"), _v("Diastolic blood pressure", "82", "mmHg"),
+        _v("Systolic blood pressure", "131", "mmHg", "2026-06-03 08:00:00 +0300"),  # no diastolic at that time
+        _v("Oxygen saturation", "97", "%"), _v("Resting heart rate", "58", "count/min"),
+        _v("Body mass index", "24.8", "count"), _v("Height", "5.6", "ft")])])
+    obs = _by_type(b, "Observation")
+    bp = [o for o in obs if o["code"]["text"] == "Blood pressure"]
+    assert len(bp) == 1 and bp[0]["code"]["coding"][0]["code"] == "85354-9" and "valueQuantity" not in bp[0]
+    assert [(c["code"]["coding"][0]["code"], c["valueQuantity"]["value"]) for c in bp[0]["component"]] == [
+        ("8480-6", 128), ("8462-4", 82)]
+    assert bp[0]["component"][0]["valueQuantity"]["code"] == "mm[Hg]"
+    lone = next(o for o in obs if o["code"]["text"] == "Systolic blood pressure")
+    assert "coding" not in lone["code"] and lone["effectiveDateTime"] == "2026-06-03T08:00:00+03:00"  # not paired
+    codes = {o["code"]["text"]: [c["code"] for c in o["code"].get("coding", [])] for o in obs}
+    assert codes["Oxygen saturation"] == ["2708-6", "59408-5"] and codes["Resting heart rate"] == ["40443-4", "8867-4"]
+    # a unit with no exact UCUM spelling is kept as printed, and the vital is not LOINC-coded (nothing converted)
+    assert codes["Body mass index"] == [] and codes["Height"] == []
+    bmi = next(o for o in obs if o["code"]["text"] == "Body mass index")
+    assert bmi["valueQuantity"] == {"value": 24.8, "unit": "count"}
+    div = b["entry"][0]["resource"]["section"][-1]["text"]["div"]
+    assert "Blood pressure: 128/82 mmHg" in div
+
+
 def test_patient_details_only_when_sent():
     b, _, _ = _summary()
     (p,) = _by_type(b, "Patient")
-    assert p["name"][0]["extension"][0]["valueCode"] == "masked" and "_birthDate" in p
+    assert p["name"] == [{"_text": {"extension": [{
+        "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason", "valueCode": "masked"}]}}]
+    assert "_birthDate" in p
     b, _, _ = _summary(patient=SummaryPatient(name="Test Patient (synthetic)", birth_date="1980-01-31",
                                               gender="female"))
     (p,) = _by_type(b, "Patient")
