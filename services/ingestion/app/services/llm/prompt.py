@@ -39,6 +39,15 @@ intolerant of (an "Allergies" / "الحساسية" field, or a sentence saying s
 reactions as printed, else null. "No known allergies", "NKDA", "nil", "لا يوجد" or a blank allergy field: no item. \
 A medicine that was only stopped or changed, a side effect not called an allergy, a relative's allergy, or a \
 question about allergies: no item.
+13. conditions (when the output has this field): only diagnoses and medical conditions the document states the \
+PATIENT has (a "Diagnosis" / "التشخيص" field, a past medical history or problem list, or a sentence saying so). \
+One item per condition, name as printed; onset only if printed with it, else null. A condition the document \
+says is resolved, cured or in the past is still an item: keep that word in the name as printed (e.g. "Anaemia - \
+resolved", "history of TB"). A suspected, possible, \
+provisional or "rule out" diagnosis (?, r/o, query, "to exclude", "محتمل", "اشتباه"), a condition ruled out or \
+"negative for", a relative's condition (family history), a symptom or complaint on its own, a test result on \
+its own (a high value is not a diagnosis) and a normal finding: no item. Never infer a condition from a \
+medicine or a result.
 """
 
 RAW_TEXT_ON = ("Also fill page_texts: for every page you were given, a verbatim transcription of all visible text "

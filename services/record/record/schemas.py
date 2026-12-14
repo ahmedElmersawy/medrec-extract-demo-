@@ -64,8 +64,8 @@ class InExtraction(_In):
     labs: list[InLab] = Field(default_factory=list)
     medications: list[InMedication] = Field(default_factory=list)
     vitals: list[InVital] = Field(default_factory=list)
-    allergies: list[InAllergy] = Field(default_factory=list)  # v1.1, structured files only
-    conditions: list[InCondition] = Field(default_factory=list)  # v1.1, structured files only
+    allergies: list[InAllergy] = Field(default_factory=list)  # v1.1: structured files, or model-read (D125)
+    conditions: list[InCondition] = Field(default_factory=list)  # v1.1: structured files, or model-read (D127)
     needs_review: bool | None = None  # v1.1 only (v1 sends it in a header the backend can store)
 
 

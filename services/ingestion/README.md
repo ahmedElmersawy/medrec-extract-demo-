@@ -143,7 +143,14 @@ informational only: the type always comes from the file's bytes.
   allergies", a relative's allergy, a side effect not called an allergy or a question about one give no item. On a
   page with a text layer, an allergy whose name is not written on that page is dropped (warning
   `allergies_dropped`). Every model-read allergy adds review reason **`allergies_read_by_model`**: a person checks
-  it before it is relied on. `conditions` come from structured files only.
+  it before it is relied on.
+- `conditions` (v1.1 only): from structured files with every field, or **read by the model from the pages** with
+  only `name`, `onset` (as printed, else null) and `page`; status, category and dates are never filled in. The
+  model lists only diagnoses and conditions the document says the patient has. A suspected, provisional or "rule
+  out" diagnosis, one ruled out, a relative's condition, a symptom on its own, a high test result, a normal finding,
+  or a condition guessed from a medicine gives no item. A resolved or past condition is kept with that word in its
+  name as printed ("Anaemia - resolved"). The same page-text check applies (warning `conditions_dropped`), and every
+  model-read condition adds review reason **`conditions_read_by_model`**.
 - The output shape lives only in `app/schemas.py` plus `app/mapper.py`. A snapshot test makes any change visible.
 
 ### Errors

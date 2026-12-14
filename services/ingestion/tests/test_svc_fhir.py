@@ -231,9 +231,9 @@ def test_patient_summary_allergies_and_conditions(fclient):
          "clinical_status": None, "verification_status": "unconfirmed", "recorded_at": None, "page": None}]
     assert body["conditions"] == [
         {"name": "Type 2 diabetes mellitus", "category": "problem-list-item", "clinical_status": "active",
-         "verification_status": "confirmed", "onset": "2019", "recorded_at": "2020-01-15"},
+         "verification_status": "confirmed", "onset": "2019", "recorded_at": "2020-01-15", "page": None},
         {"name": "Appendicitis", "category": None, "clinical_status": "resolved", "verification_status": None,
-         "onset": "2012-06-01", "recorded_at": None}]
+         "onset": "2012-06-01", "recorded_at": None, "page": None}]
     # refuted / entered-in-error are dropped, with a count only; read by code: nothing to review
     assert body["warnings"] == ["fhir_skipped: 2 allergy or condition record(s) marked entered-in-error or refuted"]
     assert body["needs_review"] is False and body["labs"] == [] and body["medications"] == []

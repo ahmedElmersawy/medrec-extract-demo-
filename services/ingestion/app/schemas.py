@@ -75,6 +75,8 @@ class ConditionOut(_Out):
                                                         "confirmed.")
     onset: str | None = Field(description="When it started, as written in the source.")
     recorded_at: str | None = Field(description="When it was recorded, as written in the source.")
+    page: int | None = Field(default=None, description="The page it was read from (scans and PDFs); null for "
+                                                       "structured files.")
 
 
 class IngestResponse(_Out):

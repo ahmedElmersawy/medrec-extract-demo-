@@ -164,6 +164,19 @@
           "description": "When it started, as written in the source.",
           "title": "Onset"
         },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The page it was read from (scans and PDFs); null for structured files.",
+          "title": "Page"
+        },
         "recorded_at": {
           "anyOf": [
             {

@@ -41,6 +41,12 @@ class LLMAllergy(_LLM):
     page: int = Field(ge=1)
 
 
+class LLMCondition(_LLM):
+    name: str | None = Field(description="The diagnosis or medical condition the patient has, as printed.")
+    onset: str | None = Field(description="When it started, as printed with it (e.g. 'since 2015'), else null.")
+    page: int = Field(ge=1)
+
+
 class LLMPageText(_LLM):
     page: int = Field(ge=1)
     text: str
@@ -56,6 +62,8 @@ class LLMExtraction(_LLM):
     medications: list[LLMMedication]
     allergies: list[LLMAllergy] = Field(default_factory=list, description="Allergies and intolerances the document "
                                         "states the patient has. Empty when none are stated.")
+    conditions: list[LLMCondition] = Field(default_factory=list, description="Diagnoses and medical conditions "
+                                           "the document states the patient has. Empty when none are stated.")
     page_texts: list[LLMPageText] = Field(default_factory=list,
                                           description="Full transcription per page, only when requested.")
 
