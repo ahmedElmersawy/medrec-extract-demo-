@@ -31,8 +31,8 @@ from reportlab.platypus import (
 
 from brief.errors import ServiceError
 from brief.labels import _AR as AR_LETTER
-from brief.labels import CHANNELS, DOC_TYPES, L, fmt_date
-from brief.schemas import BriefContent, PatientText
+from brief.labels import CHANNELS, DOC_TYPES, STATUS, L, fmt_date
+from brief.schemas import BriefContent, PatientText, RecordedRow
 
 FONT, BOLD = "BriefSans", "BriefSans-Bold"
 FONT_CANDIDATES = [
@@ -266,6 +266,24 @@ def ptext(ctx: Ctx, p: PatientText, translation: bool = True) -> BText:
     return BText(s, 8.5, False, "auto" if ctx.lang == "both" else ctx.align())
 
 
+def _status(ctx: Ctx, r: RecordedRow) -> str:
+    codes = [x for x in (r.status, r.verification) if x]
+    if not codes:
+        return ctx.lab("status_not_stated")
+    en = ", ".join(STATUS.get(x, (x, x))[0] for x in codes)
+    ar = "، ".join(STATUS.get(x, (x, x))[1] for x in codes)
+    return {"en": en, "ar": ar}.get(ctx.lang, f"{en}\n{ar}")
+
+
+def _recorded_grid(ctx: Ctx, rows: list[RecordedRow]) -> Table:
+    """Allergies and conditions from the documents: as written, with their status as written (draft, D128)."""
+    body = [[ctx.cell(r.name, bold=True), ctx.lab(f"k_{r.kind}"), r.details, _status(ctx, r), ctx.date(r.last_seen),
+             src_text(r.sources)] for r in rows]
+    hdr = [ctx.lab("c_item"), ctx.lab("c_kind"), ctx.lab("c_details"), ctx.lab("c_status"), ctx.lab("c_last_seen"),
+           ctx.lab("c_src")]
+    return grid(ctx, hdr, body, [46, 20, 44, 30, 26, 14])
+
+
 def _change(ctx: Ctx, r) -> str | None:
     if r.difference is None:
         return None
@@ -302,6 +320,15 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
     # B + D: what the patient says
     s += [grid(ctx, None, _patient_rows(ctx, c, translation=not p1.translations_in_appendix), [42, 138]),
           Spacer(0, 6)]
+
+    # draft (D128): allergies and conditions in the documents, apart from what the patient typed
+    if p1.recorded or p1.more_recorded:
+        block = [heading(ctx, "recorded"), Spacer(0, 2)]
+        if p1.recorded:
+            block.append(_recorded_grid(ctx, p1.recorded))
+        if p1.more_recorded:
+            block.append(BText(ctx.lab1("more_recorded", n=p1.more_recorded), 7.5, False, ctx.align(), GREY))
+        s += [KeepTogether(block), Spacer(0, 6)]
 
     # C: medicines
     if p1.confirmed_medications or p1.other_medications or p1.unconfirmed_medications:
@@ -418,6 +445,8 @@ def appendix(ctx: Ctx, c: BriefContent) -> list[Flowable]:
                     rows.append([ctx.head(ctx.lab(key)), ctx.cell("; ".join(items), 8.5)])
             s += [KeepTogether([grid(ctx, None, rows, [42, 138])]), Spacer(0, 4)]
         s.append(Spacer(0, 4))
+    if a.recorded:
+        s += [heading(ctx, "all_recorded"), Spacer(0, 2), _recorded_grid(ctx, a.recorded), Spacer(0, 6)]
     if a.tests:
         rows, spans, shade = [], [], []
         for t in a.tests:
@@ -560,6 +589,9 @@ def _drop_row(p1, tests: int, meds: int, checks: int, vitals: int) -> bool:
         p1.checks.pop()
     elif len(p1.vitals) > vitals:
         p1.vitals.pop()
+    elif p1.recorded and p1.recorded[-1].kind == "condition":  # conditions last; allergies always stay on page 1
+        p1.recorded.pop()
+        p1.more_recorded += 1
     else:
         return False
     return True
