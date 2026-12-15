@@ -1,0 +1,53 @@
+{
+  "_about": "Two made-up patients for the assistant evaluation. Layer 0 answers (v1.1 shape), built into a record by the record service code. No real person, organisation or document.",
+  "p1": [
+    {"document_id": "p1_lab_0914", "extraction": {"document_type": "laboratory_report", "organization": "Fictional Lab A (synthetic)", "report_date": "2026-09-14",
+      "labs": [
+        {"test_name": "HbA1c", "value": "7.8", "unit": "%", "reference_range": "4.0 - 5.6", "flag": "H", "page": 1},
+        {"test_name": "Fasting Glucose", "value": "142", "unit": "mg/dL", "reference_range": "70 - 100", "flag": "H", "page": 1},
+        {"test_name": "LDL Cholesterol", "value": "3.4", "unit": "mmol/L", "reference_range": "< 3.0", "flag": "H", "page": 2},
+        {"test_name": "Creatinine", "value": "0.9", "unit": "mg/dL", "reference_range": "0.6 - 1.2", "page": 2}]}},
+    {"document_id": "p1_lab_1210", "extraction": {"document_type": "laboratory_report", "organization": "Fictional Lab A (synthetic)", "report_date": "2026-12-10",
+      "labs": [
+        {"test_name": "HbA1c", "value": "6.9", "unit": "%", "reference_range": "4.0 - 5.6", "flag": "H", "page": 1},
+        {"test_name": "LDL Cholesterol", "value": "2.6", "unit": "mmol/L", "reference_range": "< 3.0", "page": 1},
+        {"test_name": "TSH", "value": "2.1", "unit": "mIU/L", "reference_range": "0.4 - 4.0", "page": 1}]}},
+    {"document_id": "p1_rx_1001", "extraction": {"document_type": "prescription", "organization": "Fictional Clinic (synthetic)", "report_date": "2026-10-01",
+      "medications": [
+        {"name": "Metformin 500 mg", "dosage": "500 mg", "frequency": "1+0+1", "page": 1},
+        {"name": "Atorvastatin 20 mg", "dosage": "20 mg", "frequency": "once daily at night", "page": 1}]}},
+    {"document_id": "p1_rx_1205", "extraction": {"document_type": "prescription", "organization": "Fictional Clinic (synthetic)", "report_date": "2026-12-05",
+      "medications": [
+        {"name": "Metformin 1000 mg", "dosage": "1000 mg", "frequency": "1+0+1", "page": 1},
+        {"name": "Atorvastatin 20 mg", "dosage": "20 mg", "frequency": "once daily at night", "page": 1}]}},
+    {"document_id": "p1_sum_0210", "extraction": {"document_type": "other", "organization": "Fictional Hospital (synthetic)", "report_date": "2026-02-10",
+      "allergies": [{"substance": "Penicillin", "reactions": "Hives", "clinical_status": "active", "page": 3}],
+      "conditions": [
+        {"name": "Type 2 diabetes mellitus", "clinical_status": "active", "onset": "2019", "page": 3},
+        {"name": "Appendicitis (resolved)", "clinical_status": "resolved", "onset": "2015", "page": 3}],
+      "vitals": [
+        {"name": "Systolic blood pressure", "value": "132", "unit": "mmHg", "measured_at": "2026-02-10"},
+        {"name": "Body weight", "value": "78", "unit": "kg", "measured_at": "2026-02-10"}]}}
+  ],
+  "p2": [
+    {"document_id": "p2_lab_0305", "extraction": {"document_type": "laboratory_report", "organization": "مختبر تجريبي (synthetic)", "report_date": "2026-03-05",
+      "labs": [
+        {"test_name": "Hemoglobin", "value": "11.2", "unit": "g/dL", "reference_range": "13.5 - 17.5", "flag": "L", "page": 1},
+        {"test_name": "Ferritin", "value": "15", "unit": "ng/mL", "reference_range": "30 - 400", "flag": "L", "page": 1},
+        {"test_name": "Vitamin D (25-OH)", "value": "18", "unit": "ng/mL", "reference_range": "30 - 100", "flag": "L", "page": 2}]}},
+    {"document_id": "p2_lab_0820", "extraction": {"document_type": "laboratory_report", "organization": "مختبر تجريبي (synthetic)", "report_date": "2026-08-20",
+      "labs": [
+        {"test_name": "Hemoglobin", "value": "13.9", "unit": "g/dL", "reference_range": "13.5 - 17.5", "page": 1},
+        {"test_name": "Ferritin", "value": "42", "unit": "ng/mL", "reference_range": "30 - 400", "page": 1},
+        {"test_name": "Vitamin D (25-OH)", "value": "34", "unit": "ng/mL", "reference_range": "30 - 100", "page": 1}]}},
+    {"document_id": "p2_rx_0306", "extraction": {"document_type": "prescription", "organization": "عيادة تجريبية (synthetic)", "report_date": "2026-03-06",
+      "medications": [
+        {"name": "Ferrous sulfate 325 mg", "dosage": "325 mg", "frequency": "once daily", "page": 1},
+        {"name": "Vitamin D3 50000 IU", "dosage": "50000 IU", "frequency": "once weekly", "duration": "8 weeks", "page": 1}]}},
+    {"document_id": "p2_sum_0101", "extraction": {"document_type": "other", "organization": "مستشفى تجريبي (synthetic)", "report_date": "2026-01-15",
+      "allergies": [{"substance": "Ibuprofen", "reactions": "Rash", "page": 2}],
+      "conditions": [
+        {"name": "Asthma", "clinical_status": "active", "onset": "childhood", "page": 2},
+        {"name": "Iron deficiency anaemia", "page": 2}]}}
+  ]
+}

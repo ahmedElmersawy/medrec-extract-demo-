@@ -1,0 +1,22 @@
+# Feature 2: Health Assistant. Build from the REPO ROOT (imports the shared `medrec` package):
+#   docker build -f services/assistant/Dockerfile -t medrec-assistant .
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/srv:/srv/services/assistant
+
+WORKDIR /srv
+COPY services/assistant/requirements.in services/assistant/requirements.in
+RUN pip install -r services/assistant/requirements.in
+
+COPY medrec/ medrec/
+COPY config/ config/
+COPY services/assistant/assistant/ services/assistant/assistant/
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin svc
+USER svc
+WORKDIR /srv/services/assistant
+EXPOSE 8005
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8005/health', timeout=4).status == 200 else 1)"
+CMD ["uvicorn", "assistant.main:app", "--host", "0.0.0.0", "--port", "8005", "--workers", "2"]

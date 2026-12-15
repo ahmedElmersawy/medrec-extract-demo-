@@ -1,0 +1,139 @@
+"""One question -> one checked, cited answer.
+
+Order (each step can end the answer with a fixed sentence written by code):
+1. danger words -> urgent-care message (no model, no consent needed);
+2. a question about someone else (my son's, my wife's...) -> only your own record (no model);
+   treatment / dose / "is it normal" questions -> refusal (no model);
+3. an empty record -> not in your documents;
+4. no consent for AI (or abroad) -> unavailable, nothing sent;
+5. the model answers from the numbered facts (question and history masked first);
+6. every sentence is checked (assistant/safety.py); one failure -> unavailable;
+7. code adds the citation numbers after each sentence and the disclaimer.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from assistant import safety, wording
+from assistant.errors import ProviderFailed
+from assistant.facts import Fact, build_facts
+from assistant.llm.base import Answerer, Ask
+from assistant.schemas import ChatRequest, ChatResponse, Citation, InDocument, ModelInfo
+from medrec.deid import mask_text
+
+MAX_ANSWER_CHARS = 1500
+
+
+@dataclass
+class Stats:
+    n_facts: int = 0
+    n_masked: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    reason: str | None = None
+
+
+def _fixed(req: ChatRequest, rid: str, kind: str, answerer: Answerer, warnings: list[str],
+           model: str | None = None) -> ChatResponse:
+    texts = {"urgent": wording.URGENT, "refused": wording.REFUSED, "not_in_record": wording.NOT_IN_RECORD,
+             "unavailable": wording.UNAVAILABLE}[kind]
+    if "other_person" in warnings:
+        texts = wording.OTHER_PERSON
+    text = texts[req.language]
+    return ChatResponse(request_id=rid, language=req.language, answer_type=kind, answer=text, citations=[],
+                        warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
+                        model=ModelInfo(provider=answerer.name, model=model))
+
+
+def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, consent_ok: bool) -> tuple[ChatResponse,
+                                                                                                         Stats]:
+    st = Stats()
+    if safety.urgent(req.question):
+        return _fixed(req, rid, "urgent", answerer, []), st
+    if safety.about_someone_else(req.question):
+        return _fixed(req, rid, "not_in_record", answerer, ["other_person"]), st
+    if safety.asks_for_advice(req.question):
+        return _fixed(req, rid, "refused", answerer, []), st
+    facts, cut = build_facts(req.record, max_facts)
+    st.n_facts = len(facts)
+    warnings = ["record_cut"] if cut else []
+    if not facts:
+        return _fixed(req, rid, "not_in_record", answerer, warnings), st
+    if not consent_ok:
+        st.reason = "no_patient_consent"
+        return _fixed(req, rid, "unavailable", answerer, [*warnings, "no_patient_consent"]), st
+
+    question, n = mask_text(req.question)
+    history = []
+    for t in req.history:
+        masked, k = mask_text(t.text)
+        history.append({"role": t.role, "text": masked})
+        n += k
+    st.n_masked = n
+    by_id = {f.id: f for f in facts}
+    try:
+        res = answerer.answer(Ask(language=req.language, question=question, history=history,
+                                  facts=[{"id": f.id, **f.data} for f in facts]))
+    except ProviderFailed as e:
+        st.reason = e.reason
+        return _fixed(req, rid, "unavailable", answerer, [*warnings, "ai_unavailable"]), st
+    st.input_tokens, st.output_tokens = res.input_tokens, res.output_tokens
+    ans = res.answer
+    if ans.answer_type != "from_record":
+        return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model), st
+
+    reason = _check(ans.sentences, by_id, req.language)
+    if reason:
+        st.reason = reason
+        return _fixed(req, rid, "unavailable", answerer, [*warnings, "answer_failed_checks"], res.model), st
+
+    docs = {d.document_id: d for d in req.record.documents}
+    citations: list[Citation] = []
+    index: dict[tuple[str, int | None], int] = {}
+    parts: list[str] = []
+    for s in ans.sentences:
+        marks: list[int] = []
+        for fid in dict.fromkeys(s.fact_ids):
+            f = by_id[fid]
+            for doc_id in f.document_ids:
+                key = (doc_id, f.pages.get(doc_id))
+                if key not in index:
+                    index[key] = len(citations) + 1
+                    citations.append(_citation(index[key], doc_id, key[1], docs.get(doc_id)))
+                if index[key] not in marks:
+                    marks.append(index[key])
+        text = safety.strip_markers(s.text)
+        parts.append(text + ("".join(f" [{m}]" for m in marks) if marks else ""))
+    if any(c.document_id in docs and docs[c.document_id].needs_review for c in citations):
+        warnings.append("source_needs_review")
+    return ChatResponse(request_id=rid, language=req.language, answer_type="from_record", answer=" ".join(parts),
+                        citations=citations, warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
+                        model=ModelInfo(provider=answerer.name, model=res.model)), st
+
+
+def _check(sentences, by_id: dict[str, Fact], language: str) -> str | None:
+    if not sentences:
+        return "no_sentences"
+    if len(sentences) > safety.MAX_SENTENCES:
+        return "too_many_sentences"
+    if sum(len(s.text) for s in sentences) > MAX_ANSWER_CHARS:
+        return "too_long"
+    all_texts: list[str] = []
+    for s in sentences:
+        if not s.fact_ids or any(fid not in by_id for fid in s.fact_ids):
+            return "unknown_or_missing_fact"
+        cited = [by_id[fid] for fid in s.fact_ids]
+        if not any(f.document_ids for f in cited):
+            return "fact_without_document"
+        texts = [f.text() for f in cited]
+        reason = safety.check_sentence(safety.strip_markers(s.text), texts)
+        if reason:
+            return reason
+        all_texts += texts
+    return safety.check_language(" ".join(safety.strip_markers(s.text) for s in sentences), language, all_texts)
+
+
+def _citation(n: int, doc_id: str, page: int | None, d: InDocument | None) -> Citation:
+    return Citation(n=n, document_id=doc_id, document_type=d.document_type if d else None,
+                    organization=d.organization if d else None, date=d.date if d else None, page=page)

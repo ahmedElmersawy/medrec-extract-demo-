@@ -3,7 +3,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset test check-keys record record-test brief brief-test brief-samples scribe scribe-test scribe-audio scribe-eval translator translator-test service service-test service-requirements service-docker datasets eval-ingestion try subset report
+.PHONY: setup dataset test check-keys record record-test brief brief-test brief-samples scribe scribe-test scribe-audio scribe-eval translator translator-test assistant assistant-test assistant-eval service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
@@ -108,6 +108,16 @@ scribe-audio:  ## macOS: made-up test visits -> services/scribe/testset/audio (g
 
 scribe-eval:  ## free wiring check; real providers need --yes after the owner's OK
 	$(UV) run python services/scribe/tools/eval_scribe.py --mock-truth
+
+# ---- Feature 2: Health Assistant (services/assistant) ----
+assistant:  ## run locally with reload on port 8005; Swagger UI at http://localhost:8005/docs
+	cd services/assistant && PYTHONPATH=.:../.. $(UV) run uvicorn assistant.main:app --reload --port 8005
+
+assistant-test:
+	$(UV) run pytest services/assistant/tests
+
+assistant-eval:  ## evaluation on the made-up patients; mock by default (EVAL_ARGS="--provider gemini --model ...")
+	$(UV) run --extra service-gemini python services/assistant/tools/eval_assistant.py $(EVAL_ARGS)
 
 # ---- Plain-Language Report Translator (services/translator; parked, belongs to layer 4) ----
 translator:  ## run locally with reload on port 8001; Swagger UI at http://localhost:8001/docs
