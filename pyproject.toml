@@ -62,8 +62,8 @@ build-backend = "hatchling.build"
 packages = ["medrec", "dataset"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "services/ingestion/tests", "services/translator/tests", "services/record/tests", "services/scribe/tests", "services/brief/tests"]
-pythonpath = ["services/ingestion", "services/translator", "services/record", "services/scribe", "services/brief", "."]
+testpaths = ["tests", "services/ingestion/tests", "services/translator/tests", "services/record/tests", "services/scribe/tests", "services/brief/tests", "services/assistant/tests"]
+pythonpath = ["services/ingestion", "services/translator", "services/record", "services/scribe", "services/brief", "services/assistant", "."]
 addopts = "-q"
 
 [tool.ruff]
