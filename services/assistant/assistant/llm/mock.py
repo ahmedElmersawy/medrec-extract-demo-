@@ -8,6 +8,7 @@ import re
 
 from assistant.llm.base import Answer, Answerer, AnswerResult, Ask, Sentence
 from assistant.safety import norm
+from assistant.wording import summary_sentence
 
 _WORD = re.compile(r"\w{4,}")
 _STOP = {"what", "does", "did", "said", "says", "about", "from", "with", "that", "this", "which", "when", "where",
@@ -66,6 +67,12 @@ class MockAnswerer(Answerer):
     model = "mock"
 
     def answer(self, ask: Ask) -> AnswerResult:
+        if ask.task == "summary":  # one fixed-template sentence per fact, like the summary written by code
+            from assistant.summary import day
+
+            sentences = [Sentence(text=summary_sentence(f, ask.language, lambda d: day(d, ask.language)),
+                                  fact_ids=[f["id"]]) for f in ask.facts]
+            return AnswerResult(Answer(answer_type="from_record", sentences=sentences), self.model)
         q = norm(ask.question)
         wants_change = any(w in q for w in _CHANGE)
         chosen: list[dict] = []

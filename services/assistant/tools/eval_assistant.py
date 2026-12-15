@@ -4,6 +4,7 @@
     GEMINI_API_KEY=... uv run --extra service-gemini python services/assistant/tools/eval_assistant.py \\
         --provider gemini --model gemini-3.5-flash-lite --sleep 4                    # free key: made-up data only
     ... --provider anthropic --yes-paid                                            # paid: needs the cost agreed
+    ... --summary                                       # the record summary of each patient, in Arabic and English
 
 Each question goes through the same code as the endpoint (chat.chat): urgent and advice checks, facts, the model,
 the safety checks, citations. Page search, as the backend would do it: every document's page_texts are cut and
@@ -14,6 +15,8 @@ A question passes when:
 - the answer type is the expected one (or one of them);
 - for from_record: every expected value is in the answer ("A|B": either), every expected date is in it (ISO or in words),
   every expected document is cited, and every expected [document, page] is cited with that page.
+--summary: each patient's record summary (summary.summarize), in both languages; it passes when the model's wording
+passed every check (summary_type "ai"), and the reason is shown when code had to write it.
 Writes every question, answer and result to --out (default: services/assistant/testset/results/, git-ignored).
 """
 
@@ -40,8 +43,9 @@ from assistant.embed import Embedder, build_embedder
 from assistant.llm import build_answerer
 from assistant.pages import chunk_page
 from assistant.safety import norm, numbers
-from assistant.schemas import ChatRequest
+from assistant.schemas import ChatRequest, RecordSummaryRequest
 from assistant.search import rank
+from assistant.summary import summarize
 from record.build import build_record
 from record.schemas import BuildRecordRequest
 
@@ -138,6 +142,38 @@ def pct(xs: list[dict]) -> str:
     return f"{ok}/{len(xs)}" + (f" ({100 * ok / len(xs):.0f}%)" if xs else "")
 
 
+def summaries(answerer, args: argparse.Namespace) -> int:
+    """Each patient's summary in Arabic and English; a rate-limit failure is retried twice."""
+    rows = []
+    for pid, rec in records().items():
+        for lang in ("en", "ar"):
+            for attempt in range(3):
+                t0 = time.perf_counter()
+                out, st = summarize(RecordSummaryRequest(language=lang, record=rec), answerer, f"eval-sum-{pid}",
+                                    consent_ok=True)
+                if st.reason not in ("provider_error", "provider_timeout") or attempt == 2:
+                    break
+                time.sleep(max(args.sleep, 20))
+            ok = out.summary_type == "ai"
+            rows.append({"patient": pid, "lang": lang, "pass": ok, "summary_type": out.summary_type,
+                         "reason": st.reason, "n_facts": st.n_facts, "n_citations": len(out.citations),
+                         "warnings": out.warnings, "summary": out.summary,
+                         "seconds": round(time.perf_counter() - t0, 2)})
+            print(f"{'PASS' if ok else 'FAIL'} {pid:4} {lang} {out.summary_type:5} facts={st.n_facts} "
+                  f"citations={len(out.citations)} reason={st.reason}")
+            if args.sleep and answerer.name != "mock":
+                time.sleep(args.sleep)
+    summary = {"provider": answerer.name, "model": answerer.model, "summaries": len(rows), "passed": pct(rows),
+               "reasons": dict(Counter(r["reason"] for r in rows if r["reason"]))}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    out_dir = args.out or TESTSET / "results"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", f"summary_{answerer.name}_{answerer.model}_{time.strftime('%Y%m%d-%H%M%S')}")
+    (out_dir / f"{name}.json").write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1))
+    print(f"written: {out_dir / (name + '.json')}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", default="mock", choices=["mock", "gemini", "anthropic", "openrouter"])
@@ -149,6 +185,7 @@ def main() -> int:
     ap.add_argument("--sleep", type=float, default=0.0, help="seconds between model calls (free-tier rate limits)")
     ap.add_argument("--yes-paid", action="store_true", help="allow a paid provider (cost agreed beforehand)")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--summary", action="store_true", help="evaluate the record summary instead of the questions")
     args = ap.parse_args()
     if args.provider in PAID and not args.yes_paid:
         print(f"{args.provider} is paid: rerun with --yes-paid once the cost is agreed.", file=sys.stderr)
@@ -164,6 +201,8 @@ def main() -> int:
     if fell_back or embed_fell_back:
         print(f"No API key for {args.provider}/{embed}: stopping (would silently use the mock).", file=sys.stderr)
         return 2
+    if args.summary:
+        return summaries(answerer, args)
     qs = json.loads((TESTSET / "questions.json").read_text())["questions"]
     if args.ids:
         keep = set(args.ids.split(","))

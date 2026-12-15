@@ -36,3 +36,98 @@ UNAVAILABLE = {
     "en": "I could not give a checked answer right now. Please look at your documents or try again later.",
     "ar": "لم أتمكن من تقديم إجابة موثّقة الآن. يُرجى الرجوع إلى مستنداتك أو المحاولة لاحقًا.",
 }
+
+# ---------- record summary (POST /api/v1/ai/record-summary) ----------
+
+SUMMARY_DISCLAIMER = {
+    "en": "This summary is based only on your uploaded medical records and does not replace professional medical "
+          "advice.",
+    "ar": "يعتمد هذا الملخص فقط على سجلاتك الطبية التي رفعتها، ولا يغني عن استشارة الطبيب.",
+}
+
+SUMMARY_EMPTY = {
+    "en": "Your record has no documents yet. Add a report, a prescription or a letter to see a summary here.",
+    "ar": "لا يحتوي سجلك على مستندات بعد. أضف تقريرًا أو وصفة أو رسالة لترى ملخصًا هنا.",
+}
+
+SUMMARY_TITLES = {
+    "overview": {"en": "Your record", "ar": "سجلك"},
+    "allergies": {"en": "Allergies", "ar": "الحساسية"},
+    "conditions": {"en": "Conditions", "ar": "الحالات المرضية"},
+    "medicines": {"en": "Medicines in your documents", "ar": "الأدوية في مستنداتك"},
+    "tests": {"en": "Latest test results", "ar": "أحدث نتائج التحاليل"},
+    "vitals": {"en": "Latest measurements", "ar": "أحدث القياسات"},
+}
+
+MONTHS = {
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+           "November", "December"],
+    "ar": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر",
+           "ديسمبر"],
+}
+
+
+def overview(language: str, n_documents: int, first: str | None, last: str | None) -> str:
+    """The summary's first sentence, written by code from the document list (first and last: dates in words)."""
+    if language == "ar":
+        s = "يحتوي سجلك على " + ("مستند واحد" if n_documents == 1 else "مستندين" if n_documents == 2 else
+                                   f"{n_documents} مستندات" if n_documents <= 10 else f"{n_documents} مستندًا")
+        if first and last and first != last:
+            return s + f"، من {first} إلى {last}."
+        return s + (f"، بتاريخ {last}." if last else ".")
+    s = f"Your record has {n_documents} document" + ("" if n_documents == 1 else "s")
+    if first and last and first != last:
+        return s + f", from {first} to {last}."
+    return s + (f", dated {last}." if last else ".")
+
+
+def norm_space(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def summary_sentence(f: dict, language: str, day) -> str:
+    """One code-written sentence per fact: the summary without AI (no consent, model failed or rejected).
+    day(iso) writes a date in words. Values are copied as printed; nothing is judged."""
+    ar = language == "ar"
+
+    def both(*parts: str | None) -> str:
+        return " ".join(p for p in parts if p)
+
+    k = f["kind"]
+    if k == "allergy":
+        r = f.get("reactions")
+        if ar:
+            return f"تذكر مستنداتك حساسية من {f['substance']}" + (f" (التفاعل: {r})." if r else ".")
+        return f"Your documents list an allergy to {f['substance']}" + (f" (reaction: {r})." if r else ".")
+    if k == "condition":
+        return f"تذكر مستنداتك الحالة: {f['name']}." if ar else f"Your documents list {f['name']}."
+    if k == "medicine":
+        dose = f.get("dosage")
+        how = both(None if dose and norm_space(dose) in norm_space(f["name"]) else dose, f.get("frequency"))
+        last = day(f.get("last_listed"))
+        if ar:
+            return (f"الدواء {f['name']}" + (f"، {how}" if how else "") +
+                    (f"، مذكور في مستند بتاريخ {last}." if last else "، مذكور في مستنداتك."))
+        return (f"{f['name']}" + (f", {how}," if how else "") +
+                (f" is listed in your document of {last}." if last else " is listed in your documents."))
+    if k == "test_result":
+        val, when = both(f.get("value"), f.get("unit")), day(f.get("date"))
+        rng, flag = f.get("reference_range"), f.get("printed_flag")
+        if ar:
+            s = f"نتيجة {f['test']}: {val}" + (f" بتاريخ {when}" if when else "")
+            s += (f" (المدى المطبوع في التقرير: {rng})" if rng else "") + "."
+            return s + (f" وطبع التقرير العلامة {flag}." if flag else "")
+        s = f"Your {f['test']} result was {val}" + (f" on {when}" if when else "")
+        s += (f" (range printed on the report: {rng})" if rng else "") + "."
+        return s + (f" The report printed the flag {flag}." if flag else "")
+    if k == "test_change":
+        a, b = day(f["from_date"]), day(f["to_date"])
+        if ar:
+            return f"كانت نتيجة {f['test']} {f['from_value']} بتاريخ {a}، ثم {f['to_value']} بتاريخ {b}."
+        return f"Your {f['test']} was {f['from_value']} on {a} and {f['to_value']} on {b}."
+    if k == "vital":
+        val, when = both(f.get("value"), f.get("unit")), day(f.get("measured_at"))
+        if ar:
+            return f"قراءة {f['name']}: {val}" + (f" بتاريخ {when}." if when else ".")
+        return f"Your {f['name']} was {val}" + (f" on {when}." if when else ".")
+    return ""

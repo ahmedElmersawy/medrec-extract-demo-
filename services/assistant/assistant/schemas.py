@@ -1,4 +1,4 @@
-"""Requests and responses of POST /api/v1/ai/chat, /rag/index-pages and /rag/embed-query.
+"""Requests and responses of POST /api/v1/ai/chat, /record-summary, /rag/index-pages and /rag/embed-query.
 
 The record is the answer of the record service (POST /api/v1/ai/build-record), sent as it was returned; it is
 read leniently (unknown fields ignored). The backend stores the record, the chat and the page-search index; this
@@ -276,6 +276,47 @@ class ChatResponse(_Out):
     answer: str = Field(description="Plain text. Citation numbers [n] are added by code after each sentence.")
     citations: list[Citation]
     warnings: list[str] = Field(description="e.g. source_needs_review, record_cut, no_patient_consent.")
+    medical_disclaimer: str
+    model: ModelInfo
+
+
+# ---------- record summary ----------
+
+
+class RecordSummaryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: Literal["ar", "en"] = Field(description="The language of the summary.")
+    record: InRecord = Field(description="The patient's record, as the record service returned it.")
+
+
+SectionKind = Literal["overview", "allergies", "conditions", "medicines", "tests", "vitals"]
+
+
+class SummarySentence(_Out):
+    text: str = Field(description="Plain text, without citation marks.")
+    citations: list[int] = Field(description="The numbers n of the citations this sentence rests on.")
+
+
+class SummarySection(_Out):
+    kind: SectionKind
+    title: str = Field(description="Fixed title in the summary's language.")
+    sentences: list[SummarySentence]
+
+
+class RecordSummaryResponse(_Out):
+    status: Literal["success"] = "success"
+    request_id: str
+    language: Literal["ar", "en"]
+    summary_type: Literal["ai", "code", "empty"] = Field(description=(
+        "ai: worded by the model and every sentence checked by code. code: written by code from fixed templates "
+        "(no AI consent, the model failed, or its wording failed a check). empty: the record has no documents."))
+    sections: list[SummarySection] = Field(description="In this order when present: overview, allergies, "
+                                                       "conditions, medicines, tests, vitals.")
+    summary: str = Field(description="All sections as plain text, citation numbers [n] after each sentence.")
+    citations: list[Citation]
+    warnings: list[str] = Field(description="e.g. summary_cut, source_needs_review, no_patient_consent, "
+                                            "ai_unavailable, summary_failed_checks.")
     medical_disclaimer: str
     model: ModelInfo
 

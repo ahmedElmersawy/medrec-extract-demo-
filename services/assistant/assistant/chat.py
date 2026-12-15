@@ -97,41 +97,29 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
     if ans.answer_type != "from_record":
         return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model), st
 
-    reason = _check(ans.sentences, by_id, req.language)
+    reason = check_sentences(ans.sentences, by_id, req.language)
     if reason:
         st.reason = reason
         return _fixed(req, rid, "unavailable", answerer, [*warnings, "answer_failed_checks"], res.model), st
 
-    docs = {d.document_id: d for d in req.record.documents}
-    citations: list[Citation] = []
-    index: dict[tuple[str, int | None], int] = {}
+    cite = Citer(req.record.documents, by_id)
     parts: list[str] = []
     for s in ans.sentences:
-        marks: list[int] = []
-        for fid in dict.fromkeys(s.fact_ids):
-            f = by_id[fid]
-            for doc_id in f.document_ids:
-                key = (doc_id, f.pages.get(doc_id))
-                if key not in index:
-                    index[key] = len(citations) + 1
-                    citations.append(_citation(index[key], doc_id, key[1], docs.get(doc_id), f))
-                if index[key] not in marks:
-                    marks.append(index[key])
-        text = safety.strip_markers(s.text)
-        parts.append(text + ("".join(f" [{m}]" for m in marks) if marks else ""))
-    if any(c.document_id in docs and docs[c.document_id].needs_review for c in citations):
+        parts.append(with_marks(safety.strip_markers(s.text), cite.marks(s.fact_ids)))
+    if cite.needs_review():
         warnings.append("source_needs_review")
     return ChatResponse(request_id=rid, language=req.language, answer_type="from_record", answer=" ".join(parts),
-                        citations=citations, warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
+                        citations=cite.citations, warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
                         model=ModelInfo(provider=answerer.name, model=res.model)), st
 
 
-def _check(sentences, by_id: dict[str, Fact], language: str) -> str | None:
+def check_sentences(sentences, by_id: dict[str, Fact], language: str, *, max_sentences: int = safety.MAX_SENTENCES,
+           max_chars: int = MAX_ANSWER_CHARS) -> str | None:
     if not sentences:
         return "no_sentences"
-    if len(sentences) > safety.MAX_SENTENCES:
+    if len(sentences) > max_sentences:
         return "too_many_sentences"
-    if sum(len(s.text) for s in sentences) > MAX_ANSWER_CHARS:
+    if sum(len(s.text) for s in sentences) > max_chars:
         return "too_long"
     all_texts: list[str] = []
     for s in sentences:
@@ -146,6 +134,38 @@ def _check(sentences, by_id: dict[str, Fact], language: str) -> str | None:
             return reason
         all_texts += texts
     return safety.check_language(" ".join(safety.strip_markers(s.text) for s in sentences), language, all_texts)
+
+
+class Citer:
+    """Numbers the sources in the order the sentences first use them: one citation per (document, page)."""
+
+    def __init__(self, documents: list[InDocument], by_id: dict[str, Fact]) -> None:
+        self.docs = {d.document_id: d for d in documents}
+        self.by_id = by_id
+        self.citations: list[Citation] = []
+        self._index: dict[tuple[str, int | None], int] = {}
+
+    def marks(self, fact_ids: list[str]) -> list[int]:
+        out: list[int] = []
+        for fid in dict.fromkeys(fact_ids):
+            f = self.by_id[fid]
+            for doc_id in f.document_ids:
+                key = (doc_id, f.pages.get(doc_id))
+                if key[1] is None:  # no page known: the document's first citation will do
+                    key = next((k for k in self._index if k[0] == doc_id), key)
+                if key not in self._index:
+                    self._index[key] = len(self.citations) + 1
+                    self.citations.append(_citation(self._index[key], doc_id, key[1], self.docs.get(doc_id), f))
+                if self._index[key] not in out:
+                    out.append(self._index[key])
+        return out
+
+    def needs_review(self) -> bool:
+        return any(c.document_id in self.docs and self.docs[c.document_id].needs_review for c in self.citations)
+
+
+def with_marks(text: str, marks: list[int]) -> str:
+    return text + "".join(f" [{m}]" for m in marks)
 
 
 def _citation(n: int, doc_id: str, page: int | None, d: InDocument | None, f: Fact) -> Citation:

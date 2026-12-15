@@ -8,7 +8,7 @@ from typing import Any
 from assistant.config import Settings
 from assistant.errors import ProviderFailed
 from assistant.llm.base import Answerer, AnswerResult, Ask, answer_schema, parse_answer
-from assistant.llm.prompt import SYSTEM_PROMPT, user_message
+from assistant.llm.prompt import prompt_for
 
 
 class GeminiAnswerer(Answerer):
@@ -25,13 +25,14 @@ class GeminiAnswerer(Answerer):
             timeout=int(settings.llm_timeout_seconds * 1000)))
 
     def answer(self, ask: Ask) -> AnswerResult:
+        system, user = prompt_for(ask)
         cfg = self.types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT, response_mime_type="application/json",
+            system_instruction=system, response_mime_type="application/json",
             response_json_schema=answer_schema(), max_output_tokens=self.settings.llm_max_output_tokens)
         tin = tout = 0
         for attempt in (1, 2):
             try:
-                resp = self.client.models.generate_content(model=self.model, contents=[user_message(ask)],
+                resp = self.client.models.generate_content(model=self.model, contents=[user],
                                                            config=cfg)
             except Exception as e:
                 raise ProviderFailed("provider_error") from e

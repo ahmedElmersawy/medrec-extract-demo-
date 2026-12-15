@@ -1,4 +1,5 @@
-"""FastAPI app: /health, POST /api/v1/ai/chat, /api/v1/ai/rag/index-pages and /api/v1/ai/rag/embed-query.
+"""FastAPI app: /health, POST /api/v1/ai/chat, /api/v1/ai/record-summary, /api/v1/ai/rag/index-pages and
+/api/v1/ai/rag/embed-query.
 
 Zero retention: nothing is written to disk or cached; the request and the answer live only in memory
 for the duration of the call. Logs carry ids, counts and timings only.
@@ -36,7 +37,10 @@ from assistant.schemas import (
     HealthResponse,
     IndexPagesRequest,
     IndexPagesResponse,
+    RecordSummaryRequest,
+    RecordSummaryResponse,
 )
+from assistant.summary import summarize
 from medrec import consent as consent_rules
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
@@ -131,6 +135,33 @@ def chat_endpoint(body: ChatRequest, request: Request,
                n_masked=st.n_masked, n_passages=st.n_passages, n_passages_dropped=st.n_passages_dropped,
                input_tokens=st.input_tokens, output_tokens=st.output_tokens, reason=st.reason,
                duration_ms=round((time.perf_counter() - t0) * 1000))
+    return resp
+
+
+@api.post("/record-summary", response_model=RecordSummaryResponse, tags=["assistant"],
+          responses={s: {"model": ErrorResponse} for s in (401, 413, 422, 500)})
+def record_summary(body: RecordSummaryRequest, request: Request,
+                   consent: str | None = Header(None, alias=consent_rules.HEADER, description=(
+                       "The patient's consent switches that are ON. The model words the summary only with 'ai' (and "
+                       "'abroad' while the provider is outside Saudi Arabia); otherwise code writes it."))
+                   ) -> RecordSummaryResponse:
+    """A plain-language summary of the whole record, in sections, every sentence cited. Code chooses the facts;
+    the model only words them and every sentence is checked. Without AI consent, or when the model's wording
+    fails a check, the summary is written by code (summary_type 'code'). Stores nothing."""
+    settings: Settings = request.app.state.settings
+    answerer: Answerer = request.app.state.answerer
+    try:
+        given = consent_rules.parse(consent)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+    consent_ok = answerer.name == "mock" or not consent_rules.missing_for_ai(given, settings.ai_provider_abroad)
+    rid = request.state.request_id
+    t0 = time.perf_counter()
+    resp, st = summarize(body, answerer, rid, consent_ok=consent_ok)
+    logs.event("summarized", request_id=rid, provider=answerer.name, model=resp.model.model, language=body.language,
+               summary_type=resp.summary_type, n_sections=len(resp.sections), n_facts=st.n_facts,
+               n_citations=len(resp.citations), input_tokens=st.input_tokens, output_tokens=st.output_tokens,
+               reason=st.reason, duration_ms=round((time.perf_counter() - t0) * 1000))
     return resp
 
 

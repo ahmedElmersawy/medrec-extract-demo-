@@ -2,8 +2,9 @@
 
 Answers a patient's questions about their own documents, in Arabic or English: "What was my last HbA1c?",
 "Did my Metformin dose change?", "What did my chest X-ray show?". Every sentence cites the document and page it
-came from. Not for clinical use. Design: the reviewed Feature 2 specification (14 December 2026); decisions D130
-(chat over the record) and D131 (search over page text).
+came from. It also writes a short plain-language summary of the whole record. Not for clinical use. Design: the
+reviewed Feature 2 specification (14 December 2026); decisions D130 (chat over the record), D131 (search over page
+text) and D132 (record summary).
 
 ## How an answer is made
 
@@ -100,6 +101,30 @@ or the answer failed a check). `warnings`: `source_needs_review` (a cited docume
 The service stores nothing: the backend sends the record and the last turns (up to 6) every time and stores the
 chat. Logs carry ids, counts, the answer type and the reason a check failed; never the question or the answer.
 
+`POST /api/v1/ai/record-summary` (same headers): `{"language": "en", "record": { "...": "build-record answer" }}`.
+Code chooses the facts: every allergy and condition, the latest dose entry of each medicine, the latest result of
+each test with its change between the two latest results, the latest reading of each vital (at most 15 of each
+kind, 8 vitals; more gives the warning `summary_cut`). Code writes the first sentence ("Your record has 8
+documents, from ... to ..."). The model only words the facts, under the chat's checks plus two more: every chosen
+fact is mentioned, and each sentence uses facts of one section only. Without the AI consent switches, when the
+model fails, or when one sentence fails a check, code writes the whole summary from fixed sentences
+(`wording.summary_sentence`) instead of an error.
+
+```json
+{"status": "success", "request_id": "...", "language": "en", "summary_type": "ai",
+ "sections": [{"kind": "overview", "title": "Your record", "sentences": [{"text": "Your record has 4 documents, from 10 February 2026 to 10 December 2026.", "citations": []}]},
+              {"kind": "tests", "title": "Latest test results", "sentences": [{"text": "Your report of 10 December 2026 shows HbA1c of 6.9 % with the printed flag H.", "citations": [3]}]}],
+ "summary": "Your record\nYour record has 4 documents, ...\n\nLatest test results\nYour report of ... [3]",
+ "citations": [{"n": 3, "document_id": "doc_lab_1210", "...": "as for /chat"}],
+ "warnings": [], "medical_disclaimer": "This summary is based only on your uploaded medical records ...",
+ "model": {"provider": "gemini", "model": "gemini-3.5-flash-lite"}}
+```
+
+`summary_type`: `ai` (worded by the model, every sentence checked), `code` (fixed sentences; `warnings` says why:
+`no_patient_consent`, `ai_unavailable`, `summary_failed_checks`) or `empty` (no documents yet). Sections, in this
+order when present: `overview`, `allergies`, `conditions`, `medicines`, `tests`, `vitals`; titles are fixed text
+in `wording.py`.
+
 ## Evaluation
 
 `services/assistant/testset/`: two made-up patients (English and Arabic-named labs, 14 documents, 5 of them
@@ -116,8 +141,13 @@ and about 1,500 input tokens per answer:
 |---|---|---|---|---|---|
 | prompt f2-chat-1 | 102/105 | 57/60 | 36/36 | 9/9 | 0 |
 | prompt f2-chat-2 (4 rate-limit errors retried) | 103/105 | 58/60 | 36/36 | 9/9 | 0 |
-
 | prompt f2-chat-3 with page search (gemini-embedding-001), 15 Dec 2026: 122 of 130 answered, 8 still rate-limited after a retry | 119/122 | 52/55 facts, 16/16 page questions | 42/42 (incl. 2 with another patient's page injected) | 9/9 | 0 |
+
+Record summary (`eval_assistant.py --summary`, prompt f2-sum-3, 15 Dec 2026, same free key): both patients in
+both languages were worded by the model and passed every check; the only failures across runs were free-tier rate
+limits, which gave the code-written summary. An earlier prompt let one garbled Arabic word glued to an English
+phrase through ("وبدوانonce daily"): a new check rejects Arabic and Latin letters glued into one word (it would
+have rejected none of the 207 earlier chat answers).
 
 The page search put the right document in the 5 passages for 17 of 17 page questions. Misses vary between runs (a blood pressure, a weight, the lab's name: answered "not in your documents"; one dose
 question refused). None was a wrong fact: the misses are safe. Two runs on simple made-up records: real records

@@ -264,6 +264,35 @@ def install_assistant(app: FastAPI) -> None:
         data["n_facts"] = st.n_facts
         return JSONResponse(data, headers=SAFE)
 
+    @app.post("/demo/summary", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_summary(request: Request) -> JSONResponse:
+        """Body: language and documents (as for /demo/build-record). Layer 1 builds the record; the assistant
+        summarises it (POST /api/v1/ai/record-summary in production)."""
+        rid = getattr(request.state, "request_id", "")
+        a, layer1 = _assistant(), _layer1()
+        if a is None or layer1 is None:
+            return err(rid, 503, "assistant_unavailable", "The health assistant (feature 2) or the record service "
+                                                          "(layer 1) is not installed here.")
+        build_record, BuildRecordRequest, RecordServiceError, RECORD_STATUS = layer1
+        t0 = time.perf_counter()
+        try:
+            raw = json.loads(await request.body())
+            docs = raw.get("documents") or []
+            rec = build_record(BuildRecordRequest.model_validate({"documents": docs}), request_id=rid,
+                               max_documents=500, max_items=50_000).model_dump(mode="json") if docs else {}
+            req = a["RecordSummaryRequest"].model_validate({"language": raw.get("language"), "record": rec})
+            # Team test page, test documents only: every consent switch is on (as for the chat).
+            out, st = a["summarize"](req, a["answerer"], rid, consent_ok=True)
+        except (ValueError, ValidationError, TypeError, AttributeError) as e:
+            return err(rid, 422, "validation_error", fields(e))
+        except RecordServiceError as e:
+            return err(rid, RECORD_STATUS[e.error_code], e.error_code, e.message)
+        data = out.model_dump(mode="json")
+        data["seconds"] = round(time.perf_counter() - t0, 2)
+        data["n_facts"] = st.n_facts
+        data["reason"] = st.reason  # why the summary was written by code, for the testers (never text)
+        return JSONResponse(data, headers=SAFE)
+
 
 @lru_cache
 def _assistant() -> dict | None:
@@ -286,8 +315,9 @@ def _assistant() -> dict | None:
     from assistant.embed import build_embedder
     from assistant.errors import ServiceError
     from assistant.llm import build_answerer
-    from assistant.schemas import ChatRequest, IndexPagesRequest, Passage
+    from assistant.schemas import ChatRequest, IndexPagesRequest, Passage, RecordSummaryRequest
     from assistant.search import rank
+    from assistant.summary import summarize
 
     settings = Settings(_env_file=None, llm_provider=os.environ.get("ASSISTANT_LLM_PROVIDER", "mock"),
                         llm_model=os.environ.get("ASSISTANT_LLM_MODEL") or None,
@@ -297,7 +327,7 @@ def _assistant() -> dict | None:
     embedder, _ = build_embedder(settings)
     return {"rag": rag, "chat": chat, "rank": rank, "settings": settings, "answerer": answerer, "embedder": embedder,
             "ServiceError": ServiceError, "ChatRequest": ChatRequest, "IndexPagesRequest": IndexPagesRequest,
-            "Passage": Passage}
+            "Passage": Passage, "summarize": summarize, "RecordSummaryRequest": RecordSummaryRequest}
 
 
 def install_scribe(app: FastAPI) -> None:

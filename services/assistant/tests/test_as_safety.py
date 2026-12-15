@@ -54,3 +54,10 @@ def test_language_check_ignores_words_quoted_across_line_breaks():
     src = "ملخص الخروج\n\nالإجراء: استئصال المرارة بالمنظار بتاريخ 2026-06-29.\n\nسير الحالة: لم تحدث مضاعفات."
     text = "The discharge summary of 2 July 2026 says: الإجراء: استئصال المرارة بالمنظار بتاريخ 2026-06-29."
     assert safety.check_language(text, "en", [src + " discharge summary"]) is None
+
+
+def test_glued_arabic_and_latin_rejected():
+    facts = ["Atorvastatin 20 mg once daily", "Metformin"]
+    assert safety.check_sentence("تذكر مستنداتك Atorvastatin بجرعة 20 mg وبدوانonce daily.", facts) == "glued_words"
+    assert safety.check_sentence("تذكر مستنداتك الدواء Atorvastatin بجرعة 20 mgمرتين.", facts) == "glued_words"
+    assert safety.check_sentence("تذكر مستنداتك Atorvastatin وMetformin بجرعة 20 mg.", facts) is None
