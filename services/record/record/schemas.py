@@ -19,6 +19,7 @@ class InLab(_In):
     unit: str | None = None
     reference_range: str | None = None
     flag: str | None = None  # v1.1 only
+    page: int | None = None  # v1.1: the page it was read from
 
 
 class InMedication(_In):
@@ -28,6 +29,7 @@ class InMedication(_In):
     route: str | None = None
     duration: str | None = None
     instructions: str | None = None
+    page: int | None = None
 
 
 class InVital(_In):
@@ -45,6 +47,7 @@ class InAllergy(_In):
     clinical_status: str | None = None
     verification_status: str | None = None
     recorded_at: str | None = None
+    page: int | None = None
 
 
 class InCondition(_In):
@@ -54,6 +57,7 @@ class InCondition(_In):
     verification_status: str | None = None
     onset: str | None = None
     recorded_at: str | None = None
+    page: int | None = None
 
 
 class InExtraction(_In):
@@ -136,12 +140,19 @@ class TimelineDocument(_Out):
     source: DocumentSource | None = Field(default=None, description="Where it came from, as the backend sent it.")
 
 
+class PageRef(_Out):
+    """Where a fact was read: the document and, for scans and PDFs, the page."""
+    document_id: str
+    page: int = Field(ge=1)
+
+
 class ResultPoint(_Out):
     date: str | None
     value: str | None = Field(description="As printed. Never converted.")
     reference_range: str | None
     flag: str | None = Field(description="The flag printed on the report, copied as printed.")
     document_ids: list[str]
+    pages: list[PageRef] = Field(default_factory=list, description="The pages it was read from, when known.")
 
 
 class Change(_Out):
@@ -176,6 +187,7 @@ class MedicationEntry(_Out):
     first_seen: str | None
     last_seen: str | None
     document_ids: list[str]
+    pages: list[PageRef] = Field(default_factory=list, description="The pages it was read from, when known.")
 
 
 class MedicationSeries(_Out):
@@ -213,6 +225,7 @@ class AllergyEntry(_Out):
     recorded_at: str | None
     last_seen: str | None = Field(description="Latest document date that lists it.")
     document_ids: list[str]
+    pages: list[PageRef] = Field(default_factory=list, description="The pages it was read from, when known.")
 
 
 class ConditionEntry(_Out):
@@ -227,6 +240,7 @@ class ConditionEntry(_Out):
     recorded_at: str | None
     last_seen: str | None = Field(description="Latest document date that lists it.")
     document_ids: list[str]
+    pages: list[PageRef] = Field(default_factory=list, description="The pages it was read from, when known.")
 
 
 class RecordResponse(_Out):

@@ -179,3 +179,20 @@ def test_layer0_v11_response_is_accepted_as_is():
                  headers=H).json()
     assert out["allergies"][0]["substance"] == "Penicillin" and out["allergies"][0]["criticality"] == "high"
     assert out["conditions"][0]["name"] == "Asthma" and out["documents"][0]["n_conditions"] == 1
+
+
+def test_pages_are_kept_for_every_fact():
+    """Feature 2 cites the page: the record keeps the document and page each fact was read from."""
+    a = doc("a", "2026-01-01", labs=[{**lab("HbA1c", "7.8", "%"), "page": 2}],
+            meds=[{"name": "Metformin 500 mg", "dosage": "500 mg", "frequency": "1+0+1", "page": 3}],
+            allergies=[{"substance": "Penicillin", "page": 1}], conditions=[{"name": "Asthma", "page": 4}])
+    b = doc("b", "2026-01-01", labs=[{**lab("HbA1c", "7.8", "%"), "page": 1}],
+            meds=[{"name": "Metformin 500mg", "dosage": "500 mg", "frequency": "1+0+1"}])
+    c = doc("c", "2026-03-01", labs=[lab("HbA1c", "6.9", "%")], allergies=[{"substance": "penicillin", "page": 0}])
+    r = build(a, b, c)
+    pts = r.tests[0].results
+    assert [(p.document_id, p.page) for p in pts[0].pages] == [("a", 2), ("b", 1)]  # same day, same value: merged
+    assert pts[1].pages == []  # no page known (structured file or old v1 answer)
+    assert [(p.document_id, p.page) for p in r.medications[0].history[0].pages] == [("a", 3)]
+    assert [(p.document_id, p.page) for p in r.allergies[0].pages] == [("a", 1)]  # page 0 is not a page
+    assert [(p.document_id, p.page) for p in r.conditions[0].pages] == [("a", 4)]
