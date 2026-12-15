@@ -12,7 +12,19 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from assistant.schemas import InPage, InRecord, Passage
+from assistant.schemas import (
+    InAllergy,
+    InCondition,
+    InMedEntry,
+    InMedication,
+    InPage,
+    InPoint,
+    InReading,
+    InRecord,
+    InTest,
+    InVital,
+    Passage,
+)
 
 
 @dataclass
@@ -44,60 +56,127 @@ def _pages(refs: list[InPage]) -> dict[str, int]:
     return out
 
 
+Item = tuple[dict, list[str], dict[str, int]]  # (what the model sees, document ids, pages)
+
+
+def _allergy(a: InAllergy) -> Item:
+    return (_clean({"kind": "allergy", "substance": a.substance, "other_names": a.other_names,
+                    "category": a.category, "criticality": a.criticality, "reactions": a.reactions,
+                    "status": a.clinical_status, "verification": a.verification_status,
+                    "recorded": a.recorded_at, "last_listed": a.last_seen}), a.document_ids, _pages(a.pages))
+
+
+def _condition(c: InCondition) -> Item:
+    return (_clean({"kind": "condition", "name": c.name, "other_names": c.other_names, "category": c.category,
+                    "status": c.clinical_status, "verification": c.verification_status, "onset": c.onset,
+                    "recorded": c.recorded_at, "last_listed": c.last_seen}), c.document_ids, _pages(c.pages))
+
+
+def _medicine(m: InMedication, e: InMedEntry) -> Item:
+    return (_clean({"kind": "medicine", "name": m.name, "other_names": m.other_names, "dosage": e.dosage,
+                    "frequency": e.frequency, "route": e.route, "duration": e.duration,
+                    "instructions": e.instructions, "first_listed": e.first_seen, "last_listed": e.last_seen}),
+            e.document_ids, _pages(e.pages))
+
+
+def _names(t: InTest) -> dict:
+    return {"test": t.name, "other_names": t.other_names, "unit": t.unit}
+
+
+def _change(t: InTest) -> Item | None:
+    ch = t.change
+    if not ch:
+        return None
+    points = [p for p in t.results if p.date in (ch.from_date, ch.to_date)]
+    ids = [i for p in points for i in p.document_ids]
+    return (_clean({"kind": "test_change", **_names(t), "from_date": ch.from_date, "from_value": ch.from_value,
+                    "to_date": ch.to_date, "to_value": ch.to_value, "difference": ch.difference,
+                    "percent": ch.percent, "days": ch.days}), list(dict.fromkeys(ids)),
+            _pages([r for p in points for r in p.pages]))
+
+
+def _result(t: InTest, p: InPoint) -> Item:
+    return (_clean({"kind": "test_result", **_names(t), "value": p.value, "reference_range": p.reference_range,
+                    "printed_flag": p.flag, "date": p.date}), p.document_ids, _pages(p.pages))
+
+
+def _vital(v: InVital, r: InReading) -> Item:
+    return (_clean({"kind": "vital", "name": v.name, "unit": v.unit, "value": r.value,
+                    "measured_at": r.measured_at}), r.document_ids, {})
+
+
+def _newest_first(points: list, date) -> list:
+    """Dated items newest first, then the undated ones."""
+    return [p for p in points if date(p)][::-1] + [p for p in points if not date(p)]
+
+
+def _number(items: list[Item], extra: dict[int, tuple[str | None, str | None]] | None = None) -> list[Fact]:
+    extra = extra or {}
+    return [Fact(id=f"F{i + 1}", data=d, document_ids=list(ids), pages=pages, title=extra.get(i, (None,))[0],
+                 date=extra.get(i, (None, None))[1]) for i, (d, ids, pages) in enumerate(items)]
+
+
 def build_facts(record: InRecord, limit: int, passages: Sequence[Passage] = ()) -> tuple[list[Fact], bool]:
     """(facts, cut): cut is True when some facts were left out because of the limit. passages: already checked
     to belong to this patient and masked."""
-    tiers: list[list[tuple[dict, list[str], dict[str, int]]]] = [[] for _ in range(4)]
+    tiers: list[list[Item]] = [[] for _ in range(4)]
     extra: dict[int, tuple[str | None, str | None]] = {}
     for p in passages:
         extra[len(tiers[0])] = (p.title, p.date)
         tiers[0].append((_clean({"kind": "page_text", "title": p.title, "date": p.date, "page": p.page,
                                  "text": p.text}), [p.document_id], {p.document_id: p.page} if p.page else {}))
-    for a in record.allergies:
-        tiers[0].append((_clean({"kind": "allergy", "substance": a.substance, "other_names": a.other_names,
-                                 "category": a.category, "criticality": a.criticality, "reactions": a.reactions,
-                                 "status": a.clinical_status, "verification": a.verification_status,
-                                 "recorded": a.recorded_at, "last_listed": a.last_seen}),
-                         a.document_ids, _pages(a.pages)))
-    for c in record.conditions:
-        tiers[0].append((_clean({"kind": "condition", "name": c.name, "other_names": c.other_names,
-                                 "category": c.category, "status": c.clinical_status,
-                                 "verification": c.verification_status, "onset": c.onset, "recorded": c.recorded_at,
-                                 "last_listed": c.last_seen}), c.document_ids, _pages(c.pages)))
-    for m in record.medications:
-        for e in m.history:
-            tiers[0].append((_clean({"kind": "medicine", "name": m.name, "other_names": m.other_names,
-                                     "dosage": e.dosage, "frequency": e.frequency, "route": e.route,
-                                     "duration": e.duration, "instructions": e.instructions,
-                                     "first_listed": e.first_seen, "last_listed": e.last_seen}),
-                             e.document_ids, _pages(e.pages)))
+    tiers[0] += [_allergy(a) for a in record.allergies]
+    tiers[0] += [_condition(c) for c in record.conditions]
+    tiers[0] += [_medicine(m, e) for m in record.medications for e in m.history]
     for d in record.documents:
         tiers[0].append((_clean({"kind": "document", "document_id": d.document_id, "date": d.date,
                                  "document_type": d.document_type, "organization": d.organization}),
                          [d.document_id], {}))
     for t in record.tests:
-        names = {"test": t.name, "other_names": t.other_names, "unit": t.unit}
-        if t.change:
-            ch = t.change
-            ids = [i for p in t.results if p.date in (ch.from_date, ch.to_date) for i in p.document_ids]
-            tiers[1].append((_clean({"kind": "test_change", **names, "from_date": ch.from_date,
-                                     "from_value": ch.from_value, "to_date": ch.to_date, "to_value": ch.to_value,
-                                     "difference": ch.difference, "percent": ch.percent, "days": ch.days}),
-                             list(dict.fromkeys(ids)), {}))
-        # newest first; undated results last
-        dated = [p for p in t.results if p.date][::-1] + [p for p in t.results if not p.date]
-        for i, p in enumerate(dated):
-            fact = (_clean({"kind": "test_result", **names, "value": p.value, "reference_range": p.reference_range,
-                            "printed_flag": p.flag, "date": p.date}), p.document_ids, _pages(p.pages))
-            tiers[1 if i < 3 else 3].append(fact)
+        ch = _change(t)
+        if ch:
+            tiers[1].append(ch)
+        for i, p in enumerate(_newest_first(t.results, lambda x: x.date)):
+            tiers[1 if i < 3 else 3].append(_result(t, p))
     for v in record.vitals:
-        rs = [r for r in v.readings if r.measured_at][::-1] + [r for r in v.readings if not r.measured_at]
-        for i, r in enumerate(rs):
-            fact = (_clean({"kind": "vital", "name": v.name, "unit": v.unit, "value": r.value,
-                            "measured_at": r.measured_at}), r.document_ids, {})
-            tiers[2 if i < 3 else 3].append(fact)
+        for i, r in enumerate(_newest_first(v.readings, lambda x: x.measured_at)):
+            tiers[2 if i < 3 else 3].append(_vital(v, r))
     flat = [f for tier in tiers for f in tier]
-    kept = flat[:limit]
-    facts = [Fact(id=f"F{i + 1}", data=d, document_ids=list(ids), pages=pages, title=extra.get(i, (None,))[0],
-                  date=extra.get(i, (None, None))[1]) for i, (d, ids, pages) in enumerate(kept)]
-    return facts, len(flat) > limit
+    return _number(flat[:limit], extra), len(flat) > limit
+
+
+SUMMARY_LIMITS = {"allergy": 15, "condition": 15, "medicine": 15, "test": 15, "vital": 8}
+
+
+def summary_facts(record: InRecord) -> tuple[list[Fact], bool]:
+    """The facts of the record summary, chosen by code: every allergy and condition, the latest dose entry of each
+    medicine, the latest result of each test (with its change between the two latest results), the latest reading
+    of each vital. Within a kind the most recently dated come first; cut is True when a limit left some out. The
+    model must mention every one of them."""
+    def latest(items: list, date) -> list:  # newest first by date, stable, undated last
+        return sorted(items, key=lambda x: date(x) or "", reverse=True)
+
+    out: list[Item] = []
+    cut = False
+
+    def take(items: list[Item], kind: str) -> None:
+        nonlocal cut
+        cut = cut or len(items) > SUMMARY_LIMITS[kind]
+        out.extend(items[:SUMMARY_LIMITS[kind]])
+
+    take([_allergy(a) for a in latest(record.allergies, lambda a: a.last_seen or a.recorded_at)], "allergy")
+    take([_condition(c) for c in latest(record.conditions, lambda c: c.last_seen or c.recorded_at)], "condition")
+    meds = [(m, max(m.history, key=lambda e: (e.last_seen or "", e.first_seen or ""))) for m in record.medications
+            if m.history]
+    take([_medicine(m, e) for m, e in latest(meds, lambda me: me[1].last_seen)], "medicine")
+    tests = [(t, _newest_first(t.results, lambda x: x.date)[0]) for t in record.tests if t.results]
+    tests = latest(tests, lambda tp: tp[1].date)
+    cut = cut or len(tests) > SUMMARY_LIMITS["test"]
+    for t, p in tests[:SUMMARY_LIMITS["test"]]:
+        out.append(_result(t, p))
+        ch = _change(t)
+        if ch:
+            out.append(ch)
+    vitals = [(v, _newest_first(v.readings, lambda x: x.measured_at)[0]) for v in record.vitals if v.readings]
+    take([_vital(v, r) for v, r in latest(vitals, lambda vr: vr[1].measured_at)], "vital")
+    return _number(out), cut

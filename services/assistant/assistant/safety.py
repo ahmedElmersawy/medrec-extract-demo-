@@ -11,7 +11,7 @@ After the model (on every sentence of the answer), check_answer():
 - no advice or diagnosis wording ("you should stop", "you have", "I recommend"...);
 - no judgement words (normal, high, improved, good, safe, risk...) unless the cited facts themselves contain
   the word (a printed flag "High", a condition named "High blood pressure");
-- no masking placeholder ([P1]) and no unusual Arabic letters;
+- no masking placeholder ([P1]), no unusual Arabic letters, no Arabic and Latin letters glued into one word;
 - the requested language, and short.
 A single failing sentence rejects the whole answer: a partial answer can mislead (dropping "it was stopped").
 Kept deliberately broad: a false positive only means a fixed sentence instead of an answer, which is safe.
@@ -117,6 +117,9 @@ _JUDGE_AR = ("طبيعي|غير طبيعي|تحسن|تحسنت|أفضل|أسوأ
 _JUDGE = re.compile(rf"\b(?:{_JUDGE_EN})\b|{_ar(_JUDGE_AR)}")
 
 _PLACEHOLDER = re.compile(r"\[P\d+\]")
+# Arabic and Latin letters glued into one word ("وبدوانonce"): a garbled output. One Arabic prefix letter before a
+# Latin name is normal Arabic writing ("وMetformin", "بـ"), so two or more Arabic letters are needed.
+_GLUED = re.compile(r"[\u0621-\u064A]{2,}[A-Za-z]|[A-Za-z][\u0621-\u064A]")
 _MARKER = re.compile(r"\s*\[(?:F)?\d+(?:\s*,\s*(?:F)?\d+)*\]|\(F\d+\)|\bF\d+\b")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _ARABIC = re.compile(r"[؀-ۿ]")
@@ -164,6 +167,8 @@ def check_sentence(text: str, fact_texts: list[str]) -> str | None:
         return "too_long"
     if _PLACEHOLDER.search(text):
         return "placeholder"
+    if _GLUED.search(text):
+        return "glued_words"
     if numbers(text) - numbers(*fact_texts):
         return "number_not_in_facts"
     t = norm(text)

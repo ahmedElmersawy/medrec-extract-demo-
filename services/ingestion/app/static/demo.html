@@ -256,7 +256,7 @@
     </form>
 
     <form id="p-ask" role="tabpanel" aria-labelledby="t-ask" hidden>
-      <p class="hint" style="margin-top:0">Feature 2, the health assistant: ask about the reports in <strong>My record</strong>, in Arabic or English. Each answer cites the report and page it came from. It does not diagnose, judge results or advise: those questions get a fixed "ask your doctor". Danger words (for example chest pain) get an urgent-care message. Report pages are searched too (X-ray reports, letters): keep "Include raw text" ticked when you upload.</p>
+      <p class="hint" style="margin-top:0">Feature 2, the health assistant: ask about the reports in <strong>My record</strong>, in Arabic or English. Each answer cites the report and page it came from. It does not diagnose, judge results or advise: those questions get a fixed "ask your doctor". Danger words (for example chest pain) get an urgent-care message. Report pages are searched too (X-ray reports, letters): keep "Include raw text" ticked when you upload. <strong>Summary of my record</strong> gives a short summary of the whole record, in the language chosen (English unless العربية is picked).</p>
       <div class="chatlog" id="a-log" aria-live="polite"></div>
       <p id="a-status" role="status" class="muted"></p>
       <div class="chips" id="a-chips" aria-label="Example questions"></div>
@@ -265,6 +265,7 @@
       <div class="row" style="margin:12px 0 0">
         <div style="flex:0 0 auto"><button type="submit" id="go-ask">Ask</button></div>
         <div style="flex:0 0 160px"><select id="a-lang" aria-label="Answer language"><option value="auto">Answer in: same as question</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-sum">Summary of my record</button></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-new">New chat</button></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-sample">Load sample patient</button></div>
         <div style="flex:0 0 auto"><label class="inline"><input type="checkbox" id="a-debug"> Show what was searched</label></div>
@@ -1017,7 +1018,9 @@
     record_cut: "The record is very large: the oldest results were left out of this answer.",
     passage_dropped: "A page of another patient was sent and was ignored.",
     answer_failed_checks: "The AI's answer failed a safety check, so it is not shown.",
-    ai_unavailable: "The AI model did not answer.", no_patient_consent: "No consent for AI." };
+    ai_unavailable: "The AI model did not answer.", no_patient_consent: "No consent for AI.",
+    summary_cut: "The record is large: the summary shows the most recent items of each kind.",
+    summary_failed_checks: "The AI's wording failed a safety check, so this summary was written from fixed sentences." };
   EXAMPLES.forEach((q) => {
     const b = el("button", { type: "button", class: "secondary", dir: "auto" }, q);
     b.addEventListener("click", () => { $("a-q").value = q; $("a-q").focus(); });
@@ -1052,9 +1055,7 @@
     const b = bubble(d.answer_type === "urgent" ? "urgent" : "",
       kind ? el("span", { class: d.answer_type === "urgent" ? "pill warn" : "pill", style: "margin:0 0 6px;display:inline-block" }, kind) : null,
       el("p", { dir: "auto", lang: d.language, style: "margin:4px 0" }, d.answer));
-    if (d.citations.length) b.append(el("ol", { class: "cites" }, d.citations.map((c) => el("li", { value: String(c.n) },
-      el("span", { dir: "auto" }, label[c.document_id] || c.title || c.document_id),
-      [c.organization, c.date, c.page ? `page ${c.page}` : null].filter(Boolean).map((x) => " · " + x)))));
+    if (d.citations.length) b.append(citeList(d, label));
     const w = d.warnings.map((x) => AWARN[x]).filter(Boolean);
     if (w.length) b.append(el("p", { class: "muted" }, w.join(" ")));
     b.append(el("p", { class: "muted", dir: "auto", lang: d.language }, d.medical_disclaimer));
@@ -1064,6 +1065,43 @@
         `${d.model.provider} ${d.model.model || ""} · ${d.seconds} s`));
     }
   }
+  function citeList(d, label) {
+    return el("ol", { class: "cites" }, d.citations.map((c) => el("li", { value: String(c.n) },
+      el("span", { dir: "auto" }, label[c.document_id] || c.title || c.document_id),
+      [c.organization, c.date, c.page ? `page ${c.page}` : null].filter(Boolean).map((x) => " · " + x))));
+  }
+  function renderSummary(d) {
+    const label = Object.fromEntries(recDocs.map((x) => [x.document_id, x.label]));
+    const kind = { ai: "Summary", code: "Summary (fixed sentences)", empty: "Summary" }[d.summary_type];
+    const b = bubble("", el("span", { class: "pill", style: "margin:0 0 6px;display:inline-block" }, kind));
+    d.sections.forEach((s) => b.append(
+      el("p", { dir: "auto", lang: d.language, style: "margin:8px 0 2px" }, el("strong", {}, s.title)),
+      el("p", { dir: "auto", lang: d.language, style: "margin:0" },
+        s.sentences.map((x) => x.text + x.citations.map((n) => ` [${n}]`).join("")).join(" "))));
+    if (d.citations.length) b.append(citeList(d, label));
+    const w = d.warnings.map((x) => AWARN[x]).filter(Boolean);
+    if (w.length) b.append(el("p", { class: "muted" }, w.join(" ")));
+    b.append(el("p", { class: "muted", dir: "auto", lang: d.language }, d.medical_disclaimer));
+    if ($("a-debug").checked) b.append(el("p", { class: "muted" }, `${d.n_facts} facts · ` +
+      `${d.model.provider} ${d.model.model || ""}${d.reason ? " · reason: " + d.reason : ""} · ${d.seconds} s`));
+  }
+  $("a-sum").addEventListener("click", async () => {
+    if (!code.value) { bubble("stop", el("p", { style: "margin:0" }, "Type the access code at the top of the page first.")); code.focus(); return; }
+    if (!recDocs.length) { bubble("stop", el("p", { style: "margin:0" }, "Your record is empty. Press \"Load sample patient\" below, or add reports in the other tabs, then try again.")); return; }
+    saveCode();
+    const lang = $("a-lang").value === "ar" ? "ar" : "en";
+    $("a-sum").disabled = true;
+    bubble("me", el("p", { style: "margin:0" }, lang === "ar" ? "ملخص سجلي" : "Summary of my record"));
+    aStatus("Writing the summary…");
+    try {
+      const { r, data } = await postJson("/demo/summary", { language: lang, documents: recBody() });
+      if (!r.ok || !data) { aStatus((r.status === 401 ? "Wrong access code" : (data && data.message) || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      renderSummary(data);
+      aStatus("");
+    } catch (_) {
+      aStatus("Could not reach the service. Check your connection and try again.", "bad");
+    } finally { $("a-sum").disabled = false; }
+  });
   $("p-ask").addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = $("a-q").value.trim();

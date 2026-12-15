@@ -10,7 +10,7 @@ import anthropic
 from assistant.config import Settings
 from assistant.errors import ProviderFailed
 from assistant.llm.base import Answerer, AnswerResult, Ask, answer_schema, parse_answer
-from assistant.llm.prompt import SYSTEM_PROMPT, user_message
+from assistant.llm.prompt import prompt_for
 
 
 class AnthropicAnswerer(Answerer):
@@ -23,11 +23,12 @@ class AnthropicAnswerer(Answerer):
                                                     max_retries=settings.llm_max_retries)
 
     def _send(self, ask: Ask) -> Any:
+        system, user = prompt_for(ask)
         params = {
             "model": self.model,
             "max_tokens": self.settings.llm_max_output_tokens,
-            "system": SYSTEM_PROMPT,
-            "messages": [{"role": "user", "content": user_message(ask)}],
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
             "output_config": {"format": {"type": "json_schema", "schema": answer_schema()}},
         }
         try:

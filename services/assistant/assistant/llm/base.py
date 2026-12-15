@@ -44,6 +44,7 @@ class Ask:
     question: str
     history: list[dict]
     facts: list[dict]  # each {"id": "F1", ...fact fields}
+    task: Literal["chat", "summary"] = "chat"  # summary: question and history are empty
 
 
 @dataclass

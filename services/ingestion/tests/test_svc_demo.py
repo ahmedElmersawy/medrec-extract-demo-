@@ -202,3 +202,22 @@ def test_ask_tab_indexes_pages_and_answers_with_page_citations(monkeypatch):
                                                "chunks": [{**chunks[0], "embedding": [0.1, 0.2]}]})
     assert bad.status_code == 422 and "embedding model" in bad.json()["message"]
     assert c.post("/demo/ask", headers=h, content=b"not json").status_code == 422
+
+
+def test_ask_tab_summarises_the_record(monkeypatch):
+    for k in ("ASSISTANT_LLM_PROVIDER", "ASSISTANT_EMBED_PROVIDER", "ASSISTANT_LLM_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    c, h = _demo_client()
+    assert 'id="a-sum"' in c.get("/demo").text and "/demo/summary" in c.get("/demo").text
+    docs = c.get("/demo/sample-patient.json").json()["documents"]
+    assert c.post("/demo/summary", json={"language": "en", "documents": docs}).status_code == 401
+    for lang in ("en", "ar"):
+        r = c.post("/demo/summary", headers=h, json={"language": lang, "documents": docs})
+        assert r.status_code == 200, r.text
+        j = r.json()
+        assert j["summary_type"] == "ai" and j["sections"][0]["kind"] == "overview" and j["citations"]
+        assert {"tests", "medicines"} <= {s["kind"] for s in j["sections"]} and r.headers["cache-control"] == "no-store"
+    empty = c.post("/demo/summary", headers=h, json={"language": "en", "documents": []}).json()
+    assert empty["summary_type"] == "empty"
+    assert c.post("/demo/summary", headers=h, content=b"not json").status_code == 422
+    assert c.post("/demo/summary", headers=h, json={"language": "xx", "documents": docs}).status_code == 422
