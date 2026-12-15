@@ -40,7 +40,7 @@ Answer (shortened):
     "test_key": "cat:hba1c|%", "name": "HbA1c", "other_names": ["Glycated hemoglobin"], "catalog_id": "hba1c",
     "unit": "%",
     "results": [{"date": "2026-01-10", "value": "7.2", "reference_range": "4 - 5.6", "flag": "H",
-                 "document_ids": ["doc_1"]},
+                 "document_ids": ["doc_1"], "pages": [{"document_id": "doc_1", "page": 2}]},
                 {"date": "2026-04-12", "value": "6.4", "reference_range": null, "flag": null,
                  "document_ids": ["doc_2"]}],
     "latest": {"date": "2026-04-12", "value": "6.4", "...": "..."},
@@ -65,6 +65,10 @@ Answer (shortened):
   "review_reasons": []
 }
 ```
+
+Every result, medicine dose entry, allergy and condition also has `pages`: the document and page each was read
+from (Layer 0 v1.1 `page`), so the assistant can cite the exact page. Empty when no page is known (structured
+files, v1 answers). Shortened out of most items above.
 
 ### Patient summary export (FHIR)
 

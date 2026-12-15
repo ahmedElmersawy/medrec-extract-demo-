@@ -19,6 +19,7 @@ from record.schemas import (
     InDocument,
     MedicationEntry,
     MedicationSeries,
+    PageRef,
     RecordResponse,
     ResultPoint,
     TestSeries,
@@ -137,6 +138,12 @@ def _signature(doc: InDocument) -> tuple:
             tuple(sorted((normalize_name(c.name or ""), c.clinical_status or "") for c in e.conditions)))
 
 
+def _add_page(refs: list[PageRef], document_id: str, page: int | None) -> None:
+    if isinstance(page, int) and page >= 1 and not any(p.document_id == document_id and p.page == page
+                                                         for p in refs):
+        refs.append(PageRef(document_id=document_id, page=page))
+
+
 def _items(e) -> int:
     return len(e.labs) + len(e.medications) + len(e.vitals) + len(e.allergies) + len(e.conditions)
 
@@ -160,11 +167,12 @@ def _group(docs: list[InDocument], kind: str) -> list[dict]:
                 continue
             name = raw.strip()
             g = groups.setdefault(normalize_name(normalize_digits(name)),
-                                  {"names": [], "ids": [], "best": None, "last": None})
+                                  {"names": [], "ids": [], "best": None, "last": None, "pages": []})
             if name not in g["names"]:
                 g["names"].append(name)
             if d.document_id not in g["ids"]:
                 g["ids"].append(d.document_id)
+            _add_page(g["pages"], d.document_id, x.page)
             if g["best"] is None or _recency(day) >= g["best"][0]:
                 g["best"] = (_recency(day), name, x)
             if day and (g["last"] is None or day > g["last"]):
@@ -241,8 +249,9 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                 p.reference_range = p.reference_range or lab.reference_range
                 p.flag = p.flag or lab.flag
             else:
-                t.points[pkey] = ResultPoint(date=day, value=value, reference_range=lab.reference_range,
-                                             flag=lab.flag, document_ids=[d.document_id])
+                p = t.points[pkey] = ResultPoint(date=day, value=value, reference_range=lab.reference_range,
+                                                 flag=lab.flag, document_ids=[d.document_id])
+            _add_page(p.pages, d.document_id, lab.page)
 
     identities = Counter(i for i, _ in tests)
     series: list[TestSeries] = []
@@ -283,7 +292,9 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                 g["entries"][ek] = MedicationEntry(dosage=m.dosage, frequency=m.frequency, route=m.route,
                                                    duration=m.duration, instructions=m.instructions,
                                                    first_seen=day, last_seen=day, document_ids=[d.document_id])
+                _add_page(g["entries"][ek].pages, d.document_id, m.page)
                 continue
+            _add_page(ent.pages, d.document_id, m.page)
             if d.document_id not in ent.document_ids:
                 ent.document_ids.append(d.document_id)
             if day and (ent.first_seen is None or day < ent.first_seen):
@@ -330,7 +341,8 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                                       other_names=sorted(n for n in g["names"] if n != name), category=a.category,
                                       criticality=a.criticality, reactions=a.reactions,
                                       clinical_status=a.clinical_status, verification_status=a.verification_status,
-                                      recorded_at=a.recorded_at, last_seen=g["last"], document_ids=g["ids"]))
+                                      recorded_at=a.recorded_at, last_seen=g["last"], document_ids=g["ids"],
+                                      pages=g["pages"]))
     allergies.sort(key=lambda x: ((x.clinical_status or "") in NOT_CURRENT, x.substance.casefold()))
     conditions = []
     for g in _group(docs, "conditions"):
@@ -339,7 +351,7 @@ def build_record(req: BuildRecordRequest, *, request_id: str, max_documents: int
                                          other_names=sorted(n for n in g["names"] if n != name), category=c.category,
                                          clinical_status=c.clinical_status, verification_status=c.verification_status,
                                          onset=c.onset, recorded_at=c.recorded_at, last_seen=g["last"],
-                                         document_ids=g["ids"]))
+                                         document_ids=g["ids"], pages=g["pages"]))
     conditions.sort(key=lambda x: ((x.clinical_status or "") in NOT_CURRENT, x.last_seen is None,
                                    _neg(x.last_seen or ""), x.name.casefold()))
 
