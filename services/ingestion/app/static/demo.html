@@ -63,6 +63,8 @@
   .bubble { border:1px solid var(--line); border-radius:10px; padding:10px 12px; max-width:92%; }
   .bubble.me { align-self:flex-end; background:var(--bg); }
   .bubble.urgent { border-color:var(--bad); }
+  .bubble.stop { border-color:var(--bad); color:var(--bad); font-weight:600; }
+  #a-status.bad { color:var(--bad); font-weight:600; }
   .bubble .cites { margin:6px 0 0; padding-inline-start:18px; font-size:13px; color:var(--muted); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
   .chips button { padding:3px 10px; font-size:13px; }
@@ -264,6 +266,7 @@
         <div style="flex:0 0 auto"><button type="submit" id="go-ask">Ask</button></div>
         <div style="flex:0 0 160px"><select id="a-lang" aria-label="Answer language"><option value="auto">Answer in: same as question</option><option value="ar">العربية</option><option value="en">English</option></select></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-new">New chat</button></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-sample">Load sample patient</button></div>
         <div style="flex:0 0 auto"><label class="inline"><input type="checkbox" id="a-debug"> Show what was searched</label></div>
       </div>
     </form>
@@ -1023,6 +1026,13 @@
   function aStatus(text, cls) { $("a-status").textContent = text; $("a-status").className = cls || "muted"; }
   function newChat() { chatTurns = []; $("a-log").textContent = ""; aStatus(""); }
   $("a-new").addEventListener("click", newChat);
+  $("a-sample").addEventListener("click", async () => {
+    try {
+      const r = await fetch("/demo/sample-patient.json");
+      const n = takeJson(await r.json());
+      aStatus(`Added ${n} made-up reports to My record. Ask your question.`, "ok");
+    } catch (_) { aStatus("Could not load the sample patient.", "bad"); }
+  });
   async function ensureIndexed() {
     for (const d of recDocs) {
       if (d.chunks) continue;
@@ -1058,8 +1068,8 @@
     e.preventDefault();
     const q = $("a-q").value.trim();
     if (!q) { aStatus("Type a question first.", "bad"); return; }
-    if (!recDocs.length) { aStatus("Add reports to My record first (or load the sample patient there).", "bad"); return; }
-    if (!code.value) { aStatus("Type the access code first.", "bad"); code.focus(); return; }
+    if (!code.value) { bubble("stop", el("p", { style: "margin:0" }, "Type the access code at the top of the page first.")); code.focus(); return; }
+    if (!recDocs.length) { bubble("stop", el("p", { style: "margin:0" }, "Your record is empty. Press \"Load sample patient\" below, or add reports in the other tabs, then ask again.")); return; }
     saveCode();
     const lang = $("a-lang").value !== "auto" ? $("a-lang").value : (/[\u0600-\u06FF]/.test(q) ? "ar" : "en");
     $("go-ask").disabled = true;
