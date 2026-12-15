@@ -6,6 +6,7 @@ Order (each step can end the answer with a fixed sentence written by code):
    treatment / dose / "is it normal" questions -> refusal (no model);
 3. an empty record -> not in your documents;
 4. no consent for AI (or abroad) -> unavailable, nothing sent;
+   page-text passages of another patient (or sent without a user_id) are dropped first, and the rest masked;
 5. the model answers from the numbered facts (question and history masked first);
 6. every sentence is checked (assistant/safety.py); one failure -> unavailable;
 7. code adds the citation numbers after each sentence and the disclaimer.
@@ -29,6 +30,8 @@ MAX_ANSWER_CHARS = 1500
 class Stats:
     n_facts: int = 0
     n_masked: int = 0
+    n_passages: int = 0
+    n_passages_dropped: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
     reason: str | None = None
@@ -55,9 +58,20 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
         return _fixed(req, rid, "not_in_record", answerer, ["other_person"]), st
     if safety.asks_for_advice(req.question):
         return _fixed(req, rid, "refused", answerer, []), st
-    facts, cut = build_facts(req.record, max_facts)
+    # A passage of another patient is never used, whatever the backend sent (spec: chat-side isolation check).
+    mine = [p for p in req.passages if req.user_id is not None and p.user_id == req.user_id]
+    st.n_passages_dropped = len(req.passages) - len(mine)
+    passages = []
+    for p in mine:
+        masked, k = mask_text(p.text)
+        st.n_masked += k
+        passages.append(p.model_copy(update={"text": masked}))
+    st.n_passages = len(passages)
+    facts, cut = build_facts(req.record, max_facts, passages)
     st.n_facts = len(facts)
     warnings = ["record_cut"] if cut else []
+    if st.n_passages_dropped:
+        warnings.append("passage_dropped")
     if not facts:
         return _fixed(req, rid, "not_in_record", answerer, warnings), st
     if not consent_ok:
@@ -70,7 +84,7 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
         masked, k = mask_text(t.text)
         history.append({"role": t.role, "text": masked})
         n += k
-    st.n_masked = n
+    st.n_masked += n
     by_id = {f.id: f for f in facts}
     try:
         res = answerer.answer(Ask(language=req.language, question=question, history=history,
@@ -100,7 +114,7 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
                 key = (doc_id, f.pages.get(doc_id))
                 if key not in index:
                     index[key] = len(citations) + 1
-                    citations.append(_citation(index[key], doc_id, key[1], docs.get(doc_id)))
+                    citations.append(_citation(index[key], doc_id, key[1], docs.get(doc_id), f))
                 if index[key] not in marks:
                     marks.append(index[key])
         text = safety.strip_markers(s.text)
@@ -134,6 +148,7 @@ def _check(sentences, by_id: dict[str, Fact], language: str) -> str | None:
     return safety.check_language(" ".join(safety.strip_markers(s.text) for s in sentences), language, all_texts)
 
 
-def _citation(n: int, doc_id: str, page: int | None, d: InDocument | None) -> Citation:
+def _citation(n: int, doc_id: str, page: int | None, d: InDocument | None, f: Fact) -> Citation:
     return Citation(n=n, document_id=doc_id, document_type=d.document_type if d else None,
-                    organization=d.organization if d else None, date=d.date if d else None, page=page)
+                    organization=d.organization if d else None, date=d.date if d and d.date else f.date, page=page,
+                    title=f.title)

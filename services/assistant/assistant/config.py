@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ProviderName = Literal["mock", "anthropic", "openrouter", "gemini"]
+EmbedProviderName = Literal["mock", "gemini"]
 
 DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openrouter": None, "gemini": None, "mock": "mock"}
 
@@ -29,6 +30,12 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
     llm_max_output_tokens: int = 4000
+    # Page search (/rag/index-pages, /rag/embed-query). The vectors are stored by the backend, never here.
+    embed_provider: EmbedProviderName = "mock"
+    embed_model: str = "gemini-embedding-001"
+    embed_dims: int = 768
+    max_chunks: int = 400  # per document
+    chunk_chars: int = 1000
     max_facts: int = 400  # facts sent to the model per question; the rest are left out with a warning
     max_body_bytes: int = 2 * 1024 * 1024
     log_level: str = "INFO"

@@ -11,6 +11,7 @@ from app.schemas import (
     LabOutV1,
     MedicationOut,
     MedicationOutV1,
+    PageTextOut,
     RouteOut,
     VitalOut,
 )
@@ -29,9 +30,10 @@ def extraction_method(r: ExtractionResult) -> str:
 
 def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, include_raw_text: bool,
               review_reasons: list[str]) -> IngestResponse:
-    raw_text = None
+    raw_text = page_texts = None
     if include_raw_text:
         raw_text = "\n\n".join(r.page_texts[p] for p in sorted(r.page_texts)) or None
+        page_texts = [PageTextOut(page=p, text=r.page_texts[p]) for p in sorted(r.page_texts) if p >= 1]
     return IngestResponse(
         request_id=request_id,
         document_id=document_id,
@@ -44,6 +46,7 @@ def to_public(r: ExtractionResult, *, request_id: str, document_id: str | None, 
         pages_processed=r.page_count,
         routes=[RouteOut(page=x.page, branch=x.branch, reason=x.reason) for x in r.routes],
         raw_text=raw_text,
+        page_texts=page_texts,
         labs=[LabOut(test_name=x.test_name, value=x.value, unit=x.unit, reference_range=x.reference_range,
                      flag=x.flag, page=x.page) for x in r.labs],
         medications=[MedicationOut(name=x.name, dosage=x.dosage, route=x.route, frequency=x.frequency,

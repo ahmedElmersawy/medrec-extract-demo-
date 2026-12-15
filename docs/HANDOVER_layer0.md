@@ -27,6 +27,7 @@ Pass `?profile=v1.1` (or set `RESPONSE_PROFILE=v1.1`). The spec's `v1` JSON drop
 | `report_date` (ISO, only when unambiguous) + `report_date_original` (as printed) | Layer 2 timeline |
 | `needs_review`, `review_reasons`, `warnings` | Review queue; never show unreviewed flagged values as fact |
 | `raw_text` | Search / indexing |
+| `page_texts` (`[{page, text}]`, with `include_raw_text`) | Feature 2 page search: send to the assistant's `/rag/index-pages` (D131) |
 
 Rules that do not change: values are copied **as printed** (`"<0.5"`, `"١٣٫٥"`), no unit or Hijri conversion,
 no normal/abnormal judgement. Store the original file, this extracted JSON and any later AI interpretation

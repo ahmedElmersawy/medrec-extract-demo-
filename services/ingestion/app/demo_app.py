@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -178,6 +180,124 @@ def install(app: FastAPI) -> None:
         return JSONResponse(out.model_dump(mode="json"), headers=SAFE)
 
     install_scribe(app)
+    install_assistant(app)
+
+
+DEMO_USER = "demo-user"  # the test page has one patient: the reports in this browser tab
+
+
+def install_assistant(app: FastAPI) -> None:
+    """'Ask about my record' tab: Feature 2 (services/assistant) in this process, with its own ASSISTANT_* settings
+    (stand-in models unless set). The browser tab plays the backend: it keeps each report's page chunks and sends
+    them back with every question. Production: the backend stores the chunks, searches them itself and calls
+    POST /api/v1/ai/chat on the assistant service."""
+
+    def err(rid: str, status: int, code: str, message: str) -> JSONResponse:
+        return JSONResponse({"status": "error", "error_code": code, "message": message, "request_id": rid},
+                            status_code=status, headers=SAFE)
+
+    def fields(e: Exception) -> str:
+        where = sorted({".".join(map(str, x.get("loc", ()))) for x in e.errors()}) if isinstance(
+            e, ValidationError) else ["body"]
+        return f"Invalid request fields: {', '.join(where)[:300]}"
+
+    @app.post("/demo/index-pages", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_index_pages(request: Request) -> JSONResponse:
+        rid = getattr(request.state, "request_id", "")
+        a = _assistant()
+        if a is None:
+            return err(rid, 503, "assistant_unavailable", "The health assistant (feature 2) is not installed here.")
+        try:
+            raw = json.loads(await request.body())
+            body = a["IndexPagesRequest"].model_validate({**raw, "user_id": DEMO_USER})
+            out = a["rag"].index_document(body, a["settings"], a["embedder"], rid)
+        except (ValueError, ValidationError, TypeError) as e:
+            return err(rid, 422, "validation_error", fields(e))
+        except a["ServiceError"] as e:
+            return err(rid, e.http_status, e.error_code, e.message)
+        return JSONResponse(out.model_dump(mode="json"), headers=SAFE)
+
+    @app.post("/demo/ask", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_ask(request: Request) -> JSONResponse:
+        """Body: question, language, history, documents (as for /demo/build-record) and chunks (from
+        /demo/index-pages). Layer 1 builds the record, the question is embedded, the chunks ranked, the best 5 sent
+        to the chat as passages. Answers carry `search` (which pages were sent, with scores) for the testers."""
+        rid = getattr(request.state, "request_id", "")
+        a, layer1 = _assistant(), _layer1()
+        if a is None or layer1 is None:
+            return err(rid, 503, "assistant_unavailable", "The health assistant (feature 2) or the record service "
+                                                          "(layer 1) is not installed here.")
+        build_record, BuildRecordRequest, RecordServiceError, RECORD_STATUS = layer1
+        t0 = time.perf_counter()
+        try:
+            raw = json.loads(await request.body())
+            rec = build_record(BuildRecordRequest.model_validate({"documents": raw.get("documents")}),
+                               request_id=rid, max_documents=500, max_items=50_000)
+            chunks = [a["Passage"].model_validate({**c, "user_id": DEMO_USER}) for c in raw.get("chunks") or []]
+            vectors = [c.get("embedding") for c in raw.get("chunks") or []]
+            embedder = a["embedder"]
+            if any(not isinstance(v, list) or len(v) != embedder.dims for v in vectors) or len(chunks) > 3000:
+                return err(rid, 422, "validation_error", "Chunks are from another embedding model: clear My "
+                                                         "record and add the reports again.")
+            question = str(raw.get("question") or "")[:500]
+            ranked = []
+            if chunks and question.strip():
+                qvec = a["rag"].embed_question(question, embedder, rid)
+                ranked = a["rank"](question, qvec, [{"text": c.text, "embedding": v} for c, v in
+                                                    zip(chunks, vectors, strict=True)], min_score=embedder.min_score)
+            req = a["ChatRequest"].model_validate({
+                "question": question, "language": raw.get("language"), "history": raw.get("history") or [],
+                "record": rec.model_dump(mode="json"), "user_id": DEMO_USER,
+                "passages": [chunks[h.index].model_dump() for h in ranked]})
+            # Team test page, test documents only: every consent switch is on (as for the brief).
+            out, st = a["chat"](req, a["answerer"], rid, max_facts=a["settings"].max_facts, consent_ok=True)
+        except (ValueError, ValidationError, TypeError, AttributeError) as e:
+            return err(rid, 422, "validation_error", fields(e))
+        except RecordServiceError as e:
+            return err(rid, RECORD_STATUS[e.error_code], e.error_code, e.message)
+        except a["ServiceError"] as e:
+            return err(rid, e.http_status, e.error_code, e.message)
+        data = out.model_dump(mode="json")
+        data["search"] = [{"chunk_id": chunks[h.index].chunk_id, "document_id": chunks[h.index].document_id,
+                           "page": chunks[h.index].page, "score": h.score} for h in ranked]
+        data["seconds"] = round(time.perf_counter() - t0, 2)
+        data["n_facts"] = st.n_facts
+        return JSONResponse(data, headers=SAFE)
+
+
+@lru_cache
+def _assistant() -> dict | None:
+    """Import Feature 2; in the repo it sits next to this service (services/assistant). Settings come from
+    ASSISTANT_LLM_PROVIDER / ASSISTANT_LLM_MODEL / ASSISTANT_EMBED_PROVIDER (default: stand-ins) and GEMINI_API_KEY."""
+    try:
+        import assistant.chat
+    except ImportError:
+        here = Path(__file__).resolve().parents[2] / "assistant"
+        if not (here / "assistant" / "chat.py").is_file():
+            return None
+        sys.path.append(str(here))
+        try:
+            import assistant.chat  # noqa: F401
+        except ImportError:
+            return None
+    from assistant import rag
+    from assistant.chat import chat
+    from assistant.config import Settings
+    from assistant.embed import build_embedder
+    from assistant.errors import ServiceError
+    from assistant.llm import build_answerer
+    from assistant.schemas import ChatRequest, IndexPagesRequest, Passage
+    from assistant.search import rank
+
+    settings = Settings(_env_file=None, llm_provider=os.environ.get("ASSISTANT_LLM_PROVIDER", "mock"),
+                        llm_model=os.environ.get("ASSISTANT_LLM_MODEL") or None,
+                        embed_provider=os.environ.get("ASSISTANT_EMBED_PROVIDER", "mock"),
+                        gemini_api_key=os.environ.get("GEMINI_API_KEY") or None)
+    answerer, _ = build_answerer(settings)
+    embedder, _ = build_embedder(settings)
+    return {"rag": rag, "chat": chat, "rank": rank, "settings": settings, "answerer": answerer, "embedder": embedder,
+            "ServiceError": ServiceError, "ChatRequest": ChatRequest, "IndexPagesRequest": IndexPagesRequest,
+            "Passage": Passage}
 
 
 def install_scribe(app: FastAPI) -> None:

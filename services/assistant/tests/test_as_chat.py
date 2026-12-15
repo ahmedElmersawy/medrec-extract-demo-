@@ -28,7 +28,8 @@ def test_mock_answer_is_cited_with_document_and_page(client):
     assert out["answer_type"] == "from_record"
     assert out["answer"] == "Your HbA1c result was 6.9 % on 2026-12-10. The report printed the flag H. [1]"
     assert out["citations"] == [{"n": 1, "document_id": "doc_lab_1210", "document_type": "laboratory_report",
-                                 "organization": "Fictional Lab (synthetic)", "date": "2026-12-10", "page": 2}]
+                                 "organization": "Fictional Lab (synthetic)", "date": "2026-12-10", "page": 2,
+                                 "title": None}]
     assert out["medical_disclaimer"].startswith("This answer is based only on")
     ar = ask(client, "ما هي آخر نتيجة HbA1c؟", "ar")
     assert ar["answer_type"] == "from_record" and "كانت نتيجة HbA1c" in ar["answer"] and ar["language"] == "ar"

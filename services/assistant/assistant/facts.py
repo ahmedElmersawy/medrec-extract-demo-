@@ -2,15 +2,17 @@
 sentence it writes names the facts it used, which become the citations.
 
 Each fact carries the documents (and pages, when known) it came from. When a record has more facts than the
-limit, the most useful ones are kept first: allergies, conditions, medicines, documents, test changes, the latest
-three results of each test and the latest three readings of each vital, then the older results, newest first.
+limit, the most useful ones are kept first: the page-text passages found for this question, allergies, conditions,
+medicines, documents, test changes, the latest three results of each test and the latest three readings of each
+vital, then the older results, newest first.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from assistant.schemas import InPage, InRecord
+from assistant.schemas import InPage, InRecord, Passage
 
 
 @dataclass
@@ -19,6 +21,8 @@ class Fact:
     data: dict  # what the model sees (no None values)
     document_ids: list[str]
     pages: dict[str, int] = field(default_factory=dict)  # document_id -> first known page
+    title: str | None = None  # page-text facts: the title the backend gave the document
+    date: str | None = None  # page-text facts: the document's date, for a citation of a document not in the record
 
     def text(self) -> str:
         """Every value of the fact, for the checks on the answer."""
@@ -40,9 +44,15 @@ def _pages(refs: list[InPage]) -> dict[str, int]:
     return out
 
 
-def build_facts(record: InRecord, limit: int) -> tuple[list[Fact], bool]:
-    """(facts, cut): cut is True when some facts were left out because of the limit."""
+def build_facts(record: InRecord, limit: int, passages: Sequence[Passage] = ()) -> tuple[list[Fact], bool]:
+    """(facts, cut): cut is True when some facts were left out because of the limit. passages: already checked
+    to belong to this patient and masked."""
     tiers: list[list[tuple[dict, list[str], dict[str, int]]]] = [[] for _ in range(4)]
+    extra: dict[int, tuple[str | None, str | None]] = {}
+    for p in passages:
+        extra[len(tiers[0])] = (p.title, p.date)
+        tiers[0].append((_clean({"kind": "page_text", "title": p.title, "date": p.date, "page": p.page,
+                                 "text": p.text}), [p.document_id], {p.document_id: p.page} if p.page else {}))
     for a in record.allergies:
         tiers[0].append((_clean({"kind": "allergy", "substance": a.substance, "other_names": a.other_names,
                                  "category": a.category, "criticality": a.criticality, "reactions": a.reactions,
@@ -88,6 +98,6 @@ def build_facts(record: InRecord, limit: int) -> tuple[list[Fact], bool]:
             tiers[2 if i < 3 else 3].append(fact)
     flat = [f for tier in tiers for f in tier]
     kept = flat[:limit]
-    facts = [Fact(id=f"F{i + 1}", data=d, document_ids=list(ids), pages=pages)
-             for i, (d, ids, pages) in enumerate(kept)]
+    facts = [Fact(id=f"F{i + 1}", data=d, document_ids=list(ids), pages=pages, title=extra.get(i, (None,))[0],
+                  date=extra.get(i, (None, None))[1]) for i, (d, ids, pages) in enumerate(kept)]
     return facts, len(flat) > limit

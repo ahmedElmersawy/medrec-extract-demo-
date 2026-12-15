@@ -48,3 +48,9 @@ def test_arabic_judgement_words_are_whole_words():
 
 def test_markers_are_removed():
     assert safety.strip_markers("Your HbA1c was 6.9 [1]. Also F3 [F2, F3].") == "Your HbA1c was 6.9. Also."
+
+
+def test_language_check_ignores_words_quoted_across_line_breaks():
+    src = "ملخص الخروج\n\nالإجراء: استئصال المرارة بالمنظار بتاريخ 2026-06-29.\n\nسير الحالة: لم تحدث مضاعفات."
+    text = "The discharge summary of 2 July 2026 says: الإجراء: استئصال المرارة بالمنظار بتاريخ 2026-06-29."
+    assert safety.check_language(text, "en", [src + " discharge summary"]) is None

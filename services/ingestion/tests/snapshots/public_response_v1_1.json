@@ -36,6 +36,16 @@
   ],
   "needs_review": true,
   "organization": "مختبر النخيل / Nakheel Lab (fictional)",
+  "page_texts": [
+    {
+      "page": 1,
+      "text": "page one text"
+    },
+    {
+      "page": 2,
+      "text": "page two text"
+    }
+  ],
   "pages_processed": 2,
   "raw_text": "page one text\n\npage two text",
   "report_date": null,

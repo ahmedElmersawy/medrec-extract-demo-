@@ -184,12 +184,14 @@ def check_language(text: str, language: str, fact_texts: list[str]) -> str | Non
     """Names and values copied from the facts may be in the other script; the rest must be in the language."""
     rest = text
     for src in sorted(fact_texts, key=len, reverse=True):
-        for part in src.split(" "):
+        for part in src.split():
             if len(part) > 1:
                 rest = rest.replace(part, " ")
     ar, la = len(_ARABIC.findall(rest)), len(_LATIN.findall(rest))
-    if language == "ar" and ar < max(8, la):
+    # A sentence that quotes a page almost word for word leaves few words of its own: fine when all of them are
+    # in the answer's language ("The X-ray report says: ...", "يقول ملخص الخروج: ...").
+    if language == "ar" and ar < max(8, la) and not (ar >= 3 and la == 0):
         return "wrong_language"
-    if language == "en" and (la < 8 or ar * 3 > la):
+    if language == "en" and (la < 8 or ar * 3 > la) and not (la >= 3 and ar == 0):
         return "wrong_language"
     return None

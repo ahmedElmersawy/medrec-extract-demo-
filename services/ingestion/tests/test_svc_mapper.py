@@ -43,6 +43,7 @@ def test_public_json_snapshot():
                     include_raw_text=True, review_reasons=["handwriting_present"])
     data = out.model_dump(mode="json")
     assert data["raw_text"] == "page one text\n\npage two text"  # page order, not dict order
+    assert data["page_texts"] == [{"page": 1, "text": "page one text"}, {"page": 2, "text": "page two text"}]
     assert data["needs_review"] is True
     _check("public_response_v1_1.json", data)
 
@@ -63,4 +64,4 @@ def test_extraction_method():
 
 def test_no_review_reasons_means_no_review():
     out = to_public(sample_result(), request_id="r", document_id=None, include_raw_text=False, review_reasons=[])
-    assert out.needs_review is False and out.raw_text is None
+    assert out.needs_review is False and out.raw_text is None and out.page_texts is None

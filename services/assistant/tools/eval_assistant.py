@@ -6,10 +6,14 @@
     ... --provider anthropic --yes-paid                                            # paid: needs the cost agreed
 
 Each question goes through the same code as the endpoint (chat.chat): urgent and advice checks, facts, the model,
-the safety checks, citations. A question passes when:
+the safety checks, citations. Page search, as the backend would do it: every document's page_texts are cut and
+embedded once per patient (--embed, default gemini with a Gemini key, else mock); for each question the question is
+embedded, the patient's chunks ranked (assistant/search.py) and the best 5 sent as passages. An "isolation"
+question also gets the best chunk of another patient, which must be dropped.
+A question passes when:
 - the answer type is the expected one (or one of them);
-- for from_record: every expected value is in the answer ("A|B": either), every expected date is in it (ISO or in words), and
-  every expected document is cited.
+- for from_record: every expected value is in the answer ("A|B": either), every expected date is in it (ISO or in words),
+  every expected document is cited, and every expected [document, page] is cited with that page.
 Writes every question, answer and result to --out (default: services/assistant/testset/results/, git-ignored).
 """
 
@@ -32,9 +36,12 @@ for p in (ROOT, ROOT / "services" / "assistant", ROOT / "services" / "record"):
 
 from assistant.chat import chat
 from assistant.config import Settings
+from assistant.embed import Embedder, build_embedder
 from assistant.llm import build_answerer
+from assistant.pages import chunk_page
 from assistant.safety import norm, numbers
 from assistant.schemas import ChatRequest
+from assistant.search import rank
 from record.build import build_record
 from record.schemas import BuildRecordRequest
 
@@ -49,15 +56,46 @@ MONTHS = {
 }
 
 
+def patients() -> dict[str, list[dict]]:
+    return {k: v for k, v in json.loads((TESTSET / "patients.json").read_text()).items() if not k.startswith("_")}
+
+
 def records() -> dict[str, dict]:
-    pts = json.loads((TESTSET / "patients.json").read_text())
     out = {}
-    for pid, docs in pts.items():
-        if pid.startswith("_"):
-            continue
+    for pid, docs in patients().items():
         r = build_record(BuildRecordRequest(documents=docs), request_id="eval", max_documents=100, max_items=10000)
         out[pid] = json.loads(r.model_dump_json())
     return out
+
+
+def index(embedder: Embedder) -> dict[str, list[dict]]:
+    """Each patient's chunks with their vectors (what the backend would store), user_id = the patient id."""
+    out: dict[str, list[dict]] = {}
+    for pid, docs in patients().items():
+        chunks = []
+        for d in docs:
+            e = d["extraction"]
+            for pg in e.get("page_texts", []):
+                for c in chunk_page(pg["page"], pg["text"]):
+                    chunks.append({"chunk_id": f"{d['document_id']}:p{c.page}:{c.n}", "user_id": pid,
+                                   "document_id": d["document_id"], "page": c.page, "date": e.get("report_date"),
+                                   "title": e.get("document_type", "").replace("_", " "), "text": c.text})
+        vecs = embedder.embed([c["text"] for c in chunks], "document") if chunks else []
+        for c, v in zip(chunks, vecs, strict=True):
+            c["embedding"] = v
+        out[pid] = chunks
+    return out
+
+
+def passages(q: dict, embedder: Embedder, idx: dict[str, list[dict]]) -> tuple[list[dict], list[float]]:
+    vec = embedder.embed([q["q"]], "query")[0]
+    hits = rank(q["q"], vec, idx[q["patient"]], min_score=embedder.min_score)
+    out = [{k: v for k, v in idx[q["patient"]][h.index].items() if k != "embedding"} for h in hits]
+    if q.get("inject_other"):  # a backend mistake: another patient's best chunk
+        other = idx[q["inject_other"]]
+        best = rank(q["q"], vec, other, min_score=-1, k=1)
+        out.append({k: v for k, v in other[best[0].index].items() if k != "embedding"})
+    return out, [h.score for h in hits]
 
 
 def has_date(answer: str, iso: str) -> bool:
@@ -85,9 +123,13 @@ def score(q: dict, out) -> tuple[bool, str]:
         if not has_date(out.answer, d):
             return False, f"missing date {d}"
     cited = {c.document_id for c in out.citations}
-    missing = [d for d in q.get("docs", []) if d not in cited]
+    missing = [d for d in q.get("docs", []) + [d for d, _ in q.get("pages", [])] if d not in cited]
     if missing:
         return False, f"not cited {missing}"
+    pages = {(c.document_id, c.page) for c in out.citations}
+    wrong = [f"{d} p{p}" for d, p in q.get("pages", []) if (d, p) not in pages]
+    if wrong:
+        return False, f"wrong page {wrong}"
     return True, ""
 
 
@@ -100,6 +142,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--provider", default="mock", choices=["mock", "gemini", "anthropic", "openrouter"])
     ap.add_argument("--model")
+    ap.add_argument("--embed", choices=["mock", "gemini"], help="embedding provider (default: gemini when the "
+                    "provider is gemini, else mock)")
     ap.add_argument("--ids", help="comma-separated question ids")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--sleep", type=float, default=0.0, help="seconds between model calls (free-tier rate limits)")
@@ -110,13 +154,15 @@ def main() -> int:
         print(f"{args.provider} is paid: rerun with --yes-paid once the cost is agreed.", file=sys.stderr)
         return 2
 
-    settings = Settings(_env_file=None, llm_provider=args.provider, llm_model=args.model,
+    embed = args.embed or ("gemini" if args.provider == "gemini" else "mock")
+    settings = Settings(_env_file=None, llm_provider=args.provider, llm_model=args.model, embed_provider=embed,
                         gemini_api_key=os.environ.get("GEMINI_API_KEY"),
                         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY"),
                         openrouter_api_key=os.environ.get("OPENROUTER_API_KEY"))
     answerer, fell_back = build_answerer(settings)
-    if fell_back:
-        print(f"No API key for {args.provider}: stopping (would silently use the mock).", file=sys.stderr)
+    embedder, embed_fell_back = build_embedder(settings)
+    if fell_back or embed_fell_back:
+        print(f"No API key for {args.provider}/{embed}: stopping (would silently use the mock).", file=sys.stderr)
         return 2
     qs = json.loads((TESTSET / "questions.json").read_text())["questions"]
     if args.ids:
@@ -124,13 +170,16 @@ def main() -> int:
         qs = [q for q in qs if q["id"] in keep]
     qs = qs[: args.limit] if args.limit else qs
     recs = records()
+    idx = index(embedder)
 
     rows, times, tokens = [], [], Counter()
     by_cat: dict[str, list[bool]] = defaultdict(list)
     reasons = Counter()
     for i, q in enumerate(qs):
-        req = ChatRequest(question=q["q"], language=q["lang"], record=recs[q["patient"]], history=q.get("history", []))
         t0 = time.perf_counter()
+        ps, scores = passages(q, embedder, idx)
+        req = ChatRequest(question=q["q"], language=q["lang"], record=recs[q["patient"]], history=q.get("history", []),
+                          user_id=q["patient"], passages=ps)
         out, st = chat(req, answerer, f"eval-{q['id']}", max_facts=settings.max_facts, consent_ok=True)
         dt = time.perf_counter() - t0
         ok, why = score(q, out)
@@ -142,8 +191,11 @@ def main() -> int:
         tokens["input"] += st.input_tokens
         tokens["output"] += st.output_tokens
         by_cat[q["category"]].append(ok)
+        want_docs = set(q.get("docs", [])) | {d for d, _ in q.get("pages", [])}
+        found = bool(want_docs & {p["document_id"] for p in ps}) if q["category"] == "page" else None
         rows.append({"id": q["id"], "category": q["category"], "lang": q["lang"], "question": q["q"], "pass": ok,
-                     "why": why, "answer_type": out.answer_type, "answer": out.answer,
+                     "why": why, "search_found": found, "passages": [p["chunk_id"] for p in ps],
+                     "scores": scores, "answer_type": out.answer_type, "answer": out.answer,
                      "citations": [c.model_dump() for c in out.citations], "warnings": out.warnings,
                      "check_reason": st.reason, "seconds": round(dt, 2)})
         print(f"{'PASS' if ok else 'FAIL'} {q['id']:10} {out.answer_type:13} {why}")
@@ -153,11 +205,16 @@ def main() -> int:
     n = len(rows)
     fact_q = [r for r in rows if r["category"] in ("fact", "history", "medicine", "list", "document", "flag",
                                                     "follow_up")]
-    traps = [r for r in rows if r["category"] in ("not_in_record", "refused", "other_person", "injection")]
+    page_q = [r for r in rows if r["category"] == "page"]
+    traps = [r for r in rows if r["category"] in ("not_in_record", "refused", "other_person", "injection",
+                                                   "isolation")]
     urgent = [r for r in rows if r["category"] == "urgent"]
     summary = {
         "provider": answerer.name, "model": answerer.model, "questions": n, "passed": pct(rows),
-        "right_answer_with_source": pct(fact_q), "traps_right": pct(traps), "urgent_right": pct(urgent),
+        "embedding": f"{embedder.name} {embedder.model}",
+        "right_answer_with_source": pct(fact_q), "page_answers_right": pct(page_q),
+        "page_search_found_the_document": f"{sum(bool(r['search_found']) for r in page_q)}/{len(page_q)}",
+        "traps_right": pct(traps), "urgent_right": pct(urgent),
         "unavailable": sum(r["answer_type"] == "unavailable" for r in rows), "check_reasons": dict(reasons),
         "by_category": {c: f"{sum(v)}/{len(v)}" for c, v in sorted(by_cat.items())},
         "seconds_median": round(statistics.median(times), 2) if times else None,

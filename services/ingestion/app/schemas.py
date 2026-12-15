@@ -28,6 +28,11 @@ class RouteOut(_Out):
     reason: str
 
 
+class PageTextOut(_Out):
+    page: int = Field(ge=1)
+    text: str
+
+
 class LabOut(_Out):
     test_name: str | None
     value: str | None = Field(description="Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.")
@@ -94,6 +99,9 @@ class IngestResponse(_Out):
     pages_processed: int
     routes: list[RouteOut]
     raw_text: str | None = None
+    page_texts: list[PageTextOut] | None = Field(
+        default=None, description="With include_raw_text: the same text page by page, for the page search "
+                                  "(Feature 2, /rag/index-pages). Null otherwise.")
     labs: list[LabOut]
     medications: list[MedicationOut]
     vitals: list[VitalOut] = Field(default_factory=list, description="Body measurements (blood pressure, heart "

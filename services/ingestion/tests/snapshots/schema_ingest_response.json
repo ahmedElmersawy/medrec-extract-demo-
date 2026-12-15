@@ -390,6 +390,26 @@
       "title": "MedicationOut",
       "type": "object"
     },
+    "PageTextOut": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "text"
+      ],
+      "title": "PageTextOut",
+      "type": "object"
+    },
     "RouteOut": {
       "additionalProperties": false,
       "properties": {
@@ -584,6 +604,22 @@
       ],
       "default": null,
       "title": "Organization"
+    },
+    "page_texts": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/PageTextOut"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "With include_raw_text: the same text page by page, for the page search (Feature 2, /rag/index-pages). Null otherwise.",
+      "title": "Page Texts"
     },
     "pages_processed": {
       "title": "Pages Processed",

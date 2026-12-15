@@ -1,5 +1,5 @@
 {
-  "_about": "Two made-up patients for the assistant evaluation. Layer 0 answers (v1.1 shape), built into a record by the record service code. No real person, organisation or document.",
+  "_about": "Two made-up patients for the assistant evaluation. Layer 0 answers (v1.1 shape), built into a record by the record service code. page_texts (radiology reports, a clinic letter, a discharge summary) are for the page search. No real person, organisation or document.",
   "p1": [
     {"document_id": "p1_lab_0914", "extraction": {"document_type": "laboratory_report", "organization": "Fictional Lab A (synthetic)", "report_date": "2026-09-14",
       "labs": [
@@ -27,7 +27,10 @@
         {"name": "Appendicitis (resolved)", "clinical_status": "resolved", "onset": "2015", "page": 3}],
       "vitals": [
         {"name": "Systolic blood pressure", "value": "132", "unit": "mmHg", "measured_at": "2026-02-10"},
-        {"name": "Body weight", "value": "78", "unit": "kg", "measured_at": "2026-02-10"}]}}
+        {"name": "Body weight", "value": "78", "unit": "kg", "measured_at": "2026-02-10"}]}},
+    {"document_id": "p1_xray_0503", "extraction": {"document_type": "radiology_report", "report_date": "2026-05-03", "organization": "Fictional Imaging Centre (synthetic)", "labs": [], "medications": [], "page_texts": [{"page": 1, "text": "CHEST X-RAY (PA AND LATERAL)\nPatient name: Omar Example    File no: 0000000\nDate: 3 May 2026\n\nClinical information: cough for two weeks.\n\nFindings: The lungs are clear. No focal consolidation, pleural effusion or pneumothorax. The heart size is within normal limits. The bony structures are intact.\n\nImpression: No acute cardiopulmonary abnormality.\n\nReported by: Dr. Fictional Radiologist"}]}},
+    {"document_id": "p1_mri_1115", "extraction": {"document_type": "radiology_report", "report_date": "2026-11-15", "organization": "Fictional Imaging Centre (synthetic)", "labs": [], "medications": [], "page_texts": [{"page": 1, "text": "MRI LEFT KNEE WITHOUT CONTRAST\nPatient name: Omar Example\n\nClinical information: left knee pain after a fall while playing football.\n\nTechnique: multiplanar multisequence MRI of the left knee.\n\nFindings:\nMedial meniscus: horizontal tear of the posterior horn.\nLateral meniscus: intact.\nAnterior cruciate ligament: intact. Posterior cruciate ligament: intact.\nThere is a small joint effusion."}, {"page": 2, "text": "Impression:\n1. Horizontal tear of the posterior horn of the medial meniscus.\n2. Small joint effusion.\nNo fracture.\n\nRecommendation: orthopaedic clinic follow-up.\n\nReported by Dr. Fictional Radiologist, 15 November 2026."}]}},
+    {"document_id": "p1_letter_1120", "extraction": {"document_type": "other", "report_date": "2026-11-20", "organization": "Fictional Orthopaedic Clinic (synthetic)", "labs": [], "medications": [], "page_texts": [{"page": 1, "text": "Orthopaedic clinic letter\n20 November 2026\n\nDear Dr. Example,\n\nI reviewed your patient today for left knee pain after a fall on 2 November 2026. The MRI of 15 November 2026 showed a tear of the medial meniscus. We discussed the options.\n\nPlan: physiotherapy twice a week for 6 weeks, then review in the orthopaedic clinic. Knee arthroscopy may be considered if the pain continues.\n\nYours sincerely,\nDr. Fictional Surgeon"}]}}
   ],
   "p2": [
     {"document_id": "p2_lab_0305", "extraction": {"document_type": "laboratory_report", "organization": "مختبر تجريبي (synthetic)", "report_date": "2026-03-05",
@@ -48,6 +51,8 @@
       "allergies": [{"substance": "Ibuprofen", "reactions": "Rash", "page": 2}],
       "conditions": [
         {"name": "Asthma", "clinical_status": "active", "onset": "childhood", "page": 2},
-        {"name": "Iron deficiency anaemia", "page": 2}]}}
+        {"name": "Iron deficiency anaemia", "page": 2}]}},
+    {"document_id": "p2_us_0610", "extraction": {"document_type": "radiology_report", "report_date": "2026-06-10", "organization": "مركز أشعة تجريبي (synthetic)", "labs": [], "medications": [], "page_texts": [{"page": 1, "text": "تقرير أشعة بالموجات فوق الصوتية للبطن\nاسم المريض: فاطمة مثال\nالتاريخ: 10 يونيو 2026\n\nالمعلومات السريرية: ألم في الجزء العلوي الأيمن من البطن.\n\nالنتائج: الكبد بحجم طبيعي ونسيجه متجانس. توجد حصوة واحدة في المرارة قياسها 8 ملم، بدون سماكة في جدار المرارة. القناة الصفراوية المشتركة غير متوسعة. الكليتان بحجم طبيعي بدون حصوات.\n\nالانطباع: حصوة واحدة في المرارة."}]}},
+    {"document_id": "p2_dis_0702", "extraction": {"document_type": "discharge_summary", "report_date": "2026-07-02", "organization": "مستشفى تجريبي (synthetic)", "labs": [], "medications": [], "page_texts": [{"page": 1, "text": "ملخص الخروج\nاسم المريض: فاطمة مثال\n\nتاريخ الدخول: 2026-06-28\nتاريخ الخروج: 2026-07-02\n\nسبب الدخول: ألم في البطن بسبب حصوة في المرارة.\n\nالإجراء: استئصال المرارة بالمنظار بتاريخ 2026-06-29.\n\nسير الحالة: لم تحدث مضاعفات.\n\nتعليمات الخروج: مراجعة عيادة الجراحة بعد أسبوعين. إزالة الغرز بعد 10 أيام."}]}}
   ]
 }
