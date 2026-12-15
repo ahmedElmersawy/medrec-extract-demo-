@@ -7,7 +7,7 @@ from as_helpers import as_client
 from fastapi.testclient import TestClient
 
 SECRET_ENV = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "INTERNAL_API_KEY", "LLM_PROVIDER",
-              "LLM_MODEL")
+              "LLM_MODEL", "EMBED_PROVIDER", "EMBED_MODEL", "EMBED_DIMS")
 
 
 @pytest.fixture(autouse=True)

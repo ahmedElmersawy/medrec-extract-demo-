@@ -397,6 +397,76 @@
      }
     ]
    }
+  },
+  {
+   "document_id": "sample-xray",
+   "label": "Chest X-ray report, English (20 Apr 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Example Imaging Centre, Riyadh",
+    "report_date": "2026-04-20",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CHEST X-RAY REPORT (PA VIEW)\nPatient: Test Patient    File no.: 0000000\nDate of examination: 20 April 2026\nReferring doctor: Dr. Example (family medicine)\n\nClinical information: dry cough for three weeks. No fever.\n\nFindings: The lungs are clear. No focal consolidation, pleural effusion or pneumothorax. The heart size is within normal limits. The mediastinum is not widened. The bones show no acute abnormality.\n\nImpression: No acute cardiopulmonary abnormality. Clinical correlation if the cough persists.\n\nReported by: Dr. Example Radiologist"
+     }
+    ],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-eye",
+   "label": "Diabetic eye screening, English, 2 pages (10 May 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": "Example Eye Centre, Riyadh",
+    "report_date": "2026-05-10",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DIABETIC EYE SCREENING REPORT\nPatient: Test Patient\nDate: 10 May 2026\n\nReason for screening: type 2 diabetes, yearly screening.\n\nVisual acuity: right eye 6/6, left eye 6/9.\nEye pressure: right eye 15 mmHg, left eye 16 mmHg.\n\nMethod: photographs of the back of both eyes (retina) after dilating drops."
+     },
+     {
+      "page": 2,
+      "text": "Results\nRight eye: no diabetic retinopathy.\nLeft eye: mild non-proliferative diabetic retinopathy (a few microaneurysms). No macular oedema.\n\nOutcome: repeat screening in 6 months.\n\nScreener: Example Optometrist"
+     }
+    ],
+    "needs_review": false,
+    "review_reasons": []
+   }
+  },
+  {
+   "document_id": "sample-endo-ar",
+   "label": "Endocrine clinic letter, Arabic (10 Jun 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": "عيادة الغدد الصماء التجريبية، الرياض",
+    "report_date": "2026-06-10",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "تقرير عيادة الغدد الصماء\nالتاريخ: 10 يونيو 2026\nاسم المريض: مريض تجريبي\n\nسبب الزيارة: متابعة السكري من النوع الثاني وارتفاع الكوليسترول.\n\nملخص الزيارة: راجعنا نتائج التحاليل بتاريخ 1 يونيو 2026. تمت زيادة جرعة الميتفورمين إلى 500 ملغ ثلاث مرات يومياً منذ 1 يونيو 2026. الاستمرار على أتورفاستاتين 20 ملغ مرة يومياً ليلاً.\n\nالخطة:\n1. تحليل HbA1c ودهون الدم بعد 3 أشهر.\n2. فحص قاع العين كل 6 أشهر حسب تقرير العيون.\n3. موعد المتابعة في عيادة الغدد بعد 3 أشهر.\n\nالطبيب: د. طبيب تجريبي"
+     }
+    ],
+    "needs_review": false,
+    "review_reasons": []
+   }
   }
  ]
 }

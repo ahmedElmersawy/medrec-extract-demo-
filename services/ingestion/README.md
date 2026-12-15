@@ -123,6 +123,7 @@ informational only: the type always comes from the file's bytes.
              {"page": 2, "branch": "vision", "reason": "reversed_word_order"},
              {"page": 3, "branch": "skipped", "reason": "blank_page"}],
   "raw_text": "…",
+  "page_texts": [{"page": 1, "text": "…"}, {"page": 2, "text": "…"}],
   "labs": [{"test_name": "Hemoglobin A1c", "value": "7.2", "unit": "%", "reference_range": "4.0 - 5.6",
             "flag": "H", "page": 1}],
   "medications": [{"name": "Doxovent", "dosage": "200 mg", "route": "oral", "frequency": "1+0+1",

@@ -1,4 +1,4 @@
-"""FastAPI app: /health and POST /api/v1/ai/chat.
+"""FastAPI app: /health, POST /api/v1/ai/chat, /api/v1/ai/rag/index-pages and /api/v1/ai/rag/embed-query.
 
 Zero retention: nothing is written to disk or cached; the request and the answer live only in memory
 for the duration of the call. Logs carry ids, counts and timings only.
@@ -20,13 +20,23 @@ from fastapi.security import APIKeyHeader
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from assistant import __version__, logs
+from assistant import __version__, logs, rag
 from assistant.chat import chat
 from assistant.config import Settings, get_settings
+from assistant.embed import Embedder, build_embedder
 from assistant.errors import HTTP_STATUS_CODES, STATUS, ServiceError
 from assistant.llm import build_answerer
 from assistant.llm.base import Answerer
-from assistant.schemas import ChatRequest, ChatResponse, ErrorResponse, HealthResponse
+from assistant.schemas import (
+    ChatRequest,
+    ChatResponse,
+    EmbedQueryRequest,
+    EmbedQueryResponse,
+    ErrorResponse,
+    HealthResponse,
+    IndexPagesRequest,
+    IndexPagesResponse,
+)
 from medrec import consent as consent_rules
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
@@ -118,9 +128,53 @@ def chat_endpoint(body: ChatRequest, request: Request,
     resp, st = chat(body, answerer, rid, max_facts=settings.max_facts, consent_ok=consent_ok)
     logs.event("answered", request_id=rid, provider=answerer.name, model=resp.model.model, language=body.language,
                answer_type=resp.answer_type, n_facts=st.n_facts, n_citations=len(resp.citations),
-               n_masked=st.n_masked, input_tokens=st.input_tokens, output_tokens=st.output_tokens,
-               reason=st.reason, duration_ms=round((time.perf_counter() - t0) * 1000))
+               n_masked=st.n_masked, n_passages=st.n_passages, n_passages_dropped=st.n_passages_dropped,
+               input_tokens=st.input_tokens, output_tokens=st.output_tokens, reason=st.reason,
+               duration_ms=round((time.perf_counter() - t0) * 1000))
     return resp
+
+
+def _embed_consent(settings: Settings, embedder: Embedder, consent: str | None) -> None:
+    """The page text (or question) goes to the embedding provider: same consent rule as an AI answer."""
+    try:
+        given = consent_rules.parse(consent)
+    except consent_rules.ConsentError as e:
+        raise ServiceError("validation_error", str(e)) from None
+    if embedder.name != "mock" and consent_rules.missing_for_ai(given, settings.ai_provider_abroad):
+        raise ServiceError("ai_consent_required", "The patient has not agreed to AI processing"
+                           + (" abroad." if settings.ai_provider_abroad else "."))
+
+
+CONSENT_DOC = ("The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' "
+               "(and 'abroad' while it is outside Saudi Arabia); the mock needs none.")
+
+
+@api.post("/rag/index-pages", response_model=IndexPagesResponse, tags=["page search"],
+          responses={s: {"model": ErrorResponse} for s in (401, 403, 413, 422, 502)})
+def index_pages(body: IndexPagesRequest, request: Request,
+                consent: str | None = Header(None, alias=consent_rules.HEADER, description=CONSENT_DOC),
+                ) -> IndexPagesResponse:
+    """Cuts one document's page texts into chunks and embeds them. Stores nothing: the backend saves the chunks
+    with the user_id on every row, searches them with WHERE user_id = :current_user (assistant/search.py), and
+    sends the best ones to /chat as passages."""
+    settings: Settings = request.app.state.settings
+    embedder: Embedder = request.app.state.embedder
+    _embed_consent(settings, embedder, consent)
+    return rag.index_document(body, settings, embedder, request.state.request_id)
+
+
+@api.post("/rag/embed-query", response_model=EmbedQueryResponse, tags=["page search"],
+          responses={s: {"model": ErrorResponse} for s in (401, 403, 422, 502)})
+def embed_query(body: EmbedQueryRequest, request: Request,
+                consent: str | None = Header(None, alias=consent_rules.HEADER, description=CONSENT_DOC),
+                ) -> EmbedQueryResponse:
+    """The question as a vector, made by the same model as the chunks, for the backend's search."""
+    settings: Settings = request.app.state.settings
+    embedder: Embedder = request.app.state.embedder
+    rid = request.state.request_id
+    _embed_consent(settings, embedder, consent)
+    return EmbedQueryResponse(request_id=rid, embedding=rag.info(embedder),
+                              vector=rag.embed_question(body.question, embedder, rid))
 
 
 def _error(request: Request, code: str, message: str, status: int | None = None) -> JSONResponse:
@@ -129,13 +183,18 @@ def _error(request: Request, code: str, message: str, status: int | None = None)
                         content={"status": "error", "error_code": code, "message": message, "request_id": rid})
 
 
-def create_app(settings: Settings | None = None, answerer: Answerer | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, answerer: Answerer | None = None,
+               embedder: Embedder | None = None) -> FastAPI:
     settings = settings or get_settings()
     logs.setup(settings.log_level)
     built, fell_back = build_answerer(settings)
     if fell_back:
         logs.log.warning("event=config_warning no API key for LLM_PROVIDER=%s: using the mock answerer",
                          settings.llm_provider)
+    built_embedder, embed_fell_back = build_embedder(settings)
+    if embed_fell_back:
+        logs.log.warning("event=config_warning no API key for EMBED_PROVIDER=%s: using the mock embedder",
+                         settings.embed_provider)
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
 
@@ -145,6 +204,7 @@ def create_app(settings: Settings | None = None, answerer: Answerer | None = Non
                               "code. No diagnosis, no judgement of results, no treatment advice.")
     app.state.settings = settings
     app.state.answerer = answerer or built
+    app.state.embedder = embedder or built_embedder
     app.add_middleware(RequestContext, max_body_bytes=settings.max_body_bytes)
 
     @app.exception_handler(ServiceError)
@@ -172,7 +232,8 @@ def create_app(settings: Settings | None = None, answerer: Answerer | None = Non
     @app.get("/health", response_model=HealthResponse, tags=["health"])
     def health() -> HealthResponse:
         e: Answerer = app.state.answerer
-        return HealthResponse(version=__version__, provider=e.name, model=e.model, provider_fallback_to_mock=fell_back)
+        return HealthResponse(version=__version__, provider=e.name, model=e.model, provider_fallback_to_mock=fell_back,
+                              embedding=rag.info(app.state.embedder), embedding_fallback_to_mock=embed_fell_back)
 
     app.include_router(api)
     return app

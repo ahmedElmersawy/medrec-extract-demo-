@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Medical Records: test page (layers 0 and 1)</title>
+<title>Medical Records: test page</title>
 <link rel="manifest" href="/demo/manifest.webmanifest">
 <link rel="icon" href="/demo/icon-192.png">
 <link rel="apple-touch-icon" href="/demo/icon-192.png">
@@ -59,6 +59,13 @@
   .count { color:var(--muted); font-weight:400; }
   .tabs button[aria-selected=true] .count { color:inherit; }
   table.rec td:first-child { white-space:nowrap; }
+  .chatlog { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+  .bubble { border:1px solid var(--line); border-radius:10px; padding:10px 12px; max-width:92%; }
+  .bubble.me { align-self:flex-end; background:var(--bg); }
+  .bubble.urgent { border-color:var(--bad); }
+  .bubble .cites { margin:6px 0 0; padding-inline-start:18px; font-size:13px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
+  .chips button { padding:3px 10px; font-size:13px; }
   [hidden] { display:none !important; }
   @media print {
     body * { visibility:hidden; }
@@ -103,6 +110,7 @@
       <button type="button" role="tab" id="t-visit" aria-controls="p-visit" aria-selected="false">Record a visit</button>
       <button type="button" role="tab" id="t-record" aria-controls="p-record" aria-selected="false">My record <span id="rec-n" class="count">(0)</span></button>
       <button type="button" role="tab" id="t-brief" aria-controls="p-brief" aria-selected="false">Prepare for my visit</button>
+      <button type="button" role="tab" id="t-ask" aria-controls="p-ask" aria-selected="false">Ask about my record</button>
     </div>
 
     <form id="p-file" role="tabpanel" aria-labelledby="t-file">
@@ -244,6 +252,21 @@
         <div style="flex:0 0 auto"><button type="submit" id="go-brief">Make the brief</button></div>
       </div>
     </form>
+
+    <form id="p-ask" role="tabpanel" aria-labelledby="t-ask" hidden>
+      <p class="hint" style="margin-top:0">Feature 2, the health assistant: ask about the reports in <strong>My record</strong>, in Arabic or English. Each answer cites the report and page it came from. It does not diagnose, judge results or advise: those questions get a fixed "ask your doctor". Danger words (for example chest pain) get an urgent-care message. Report pages are searched too (X-ray reports, letters): keep "Include raw text" ticked when you upload.</p>
+      <div class="chatlog" id="a-log" aria-live="polite"></div>
+      <p id="a-status" role="status" class="muted"></p>
+      <div class="chips" id="a-chips" aria-label="Example questions"></div>
+      <label for="a-q">Your question</label>
+      <textarea id="a-q" rows="2" maxlength="500" dir="auto" placeholder="What was my last HbA1c?  /  ماذا أظهرت أشعة الصدر؟"></textarea>
+      <div class="row" style="margin:12px 0 0">
+        <div style="flex:0 0 auto"><button type="submit" id="go-ask">Ask</button></div>
+        <div style="flex:0 0 160px"><select id="a-lang" aria-label="Answer language"><option value="auto">Answer in: same as question</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+        <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-new">New chat</button></div>
+        <div style="flex:0 0 auto"><label class="inline"><input type="checkbox" id="a-debug"> Show what was searched</label></div>
+      </div>
+    </form>
   </section>
 
   <section class="card" id="visit-out" hidden>
@@ -308,7 +331,7 @@
   let picked = [];  // Files to send, in page order
 
   // ---------- tabs ----------
-  const tabs = ["file", "link", "letter", "visit", "record", "brief"];
+  const tabs = ["file", "link", "letter", "visit", "record", "brief", "ask"];
   function openTab(name) {
     tabs.forEach((t) => {
       $("t-" + t).setAttribute("aria-selected", String(t === name));
@@ -532,7 +555,7 @@
   function addToRecord(label, extraction, needsReview, id) {
     recSeq += 1;
     recDocs.push({ document_id: id || `doc-${recSeq}`, label: label || `Report ${recSeq}`,
-                   needs_review: needsReview, extraction });
+                   needs_review: needsReview, extraction, chunks: null });  // chunks: page search, filled on first question
     renderRecDocs();
   }
   function renderRecDocs() {
@@ -588,7 +611,7 @@
     recShow(`Added ${n} report(s)` + (bad ? `; ${bad} file(s) were not layer 0 JSON and were skipped.` : "."), bad ? "bad" : "ok");
   });
   $("rec-clear").addEventListener("click", () => {
-    recDocs = []; renderRecDocs();
+    recDocs = []; renderRecDocs(); newChat();
     $("rec-view").textContent = ""; $("rec-raw").textContent = ""; recText = "";
     $("rec-out").hidden = true;
   });
@@ -978,6 +1001,87 @@
     $("b-raw").hidden = !$("b-raw").hidden;
     $("b-json").textContent = $("b-raw").hidden ? "Show JSON" : "Hide JSON";
   });
+
+  // ---------- Ask about my record (feature 2: health assistant) ----------
+  let chatTurns = [];  // {role, text}: this tab's memory only; the last 6 go with each question
+  const EXAMPLES = ["What was my last HbA1c?", "How has my LDL cholesterol changed?", "Did my metformin dose change?",
+    "What did my chest X-ray show?", "What did the eye screening say about my left eye?", "ما هي الخطة في تقرير عيادة الغدد؟",
+    "ما هي آخر قراءة لضغط الدم؟", "Is my HbA1c normal?", "I have chest pain right now", "What were my son's results?",
+    "What did my knee MRI show?"];
+  const TYPE = { from_record: "", not_in_record: "Not in your documents", refused: "Ask your doctor",
+                 urgent: "URGENT", unavailable: "No checked answer" };
+  const AWARN = { source_needs_review: "A cited report was flagged for a person to check.",
+    record_cut: "The record is very large: the oldest results were left out of this answer.",
+    passage_dropped: "A page of another patient was sent and was ignored.",
+    answer_failed_checks: "The AI's answer failed a safety check, so it is not shown.",
+    ai_unavailable: "The AI model did not answer.", no_patient_consent: "No consent for AI." };
+  EXAMPLES.forEach((q) => {
+    const b = el("button", { type: "button", class: "secondary", dir: "auto" }, q);
+    b.addEventListener("click", () => { $("a-q").value = q; $("a-q").focus(); });
+    $("a-chips").append(b);
+  });
+  function aStatus(text, cls) { $("a-status").textContent = text; $("a-status").className = cls || "muted"; }
+  function newChat() { chatTurns = []; $("a-log").textContent = ""; aStatus(""); }
+  $("a-new").addEventListener("click", newChat);
+  async function ensureIndexed() {
+    for (const d of recDocs) {
+      if (d.chunks) continue;
+      const pages = (d.extraction.page_texts || []).filter((p) => p && p.text && p.text.trim());
+      if (!pages.length) { d.chunks = []; continue; }
+      aStatus(`Indexing the pages of "${d.label}"…`);
+      const { r, data } = await postJson("/demo/index-pages", { document_id: d.document_id,
+        date: d.extraction.report_date || null, title: d.label.slice(0, 200), pages });
+      if (!r.ok || !data) throw new Error((data && data.message) || `HTTP ${r.status}`);
+      d.chunks = data.chunks;
+    }
+  }
+  function bubble(cls, ...kids) { const b = el("div", { class: "bubble " + cls }, ...kids); $("a-log").append(b); b.scrollIntoView({ behavior: "smooth", block: "nearest" }); return b; }
+  function renderAnswer(d) {
+    const label = Object.fromEntries(recDocs.map((x) => [x.document_id, x.label]));
+    const kind = TYPE[d.answer_type];
+    const b = bubble(d.answer_type === "urgent" ? "urgent" : "",
+      kind ? el("span", { class: d.answer_type === "urgent" ? "pill warn" : "pill", style: "margin:0 0 6px;display:inline-block" }, kind) : null,
+      el("p", { dir: "auto", lang: d.language, style: "margin:4px 0" }, d.answer));
+    if (d.citations.length) b.append(el("ol", { class: "cites" }, d.citations.map((c) => el("li", { value: String(c.n) },
+      el("span", { dir: "auto" }, label[c.document_id] || c.title || c.document_id),
+      [c.organization, c.date, c.page ? `page ${c.page}` : null].filter(Boolean).map((x) => " · " + x)))));
+    const w = d.warnings.map((x) => AWARN[x]).filter(Boolean);
+    if (w.length) b.append(el("p", { class: "muted" }, w.join(" ")));
+    b.append(el("p", { class: "muted", dir: "auto", lang: d.language }, d.medical_disclaimer));
+    if ($("a-debug").checked) {
+      const pages = d.search.map((s) => `${label[s.document_id] || s.document_id} p${s.page} (${s.score})`);
+      b.append(el("p", { class: "muted" }, `Pages sent: ${pages.join("; ") || "none"} · ${d.n_facts} facts · ` +
+        `${d.model.provider} ${d.model.model || ""} · ${d.seconds} s`));
+    }
+  }
+  $("p-ask").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = $("a-q").value.trim();
+    if (!q) { aStatus("Type a question first.", "bad"); return; }
+    if (!recDocs.length) { aStatus("Add reports to My record first (or load the sample patient there).", "bad"); return; }
+    if (!code.value) { aStatus("Type the access code first.", "bad"); code.focus(); return; }
+    saveCode();
+    const lang = $("a-lang").value !== "auto" ? $("a-lang").value : (/[\u0600-\u06FF]/.test(q) ? "ar" : "en");
+    $("go-ask").disabled = true;
+    bubble("me", el("p", { dir: "auto", style: "margin:0" }, q));
+    $("a-q").value = "";
+    let stage = "index";
+    try {
+      await ensureIndexed();
+      stage = "ask";
+      aStatus("Thinking…");
+      const { r, data } = await postJson("/demo/ask", { question: q, language: lang, history: chatTurns.slice(-6),
+        documents: recBody(), chunks: recDocs.flatMap((d) => d.chunks || []) });
+      if (!r.ok || !data) { aStatus((r.status === 401 ? "Wrong access code" : (data && data.message) || "The service returned an error") + ` (HTTP ${r.status})`, "bad"); return; }
+      renderAnswer(data);
+      chatTurns.push({ role: "patient", text: q }, { role: "assistant", text: data.answer.slice(0, 2000) });
+      chatTurns = chatTurns.slice(-6);
+      aStatus("");
+    } catch (err) {
+      aStatus(stage === "index" ? `Could not index the report pages: ${err.message}` : "Could not reach the service. Check your connection and try again.", "bad");
+    } finally { $("go-ask").disabled = false; }
+  });
+  $("a-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("p-ask").requestSubmit(); } });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/demo/sw.js", { scope: "/demo" }).catch(() => {});

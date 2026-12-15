@@ -167,3 +167,38 @@ def test_prepare_for_my_visit_tab_makes_a_brief():
     assert c.post("/demo/visit-brief", json=body).status_code == 401
     junk = c.post("/demo/visit-brief", content=b"not json", headers=h)
     assert junk.status_code == 422 and "not json" not in junk.text
+
+
+def test_ask_tab_indexes_pages_and_answers_with_page_citations(monkeypatch):
+    for k in ("ASSISTANT_LLM_PROVIDER", "ASSISTANT_EMBED_PROVIDER", "ASSISTANT_LLM_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    c, h = _demo_client()
+    page = c.get("/demo").text
+    assert 'id="t-ask"' in page and "/demo/ask" in page and "/demo/index-pages" in page
+    docs = c.get("/demo/sample-patient.json").json()["documents"]
+    eye = next(d for d in docs if d["document_id"] == "sample-eye")
+    assert c.post("/demo/index-pages", json={"document_id": "sample-eye", "pages": eye["extraction"]["page_texts"]}
+                  ).status_code == 401
+    r = c.post("/demo/index-pages", json={"document_id": "sample-eye", "date": "2026-05-10", "title": "Eye screening",
+                                          "pages": eye["extraction"]["page_texts"]}, headers=h)
+    assert r.status_code == 200, r.text
+    chunks = r.json()["chunks"]
+    assert [x["page"] for x in chunks] == [1, 2] and all(x["user_id"] == "demo-user" for x in chunks)
+
+    def ask(q, lang="en", **kw):
+        out = c.post("/demo/ask", headers=h, json={"question": q, "language": lang, "documents": docs,
+                                                   "chunks": chunks, **kw})
+        assert out.status_code == 200, out.text
+        return out.json()
+
+    a = ask("What did the screening say about retinopathy in the left eye?")
+    assert a["answer_type"] == "from_record" and "[1]" in a["answer"]
+    assert a["citations"][0]["document_id"] == "sample-eye" and a["citations"][0]["page"] == 2
+    assert "sample-eye:p2:1" in [s["chunk_id"] for s in a["search"]] and r.headers["cache-control"] == "no-store"
+    assert ask("What was my last HbA1c?")["citations"]  # structured facts still answer
+    assert ask("I have chest pain right now")["answer_type"] == "urgent"
+    assert ask("هل نتيجة السكر عندي طبيعية؟", "ar")["answer_type"] == "refused"
+    bad = c.post("/demo/ask", headers=h, json={"question": "x", "language": "en", "documents": docs,
+                                               "chunks": [{**chunks[0], "embedding": [0.1, 0.2]}]})
+    assert bad.status_code == 422 and "embedding model" in bad.json()["message"]
+    assert c.post("/demo/ask", headers=h, content=b"not json").status_code == 422

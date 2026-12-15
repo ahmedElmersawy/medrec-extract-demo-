@@ -1,7 +1,8 @@
-"""Request and response of POST /api/v1/ai/chat.
+"""Requests and responses of POST /api/v1/ai/chat, /rag/index-pages and /rag/embed-query.
 
 The record is the answer of the record service (POST /api/v1/ai/build-record), sent as it was returned; it is
-read leniently (unknown fields ignored). The backend stores the record and the chat; this service keeps nothing.
+read leniently (unknown fields ignored). The backend stores the record, the chat and the page-search index; this
+service keeps nothing.
 """
 
 from __future__ import annotations
@@ -133,6 +134,24 @@ class Turn(BaseModel):
     text: str = Field(max_length=2000)
 
 
+UserId = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:@-]+$")]
+DocId = Annotated[str, Field(min_length=1, max_length=200)]
+
+
+class Passage(BaseModel):
+    """A page-text chunk the backend found for this patient in its own index (from /rag/index-pages)."""
+
+    model_config = ConfigDict(extra="ignore")  # the backend may send back its stored row (embedding, score...)
+
+    chunk_id: str = Field(max_length=300)
+    user_id: UserId = Field(description="Must equal the request's user_id; otherwise the passage is dropped.")
+    document_id: DocId
+    page: int | None = Field(None, ge=1)
+    date: str | None = Field(None, max_length=40)
+    title: str | None = Field(None, max_length=200)
+    text: str = Field(min_length=1, max_length=4000)
+
+
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -141,6 +160,84 @@ class ChatRequest(BaseModel):
     record: InRecord = Field(description="The patient's record, as the record service returned it.")
     history: Annotated[list[Turn], Field(max_length=6)] = Field(
         default_factory=list, description="Up to the last 6 turns of this chat, oldest first.")
+    user_id: UserId | None = Field(None, description="The patient's id in the backend. Needed with passages.")
+    passages: Annotated[list[Passage], Field(max_length=8)] = Field(
+        default_factory=list, description=(
+            "Up to 8 page-text chunks the backend found for this patient's question in its own index, best "
+            "first. A passage whose user_id differs from the request's (or sent without a user_id) is dropped "
+            "and the answer carries the warning passage_dropped."))
+
+
+# ---------- page search: index a document's pages, embed a question ----------
+
+
+class PageText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(ge=1, le=2000)
+    text: str = Field(max_length=30_000)
+
+
+class IndexPagesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: UserId
+    document_id: DocId
+    date: str | None = Field(None, max_length=40, description="The document's date (ISO), copied to every chunk.")
+    title: str | None = Field(None, max_length=200, description="e.g. 'Chest X-ray report', copied to every chunk.")
+    pages: Annotated[list[PageText], Field(min_length=1, max_length=200)] = Field(
+        description="The document's page texts (Layer 0 v1.1 page_texts). Only free text needs indexing: the "
+                    "record already holds every result, medicine, allergy and condition.")
+
+
+class Chunk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    chunk_id: str = Field(description="document_id:p<page>:<n>, stable for the same input.")
+    user_id: str
+    document_id: str
+    page: int
+    n: int = Field(description="Position of the chunk on its page, from 1.")
+    date: str | None
+    title: str | None
+    text: str = Field(description="The page text of this chunk, unchanged (the embedding was made from it with "
+                                  "names and ID numbers masked).")
+    embedding: list[float]
+
+
+class EmbeddingInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str
+    model: str
+    dims: int
+
+
+class IndexPagesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["success"] = "success"
+    request_id: str
+    user_id: str
+    document_id: str
+    embedding: EmbeddingInfo
+    chunks: list[Chunk]
+    warnings: list[str] = Field(description="e.g. empty_pages, too_many_chunks.")
+
+
+class EmbedQueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=500)
+
+
+class EmbedQueryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["success"] = "success"
+    request_id: str
+    embedding: EmbeddingInfo
+    vector: list[float]
 
 
 # ---------- output ----------
@@ -159,6 +256,7 @@ class Citation(_Out):
     organization: str | None
     date: str | None = Field(description="The document's date (ISO), or null when it has none.")
     page: int | None = Field(description="The page the fact was read from, when known.")
+    title: str | None = Field(None, description="The title the backend gave the page text, for page-text facts.")
 
 
 class ModelInfo(_Out):
@@ -195,3 +293,5 @@ class HealthResponse(_Out):
     provider: str
     model: str | None
     provider_fallback_to_mock: bool
+    embedding: EmbeddingInfo
+    embedding_fallback_to_mock: bool

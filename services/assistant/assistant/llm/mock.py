@@ -1,11 +1,17 @@
 """Offline answerer for tests and local runs: no network. It finds facts whose name is written in the question
-(or a few topic words such as "allergy") and answers with fixed templates. Not a measure of answer quality: it
-exercises the pipeline, the checks and the citations."""
+(or a few topic words such as "allergy"), else the page text sharing most words with the question, and answers
+with fixed templates. Not a measure of answer quality: it exercises the pipeline, the checks and the citations."""
 
 from __future__ import annotations
 
+import re
+
 from assistant.llm.base import Answer, Answerer, AnswerResult, Ask, Sentence
 from assistant.safety import norm
+
+_WORD = re.compile(r"\w{4,}")
+_STOP = {"what", "does", "did", "said", "says", "about", "from", "with", "that", "this", "which", "when", "where",
+         "there", "have", "were", "document", "report", "ماذا", "التقرير", "تقرير", "يقول", "قال"}
 
 _TOPICS = {
     "allergy": ("allerg", "حساسي"),
@@ -80,6 +86,28 @@ class MockAnswerer(Answerer):
                 if any(w in q for w in words):
                     chosen += [f for f in ask.facts if f["kind"] == kind][:6]
         if not chosen:
+            page = _page_answer(ask, q)
+            if page:
+                return AnswerResult(Answer(answer_type="from_record", sentences=[page]), self.model)
             return AnswerResult(Answer(answer_type="not_in_record", sentences=[]), self.model)
         sentences = [Sentence(text=_sentence(f, ask.language), fact_ids=[f["id"]]) for f in chosen[:6]]
         return AnswerResult(Answer(answer_type="from_record", sentences=sentences), self.model)
+
+
+def _page_answer(ask: Ask, q: str) -> Sentence | None:
+    """The sentence of a page_text sharing most words with the question, quoted."""
+    qw = set(_WORD.findall(q)) - _STOP
+    best: tuple[int, str, dict] | None = None
+    for f in ask.facts:
+        if f["kind"] != "page_text":
+            continue
+        for sent in re.split(r"(?<=[.!?؟])\s+|\n", f["text"]):
+            hits = len(qw & set(_WORD.findall(norm(sent))))
+            if hits and (best is None or hits > best[0]):
+                best = (hits, sent.strip(), f)
+    if not best:
+        return None
+    _, sent, f = best
+    when = f.get("date") or ""
+    text = (f"يقول مستندك {when}: {sent}" if ask.language == "ar" else f"Your document {when} says: {sent}")
+    return Sentence(text=re.sub(r"\s+", " ", text), fact_ids=[f["id"]])

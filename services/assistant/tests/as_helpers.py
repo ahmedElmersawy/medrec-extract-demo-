@@ -20,8 +20,8 @@ def as_settings(**kw) -> Settings:
     return Settings(_env_file=None, internal_api_key=KEY, **kw)
 
 
-def as_client(answerer: Answerer | None = None, **kw) -> TestClient:
-    return TestClient(create_app(as_settings(**kw), answerer=answerer))
+def as_client(answerer: Answerer | None = None, embedder=None, **kw) -> TestClient:
+    return TestClient(create_app(as_settings(**kw), answerer=answerer, embedder=embedder))
 
 
 def _lab(name, value, unit, rng=None, flag=None, page=None) -> dict:

@@ -5,12 +5,14 @@ from __future__ import annotations
 STATUS: dict[str, int] = {
     "invalid_request": 400,
     "unauthorized": 401,
+    "ai_consent_required": 403,
     "not_found": 404,
     "method_not_allowed": 405,
     "request_too_large": 413,
     "too_many_items": 413,
     "validation_error": 422,
     "internal_error": 500,
+    "embedding_failed": 502,
 }
 
 HTTP_STATUS_CODES = {400: "invalid_request", 401: "unauthorized", 404: "not_found",
