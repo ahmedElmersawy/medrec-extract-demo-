@@ -44,7 +44,7 @@ _LABELS_EN = [
     # US forms and statements
     "ssn", "ss#", "soc sec #", "social security", "social security no", "social security number",
     "medicare id", "medicare no", "medicare number", "medicare #", "mbi", "medicaid id", "medicaid no",
-    "medicaid number", "member #", "member id #", "member number", "subscriber", "subscriber id",
+    "medicaid number", "member", "member name", "beneficiary", "beneficiary name", "member #", "member id #", "member number", "subscriber", "subscriber id",
     "subscriber name", "subscriber no", "insured", "insured name", "insured id", "policy holder", "policyholder",
     "policy number", "policy #", "group no", "group no.", "group number", "group #", "insurance id",
     "account", "account no", "account no.", "account number", "account #", "acct", "acct no", "acct #", "acct#",

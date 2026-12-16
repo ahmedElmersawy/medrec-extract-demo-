@@ -83,6 +83,7 @@ US_MASKED = [
     ("Member ID: XYZ123456789   Group #: 00456", "Member ID: [P1]   Group #: [P2]"),
     ("card W123456789 on file", "card [P1] on file"),
     ("Subscriber: Test Person Alpha   Acct #: 778899", "Subscriber: [P1]   Acct #: [P2]"),
+    ("Member: Test Person Eta      Member ID: W123456789", "Member: [P1]      Member ID: [P2]"),
     ("Pt: Test Person Beta    DOB: 04/12/1980", "Pt: [P1]    DOB: [P2]"),
     ("Ordering Provider: Test Doctor MD", "Ordering Provider: [P1]"),
 ]
