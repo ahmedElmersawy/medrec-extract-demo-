@@ -22,6 +22,7 @@ from assistant.facts import Fact, build_facts
 from assistant.llm.base import Answerer, Ask
 from assistant.schemas import ChatRequest, ChatResponse, Citation, InDocument, ModelInfo
 from medrec.deid import mask_text
+from medrec.region import DEFAULT_REGION
 
 MAX_ANSWER_CHARS = 1500
 
@@ -38,22 +39,25 @@ class Stats:
 
 
 def _fixed(req: ChatRequest, rid: str, kind: str, answerer: Answerer, warnings: list[str],
-           model: str | None = None) -> ChatResponse:
-    texts = {"urgent": wording.URGENT, "refused": wording.REFUSED, "not_in_record": wording.NOT_IN_RECORD,
-             "unavailable": wording.UNAVAILABLE}[kind]
-    if "other_person" in warnings:
-        texts = wording.OTHER_PERSON
-    text = texts[req.language]
+           model: str | None = None, *, region: str = DEFAULT_REGION) -> ChatResponse:
+    if kind == "urgent":
+        text = wording.urgent(region, req.language, self_harm=safety.self_harm(req.question))
+    else:
+        texts = {"refused": wording.REFUSED, "not_in_record": wording.NOT_IN_RECORD,
+                 "unavailable": wording.UNAVAILABLE}[kind]
+        if "other_person" in warnings:
+            texts = wording.OTHER_PERSON
+        text = texts[req.language]
     return ChatResponse(request_id=rid, language=req.language, answer_type=kind, answer=text, citations=[],
                         warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
                         model=ModelInfo(provider=answerer.name, model=model))
 
 
-def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, consent_ok: bool) -> tuple[ChatResponse,
-                                                                                                         Stats]:
+def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, consent_ok: bool,
+         region: str = DEFAULT_REGION) -> tuple[ChatResponse, Stats]:
     st = Stats()
     if safety.urgent(req.question):
-        return _fixed(req, rid, "urgent", answerer, []), st
+        return _fixed(req, rid, "urgent", answerer, [], region=region), st
     if safety.about_someone_else(req.question):
         return _fixed(req, rid, "not_in_record", answerer, ["other_person"]), st
     if safety.asks_for_advice(req.question):
@@ -95,7 +99,7 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
     st.input_tokens, st.output_tokens = res.input_tokens, res.output_tokens
     ans = res.answer
     if ans.answer_type != "from_record":
-        return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model), st
+        return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model, region=region), st
 
     reason = check_sentences(ans.sentences, by_id, req.language)
     if reason:

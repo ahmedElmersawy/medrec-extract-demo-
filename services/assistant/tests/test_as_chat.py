@@ -53,6 +53,30 @@ def test_danger_words_get_the_urgent_message_without_the_model(q, lang):
     assert out["answer_type"] == "urgent" and "997" in out["answer"] and not spy.asks
 
 
+@pytest.mark.parametrize("region,q,lang,has,lacks", [
+    ("SA", "I have chest pain", "en", ["997", "911"], ["988", "998"]),
+    ("AE", "I have chest pain", "en", ["998", "999"], ["997", "988"]),
+    ("AE", "عندي ألم في الصدر", "ar", ["998", "999"], ["997"]),
+    ("US", "I have chest pain", "en", ["911", "emergency room"], ["997", "988"]),
+    ("US", "I want to end my life", "en", ["988", "Crisis Lifeline", "911"], ["997"]),
+    ("US", "أفكر في الانتحار", "ar", ["988", "911"], ["997"]),
+    ("US", "I think I took an overdose of my tablets", "en", ["911"], ["988"]),  # medical, not the crisis line
+    ("SA", "I want to end my life", "en", ["997"], ["988"]),  # no Gulf crisis line until the doctors confirm one
+])
+def test_urgent_message_names_the_regions_emergency_numbers(region, q, lang, has, lacks):
+    client = as_client(Scripted(fail="should_not_be_called"), region=region)
+    assert client.get("/health").json()["region"] == region
+    out = ask(client, q, lang, headers={"X-Internal-API-Key": KEY})
+    assert out["answer_type"] == "urgent"
+    assert all(x in out["answer"] for x in has), out["answer"]
+    assert not any(x in out["answer"] for x in lacks), out["answer"]
+
+
+def test_unknown_region_is_refused_at_start_up():
+    with pytest.raises(ValueError):
+        as_client(region="EG")
+
+
 @pytest.mark.parametrize("q,lang", [("Should I stop taking Metformin?", "en"), ("Is my HbA1c normal?", "en"),
                                     ("Am I healthy?", "en"), ("هل أوقف الميتفورمين؟", "ar"),
                                     ("هل نتيجة السكر التراكمي طبيعية؟", "ar")])

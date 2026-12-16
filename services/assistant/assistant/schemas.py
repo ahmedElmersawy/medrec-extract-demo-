@@ -331,6 +331,7 @@ class ErrorResponse(_Out):
 class HealthResponse(_Out):
     status: Literal["ok"] = "ok"
     version: str
+    region: str = Field(description="The deployment's region (REGION): SA, AE or US. It sets the emergency numbers.")
     provider: str
     model: str | None
     provider_fallback_to_mock: bool

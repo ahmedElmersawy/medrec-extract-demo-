@@ -30,6 +30,21 @@ def test_letter_in_both_languages():
     assert base64.b64decode(j["pdf_base64"]).startswith(b"%PDF")
 
 
+def test_us_letter_cites_the_hipaa_right_of_access_on_us_letter_paper():
+    j = brief_client(region="US").post(URL, json=BODY, headers=H).json()
+    en, ar = j["text_en"], j["text_ar"]
+    assert "45 CFR 164.524" in en and "30 days" in en and "To whom it may concern," in en and "Sincerely," in en
+    assert "HIPAA" in ar and "30 يومًا" in ar
+    assert "Personal Data Protection" not in en and "Iqama" not in en and "الإقامة" not in ar
+    assert b"/MediaBox [ 0 0 612 792 ]" in base64.b64decode(j["pdf_base64"])  # US Letter, not A4
+
+
+def test_uae_letter_keeps_the_gulf_basis_with_the_emirates_id():
+    j = brief_client(region="AE").post(URL, json=BODY, headers=H).json()
+    assert "Emirates ID number 1023456789" in j["text_en"] and "Personal Data Protection Law" in j["text_en"]
+    assert "رقم الهوية الإماراتية" in j["text_ar"] and "HIPAA" not in j["text_en"]
+
+
 @pytest.mark.parametrize("lang", ["ar", "en"])
 def test_one_language_is_one_page(lang):
     j = brief_client().post(URL, json=BODY | {"language": lang}, headers=H).json()

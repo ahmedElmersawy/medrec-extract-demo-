@@ -24,6 +24,9 @@ docker build -f services/brief/Dockerfile -t medrec-brief .    # from the repo r
 The PDF needs a font with Latin and Arabic letters: DejaVu Sans (Linux, installed in the Docker image) or Arial
 (macOS, Windows). Set `BRIEF_FONT_REGULAR` / `BRIEF_FONT_BOLD` to use another. No such font: the call fails.
 
+`REGION` (`SA` default, `AE`, `US`; one per deployment) sets the records request letter's legal basis: the data
+protection law in the Gulf, the HIPAA right of access in the US (on US Letter paper). Decision D133.
+
 ## API
 
 `POST /api/v1/ai/visit-brief` with header `X-Internal-API-Key`. Add `?format=pdf` to get the PDF file only.
