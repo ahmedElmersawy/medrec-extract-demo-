@@ -65,3 +65,67 @@ def test_text_without_identifiers_round_trips():
     p = Pseudonymizer()
     sent = p.mask("headache for three weeks")
     assert sent == "headache for three weeks" and p.restore("صداع منذ ثلاثة أسابيع", sent) == "صداع منذ ثلاثة أسابيع"
+
+
+# ---------- US identifiers (D135). Every value here is made up. ----------
+US_MASKED = [
+    ("SSN: 123-45-6789", "SSN: [P1]"),
+    ("ssn on file 123-45-6789, verified", "ssn on file [P1], verified"),
+    ("Social Security Number: 123 45 6789", "Social Security Number: [P1]"),
+    ("Medicare ID: 1EG4-TE5-MK73", "Medicare ID: [P1]"),
+    ("beneficiary 1EG4TE5MK73 enrolled", "beneficiary [P1] enrolled"),
+    ("Call (555) 123-4567 or 555-123-4567 or 555.123.4567", "Call [P1] or [P2] or [P3]"),
+    ("Fax: +1 555 123 4567", "Fax: [P1]"),
+    ("Patient lives at 1234 N Maple Ave, Apt 4B in town", "Patient lives at [P1] in town"),
+    ("742 Evergreen Terrace", "[P1]"),
+    ("Springfield, IL 62704", "[P1]"),
+    ("New York, NY 10001-1234", "[P1]"),
+    ("Member ID: XYZ123456789   Group #: 00456", "Member ID: [P1]   Group #: [P2]"),
+    ("card W123456789 on file", "card [P1] on file"),
+    ("Subscriber: Test Person Alpha   Acct #: 778899", "Subscriber: [P1]   Acct #: [P2]"),
+    ("Member: Test Person Eta      Member ID: W123456789", "Member: [P1]      Member ID: [P2]"),
+    ("Pt: Test Person Beta    DOB: 04/12/1980", "Pt: [P1]    DOB: [P2]"),
+    ("Ordering Provider: Test Doctor MD", "Ordering Provider: [P1]"),
+]
+US_KEPT = [
+    "Glucose, Fasting 112 mg/dL 65 - 99 H",
+    "WBC 6.2 x10E3/uL 3.4-10.8",
+    "Hemoglobin A1c 6.1 % of total Hgb 4.8-5.6",
+    "eGFR 85 mL/min/1.73 >59",
+    "Collected: 04/03/2026 08:15 AM   Reported: 04/04/2026",
+    "Organization: Fictional Labs, Burlington, NC",
+    "Metformin 500 mg tablet, take 1 tablet by mouth twice daily",
+    "NDC 0002-1433-80",
+    "Cholesterol, Total 214 mg/dL 100-199",
+    "Vitamin D, 25-Hydroxy 32.1 ng/mL 30.0-100.0",
+    "Blood pressure 128/82 mmHg, pulse 72",
+]
+
+
+@pytest.mark.parametrize(("text", "want"), US_MASKED)
+def test_us_identifiers_are_replaced(text, want):
+    assert mask_text(text)[0] == want
+
+
+@pytest.mark.parametrize("text", US_KEPT)
+def test_us_clinical_content_is_kept(text):
+    assert mask_text(text) == (text, 0)
+
+
+def test_us_lab_report_header_end_to_end():
+    text = ("Patient: Test Person Gamma          DOB: 03/14/1975\n"
+            "Address: 55 Oak Lane, Springfield, IL 62704\n"
+            "Phone: (555) 010-2233   Member ID: ABC987654321\n"
+            "Test                Result   Units    Reference\n"
+            "Glucose             98       mg/dL    65-99\n"
+            "Creatinine          0.91     mg/dL    0.57-1.00\n")
+    out, n = mask_text(text)
+    for secret in ("Gamma", "03/14/1975", "Oak Lane", "62704", "010-2233", "987654321"):
+        assert secret not in out, secret
+    for kept in ("Glucose             98       mg/dL    65-99", "Creatinine          0.91     mg/dL    0.57-1.00"):
+        assert kept in out
+    assert n == 5  # name, birth date, address line, phone, member number
+
+
+def test_an_address_never_spans_lines():
+    assert mask_text("Report date: 4 March 2026\n\nDear Dr. Test Doctor,")[0].startswith("Report date: 4 March 2026\n")
