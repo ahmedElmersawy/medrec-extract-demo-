@@ -306,10 +306,10 @@ def _build(y: int, m: int, d: int, rules: list[str]) -> ParsedDate:
         return ParsedDate(None, tuple(rules), "invalid_date")
 
 
-def parse_date(raw: str | None) -> ParsedDate:
+def parse_date(raw: str | None, *, month_first: bool = False) -> ParsedDate:
     """Parse a printed date to ISO 8601. Day-first is assumed for ambiguous numeric dates
-    (Saudi convention); the rule is recorded. Hijri years (1300-1500) are converted
-    with the Umm al-Qura calendar."""
+    (Saudi convention), or month-first with `month_first` (US convention); the rule is recorded.
+    Hijri years (1300-1500) are converted with the Umm al-Qura calendar."""
     if raw is None or not normalize_digits(raw).strip():
         return ParsedDate(None, (), "empty")
     s = normalize_digits(raw).strip()
@@ -319,6 +319,8 @@ def parse_date(raw: str | None) -> ParsedDate:
         a, b, y = int(m[1]), int(m[2]), int(m[3])
         if b > 12 and a <= 12:
             return _build(y, a, b, ["mdy_inferred_day_gt_12"])
+        if a <= 12 and month_first:
+            return _build(y, a, b, ["mdy_assumed_ambiguous"])
         rule = "dmy" if a > 12 else "dmy_assumed_ambiguous"
         return _build(y, b, a, [rule])
     if m := re.search(rf"(\d{{1,2}})[\s\-/.]*({_MONTH_ALT})[\s\-/.,]*(\d{{4}})", s, re.IGNORECASE):

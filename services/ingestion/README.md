@@ -135,7 +135,8 @@ informational only: the type always comes from the file's bytes.
 
 - `report_date` is ISO **only** for a Gregorian, unambiguous date (year-first, a day above 12, or a month
   name). Hijri dates and `04/03/2026`-style dates give `null`, with the original kept. Set `DATE_DAY_FIRST=true`
-  to read ambiguous dates day-first.
+  to read ambiguous dates day-first (the Gulf), or `DATE_MONTH_FIRST=true` to read them month-first (the US copy:
+  `04/03/2026` = 3 April). Never both.
 - `extraction_method`: `docx_text_llm` · `pdf_text_llm` · `vision_llm` · `mixed` (blank pages don't count).
 - `document_type`: `laboratory_report` · `prescription` · `radiology_report` · `discharge_summary` · `other`.
 - `allergies` (v1.1 only): from FHIR / Apple Health / health-link files with every field, or **read by the
@@ -226,6 +227,7 @@ contain document text or the URL.
 | `MAX_FILE_MB` / `MAX_PAGES` / `MAX_IMAGE_MEGAPIXELS` | `20` / `30` / `80` | |
 | `MAX_IMAGE_EDGE` / `RENDER_DPI` | `1568` / `300` | image cap sent to the model |
 | `DATE_DAY_FIRST` | `false` | |
+| `DATE_MONTH_FIRST` | `false` | true in the US copy; cannot be true with `DATE_DAY_FIRST` |
 | `CACHE_ENABLED` | `false` | ignored: the service never caches to disk |
 
 ## Results

@@ -64,6 +64,21 @@ def test_units_are_never_merged_or_converted():
     assert "same_test_in_different_units" in r.review_reasons
 
 
+def test_us_units_are_recognized_and_kept_as_printed():
+    """A made-up US panel (mg/dL, mEq/L, Labcorp-style x10E3/uL): each test is found in the catalogue, nothing is
+    converted, and a later Gulf result in mmol/L is its own trend, never joined to the mg/dL one (D134)."""
+    us = doc("us", "2026-04-03", [lab("Glucose, Fasting", "112", "mg/dL"), lab("Cholesterol, Total", "214", "mg/dL"),
+                                  lab("Potassium", "4.1", "mEq/L"), lab("WBC", "6.2", "x10E3/uL"),
+                                  lab("Hemoglobin A1c", "6.1", "% of total Hgb")])
+    gulf = doc("sa", "2026-06-01", [lab("Glucose, Fasting", "6.0", "mmol/L")])
+    r = build(us, gulf)
+    by = {(t.catalog_id, t.unit): t for t in r.tests}
+    assert set(by) == {("glucose_fasting", "mg/dL"), ("glucose_fasting", "mmol/L"), ("cholesterol_total", "mg/dL"),
+                       ("potassium", "mEq/L"), ("wbc", "x10E3/uL"), ("hba1c", "% of total Hgb")}
+    assert by[("glucose_fasting", "mg/dL")].latest.value == "112" and by[("glucose_fasting", "mg/dL")].change is None
+    assert "same_test_in_different_units" in r.review_reasons
+
+
 def test_undated_and_unnamed():
     r = build(doc("a", None, [lab("Hb", "13.1", "g/dL"), lab(None, "5")]), doc("b", "2026-02-01", [lab("Hb", "13.6", "g/dL")]),
               doc("c", "15/02/2026", [lab("Hb", "13.9", "g/dL")]))  # not ISO: never guessed

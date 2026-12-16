@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_DIR = Path(__file__).resolve().parent.parent
@@ -109,8 +109,15 @@ class Settings(BaseSettings):
 
     # --- behaviour ---
     date_day_first: bool = False  # D41: ambiguous dd/mm vs mm/dd -> null unless true
+    date_month_first: bool = False  # D134: true in the US copy (03/04/2026 = 4 March); never both
     cache_enabled: bool = False  # hard rule 4: no on-disk cache in the service
     log_level: str = "INFO"
+
+    @model_validator(mode="after")
+    def _one_date_order(self) -> Settings:
+        if self.date_day_first and self.date_month_first:
+            raise ValueError("DATE_DAY_FIRST and DATE_MONTH_FIRST cannot both be true")
+        return self
 
     @property
     def max_file_bytes(self) -> int:
