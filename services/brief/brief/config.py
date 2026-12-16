@@ -8,12 +8,16 @@ from typing import Literal
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from medrec.region import DEFAULT_REGION, Region
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore",
                                       populate_by_name=True)
 
     internal_api_key: SecretStr | None = None
+    # One copy of the services per legal area (medrec/region.py): the legal basis and page size of the letter.
+    region: Region = Field(DEFAULT_REGION, validation_alias=AliasChoices("REGION", "BRIEF_REGION"))
     max_body_bytes: int = 20 * 1024 * 1024
     log_level: str = "INFO"
     # Fonts with Latin AND Arabic letters (incl. Arabic presentation forms). Empty = look in the usual places:

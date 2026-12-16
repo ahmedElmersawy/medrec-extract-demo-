@@ -119,7 +119,7 @@ api = APIRouter(prefix="/api/v1/ai", dependencies=[Depends(require_internal_key)
 def chat_endpoint(body: ChatRequest, request: Request,
                   consent: str | None = Header(None, alias=consent_rules.HEADER, description=(
                       "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. An AI answer needs "
-                      "'ai' (and 'abroad' while the provider is outside Saudi Arabia)."))) -> ChatResponse:
+                      "'ai' (and 'abroad' while the provider is outside the patient's country)."))) -> ChatResponse:
     settings: Settings = request.app.state.settings
     answerer: Answerer = request.app.state.answerer
     try:
@@ -129,7 +129,8 @@ def chat_endpoint(body: ChatRequest, request: Request,
     consent_ok = answerer.name == "mock" or not consent_rules.missing_for_ai(given, settings.ai_provider_abroad)
     rid = request.state.request_id
     t0 = time.perf_counter()
-    resp, st = chat(body, answerer, rid, max_facts=settings.max_facts, consent_ok=consent_ok)
+    resp, st = chat(body, answerer, rid, max_facts=settings.max_facts, consent_ok=consent_ok,
+                    region=settings.region)
     logs.event("answered", request_id=rid, provider=answerer.name, model=resp.model.model, language=body.language,
                answer_type=resp.answer_type, n_facts=st.n_facts, n_citations=len(resp.citations),
                n_masked=st.n_masked, n_passages=st.n_passages, n_passages_dropped=st.n_passages_dropped,
@@ -143,7 +144,7 @@ def chat_endpoint(body: ChatRequest, request: Request,
 def record_summary(body: RecordSummaryRequest, request: Request,
                    consent: str | None = Header(None, alias=consent_rules.HEADER, description=(
                        "The patient's consent switches that are ON. The model words the summary only with 'ai' (and "
-                       "'abroad' while the provider is outside Saudi Arabia); otherwise code writes it."))
+                       "'abroad' while the provider is outside the patient's country); otherwise code writes it."))
                    ) -> RecordSummaryResponse:
     """A plain-language summary of the whole record, in sections, every sentence cited. Code chooses the facts;
     the model only words them and every sentence is checked. Without AI consent, or when the model's wording
@@ -177,7 +178,7 @@ def _embed_consent(settings: Settings, embedder: Embedder, consent: str | None) 
 
 
 CONSENT_DOC = ("The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' "
-               "(and 'abroad' while it is outside Saudi Arabia); the mock needs none.")
+               "(and 'abroad' while it is outside the patient's country); the mock needs none.")
 
 
 @api.post("/rag/index-pages", response_model=IndexPagesResponse, tags=["page search"],
@@ -263,7 +264,7 @@ def create_app(settings: Settings | None = None, answerer: Answerer | None = Non
     @app.get("/health", response_model=HealthResponse, tags=["health"])
     def health() -> HealthResponse:
         e: Answerer = app.state.answerer
-        return HealthResponse(version=__version__, provider=e.name, model=e.model, provider_fallback_to_mock=fell_back,
+        return HealthResponse(version=__version__, region=settings.region, provider=e.name, model=e.model, provider_fallback_to_mock=fell_back,
                               embedding=rag.info(app.state.embedder), embedding_fallback_to_mock=embed_fell_back)
 
     app.include_router(api)

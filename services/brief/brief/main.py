@@ -163,7 +163,7 @@ def records_request_letter(body: LetterRequest, request: Request,
                            format: Literal["json", "pdf"] = Query("json", description="pdf: the PDF file only.")):
     s: Settings = request.app.state.settings
     t0 = time.perf_counter()
-    pdf, pages, texts = render_letter(body, body.as_of or date.today(), s.font_regular, s.font_bold)
+    pdf, pages, texts = render_letter(body, body.as_of or date.today(), s.font_regular, s.font_bold, s.region)
     logs.event("letter_built", request_id=request.state.request_id, language=body.language, n_pages=pages,
                duration_ms=round((time.perf_counter() - t0) * 1000))
     if format == "pdf":

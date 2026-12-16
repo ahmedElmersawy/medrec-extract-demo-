@@ -8,6 +8,8 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from medrec.region import DEFAULT_REGION, Region
+
 ProviderName = Literal["mock", "anthropic", "openrouter", "gemini"]
 EmbedProviderName = Literal["mock", "gemini"]
 
@@ -18,8 +20,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     internal_api_key: SecretStr | None = None
+    # One copy of the services per legal area (medrec/region.py): chooses the emergency numbers in fixed messages.
+    region: Region = DEFAULT_REGION
     llm_provider: ProviderName = "mock"
-    # PDPL consent: an AI answer needs the patient's "ai" switch, plus "abroad" while the provider is abroad.
+    # Consent: an AI answer needs the patient's "ai" switch, plus "abroad" while the provider is outside the
+    # region's country.
     # Without them the urgent-care check still runs (code only) and every other answer is a fixed sentence.
     ai_provider_abroad: bool = True
     llm_model: str | None = None

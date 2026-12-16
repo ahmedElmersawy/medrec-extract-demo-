@@ -25,12 +25,48 @@ REFUSED = {
           "العلاج أو الجرعات. يُرجى سؤال طبيبك.",
 }
 
-URGENT = {
-    "en": "This may need urgent care. If it is happening now, call 997 (ambulance) or 911, or go to the nearest "
-          "emergency department. This app cannot help in an emergency.",
-    "ar": "قد تحتاج هذه الحالة إلى رعاية عاجلة. إذا كانت تحدث الآن، فاتصل بالرقم 997 (الإسعاف) أو 911، أو توجّه "
-          "إلى أقرب قسم طوارئ. لا يستطيع هذا التطبيق المساعدة في حالات الطوارئ.",
+# The urgent-care message names the emergency numbers of the deployment's region (REGION, medrec/region.py).
+URGENT_BY_REGION = {
+    "SA": {
+        "en": "This may need urgent care. If it is happening now, call 997 (ambulance) or 911, or go to the nearest "
+              "emergency department. This app cannot help in an emergency.",
+        "ar": "قد تحتاج هذه الحالة إلى رعاية عاجلة. إذا كانت تحدث الآن، فاتصل بالرقم 997 (الإسعاف) أو 911، أو "
+              "توجّه إلى أقرب قسم طوارئ. لا يستطيع هذا التطبيق المساعدة في حالات الطوارئ.",
+    },
+    "AE": {
+        "en": "This may need urgent care. If it is happening now, call 998 (ambulance) or 999, or go to the nearest "
+              "emergency department. This app cannot help in an emergency.",
+        "ar": "قد تحتاج هذه الحالة إلى رعاية عاجلة. إذا كانت تحدث الآن، فاتصل بالرقم 998 (الإسعاف) أو 999، أو "
+              "توجّه إلى أقرب قسم طوارئ. لا يستطيع هذا التطبيق المساعدة في حالات الطوارئ.",
+    },
+    "US": {
+        "en": "This may need urgent care. If it is happening now, call 911 or go to the nearest emergency room. "
+              "This app cannot help in an emergency.",
+        "ar": "قد تحتاج هذه الحالة إلى رعاية عاجلة. إذا كانت تحدث الآن، فاتصل بالرقم 911 أو توجّه إلى أقرب قسم "
+              "طوارئ. لا يستطيع هذا التطبيق المساعدة في حالات الطوارئ.",
+    },
 }
+URGENT = URGENT_BY_REGION["SA"]
+
+# Words about suicide or self-harm: in the US the message starts with the 988 crisis line (call or text, all day).
+# The Gulf regions keep the urgent-care message until the doctors confirm a national crisis line to name.
+SELF_HARM_BY_REGION = {
+    "US": {
+        "en": "If you are thinking about suicide or hurting yourself, call or text 988 to reach the 988 Suicide & "
+              "Crisis Lifeline, any time. If you are in danger now, call 911. This app cannot help in an "
+              "emergency.",
+        "ar": "إذا كنت تفكر في الانتحار أو في إيذاء نفسك، فاتصل أو أرسل رسالة نصية إلى الرقم 988 للوصول إلى خط "
+              "988 للمساعدة في الأزمات، في أي وقت. إذا كنت في خطر الآن، فاتصل بالرقم 911. لا يستطيع هذا التطبيق "
+              "المساعدة في حالات الطوارئ.",
+    },
+}
+
+
+def urgent(region: str, language: str, *, self_harm: bool = False) -> str:
+    """The fixed urgent-care message for the region (an unknown region gets the Saudi wording, the default)."""
+    if self_harm and region in SELF_HARM_BY_REGION:
+        return SELF_HARM_BY_REGION[region][language]
+    return URGENT_BY_REGION.get(region, URGENT)[language]
 
 UNAVAILABLE = {
     "en": "I could not give a checked answer right now. Please look at your documents or try again later.",

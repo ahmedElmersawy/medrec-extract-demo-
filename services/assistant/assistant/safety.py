@@ -128,8 +128,20 @@ _STANDARD_ARABIC = {chr(c) for c in range(0x0621, 0x063B)} | {chr(c) for c in ra
     "ٰ", "،", "؛", "؟", "٪", "٫", "٬"} | {chr(c) for c in range(0x0660, 0x066A)}
 
 
+# Suicide and self-harm (a part of _URGENT): in the US these get the 988 crisis line first. Overdose stays with
+# the medical words: an accidental overdose needs the ambulance number.
+_SELF_HARM = re.compile("|".join([
+    r"suicid\w*|kill myself|end my life|self[- ]?harm|hurt(?:ing)? myself|want to die",
+    norm("انتحار|أقتل نفسي|أنهي حياتي|أؤذي نفسي|إيذاء النفس"),
+]))
+
+
 def urgent(question: str) -> bool:
     return bool(_URGENT.search(norm(question)))
+
+
+def self_harm(question: str) -> bool:
+    return bool(_SELF_HARM.search(norm(question)))
 
 
 def about_someone_else(question: str) -> bool:

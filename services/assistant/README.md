@@ -10,7 +10,7 @@ text) and D132 (record summary).
 
 | Step | Done by | What happens |
 |---|---|---|
-| 1. Danger words (chest pain, trouble breathing, stroke signs, self-harm, throat swelling...) | **code** | fixed urgent-care message (997 / 911), before anything else, no model, no consent needed |
+| 1. Danger words (chest pain, trouble breathing, stroke signs, self-harm, throat swelling...) | **code** | fixed urgent-care message with the region's numbers (`REGION`: SA 997 / 911, AE 998 / 999, US 911, and 988 first for suicide or self-harm), before anything else, no model, no consent needed |
 | 2. A question about someone else ("my son's", "زوجتي") | **code** | fixed "only your own record" sentence |
 | 3. Treatment, dose, "is it normal", "am I OK" questions | **code** | fixed refusal: ask your doctor |
 | 4. The record as numbered facts (F1, F2...) | **code** | the page-text passages the backend found for this question (another patient's are dropped), allergies, conditions, medicine dose entries, documents, test results and changes, vitals; each with its documents and pages |
@@ -54,6 +54,9 @@ make assistant-test
 make assistant-eval     # the evaluation on made-up patients, mock model
 docker build -f services/assistant/Dockerfile -t medrec-assistant .   # from the repo root
 ```
+
+`REGION` (`SA` default, `AE`, `US`) is set once per deployment, one copy per legal area; the app never sends it
+(decision D133).
 
 ## API
 
