@@ -101,7 +101,8 @@ def run_pipeline(data: bytes | list[bytes] | ExtractionResult, *, settings: Sett
     structured = all(r.branch in STRUCTURED for r in result.routes)
 
     t1 = time.perf_counter()
-    result.report_date_iso, warn = iso_report_date(result.report_date_original, day_first=settings.date_day_first)
+    result.report_date_iso, warn = iso_report_date(result.report_date_original, day_first=settings.date_day_first,
+                                                   month_first=settings.date_month_first)
     if warn:
         result.warnings.append(warn)
     if choice.fell_back_to_mock and not structured:
