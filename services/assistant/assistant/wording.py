@@ -68,6 +68,114 @@ def urgent(region: str, language: str, *, self_harm: bool = False) -> str:
         return SELF_HARM_BY_REGION[region][language]
     return URGENT_BY_REGION.get(region, URGENT)[language]
 
+
+# ---------- small talk and admin (assistant/intents.py): fixed replies, no model ----------
+
+EXAMPLES = {
+    "en": "For example: \"Give me a summary of my record\", \"What was my last HbA1c?\", \"Show my LDL as a graph\", "
+          "\"What medicines am I on?\", \"What did my chest X-ray show?\"",
+    "ar": "مثلًا: \"أعطني ملخص سجلي\"، \"ما آخر نتيجة للسكر التراكمي؟\"، \"اعرض الكوليسترول الضار في رسم بياني\"، "
+          "\"ما الأدوية المذكورة في مستنداتي؟\"، \"ماذا أظهرت أشعة الصدر؟\"",
+}
+
+SMALL_TALK = {
+    "greeting": {
+        "en": "Hello! I can answer questions about the medical documents in your record, with the source of each "
+              "answer.",
+        "ar": "أهلًا بك! أستطيع الإجابة عن أسئلتك حول المستندات الطبية في سجلك، مع ذكر مصدر كل إجابة.",
+    },
+    "thanks": {
+        "en": "You're welcome. Ask me anything else about your documents.",
+        "ar": "على الرحب والسعة. اسألني أي شيء آخر عن مستنداتك.",
+    },
+    "goodbye": {
+        "en": "Goodbye. Your documents stay in your record whenever you need them.",
+        "ar": "مع السلامة. مستنداتك تبقى في سجلك متى احتجتها.",
+    },
+    "capabilities": {
+        "en": "I read the medical documents in your record and answer from them: a summary of your record, your "
+              "test results and how they changed (also as a graph), your medicines and doses as written, "
+              "allergies, conditions, and what your reports and letters say. Each answer shows its source. I "
+              "cannot diagnose, judge your results or advise on treatment: for that, ask your doctor.",
+        "ar": "أقرأ المستندات الطبية في سجلك وأجيب منها: ملخص سجلك، نتائج تحاليلك وكيف تغيرت (وأيضًا في رسم "
+              "بياني)، أدويتك وجرعاتها كما كُتبت، الحساسية، الحالات المرضية، وما تقوله تقاريرك ورسائل أطبائك. "
+              "تُظهر كل إجابة مصدرها. لا أستطيع التشخيص أو الحكم على نتائجك أو تقديم نصائح عن العلاج: لذلك "
+              "اسأل طبيبك.",
+    },
+}
+
+ADMIN = {
+    "en": "I cannot book appointments, renew prescriptions or contact your doctor. Please contact your clinic or "
+          "pharmacy for that. I can answer questions about your documents.",
+    "ar": "لا أستطيع حجز المواعيد أو تجديد الوصفات أو التواصل مع طبيبك. يُرجى التواصل مع عيادتك أو صيدليتك لذلك. "
+          "أستطيع الإجابة عن أسئلتك حول مستنداتك.",
+}
+
+# ---------- questions that need a doctor (answer_type needs_doctor) ----------
+
+NEEDS_DOCTOR = {
+    "interpret": {
+        "en": "Only your doctor can say what this means for you, because it depends on your whole health. You "
+              "could ask about it at your next visit.",
+        "ar": "طبيبك وحده يستطيع أن يقول ماذا يعني هذا بالنسبة لك، لأن ذلك يعتمد على حالتك الصحية كاملة. يمكنك "
+              "أن تسأله عنه في زيارتك القادمة.",
+    },
+    "treatment": {
+        "en": "Starting, stopping or changing a medicine or its dose, and choosing a treatment, need your doctor. "
+              "Please do not change a medicine without asking them.",
+        "ar": "بدء دواء أو إيقافه أو تغيير جرعته، واختيار العلاج، تحتاج إلى طبيبك. يُرجى عدم تغيير أي دواء دون "
+              "سؤاله.",
+    },
+    "diagnosis": {
+        "en": "Only a doctor can diagnose. I can tell you which conditions your documents list and what your "
+              "reports say.",
+        "ar": "التشخيص لا يكون إلا من الطبيب. أستطيع أن أخبرك بالحالات المذكورة في مستنداتك وبما تقوله تقاريرك.",
+    },
+    "side_effects": {
+        "en": "Side effects and whether medicines can be taken together are questions for your doctor or "
+              "pharmacist.",
+        "ar": "الآثار الجانبية وإمكانية أخذ الأدوية معًا أسئلة لطبيبك أو للصيدلي.",
+    },
+}
+
+WHAT_DOCUMENTS_SAY = {"en": "What your documents say:", "ar": "ما تقوله مستنداتك:"}
+
+# ---------- images and charts ----------
+
+IMAGES_NOTE = {
+    "en": "Open a document to see its pages. I can explain what the written report says (for example \"What did "
+          "my chest X-ray show?\"), but I cannot look at the images themselves.",
+    "ar": "افتح المستند لترى صفحاته. أستطيع أن أشرح ما يقوله التقرير المكتوب (مثلًا \"ماذا أظهرت أشعة الصدر؟\")، "
+          "لكن لا أستطيع قراءة الصور نفسها.",
+}
+IMAGING_LIST = {"en": "Your record has these imaging reports:", "ar": "يحتوي سجلك على تقارير الأشعة التالية:"}
+
+
+def imaging_line(label: str, when: str | None, language: str) -> str:
+    if language == "ar":
+        return f"{label}" + (f"، بتاريخ {when}." if when else ".")
+    return f"{label}" + (f", {when}." if when else ".")
+
+
+def chart_intro(test: str, n: int, first: str | None, last: str | None, language: str) -> str:
+    if language == "ar":
+        s = f"نتائج {test} في مستنداتك ({n})"
+        return s + (f"، من {first} إلى {last}:" if first and last and first != last else ":")
+    s = f"Your {test} results in your documents ({n})"
+    return s + (f", from {first} to {last}:" if first and last and first != last else ":")
+
+
+def chart_point(value: str, when: str | None, flag: str | None, language: str) -> str:
+    if language == "ar":
+        return f"{value}" + (f" بتاريخ {when}" if when else "") + (f" (العلامة المطبوعة: {flag})" if flag else "") + "."
+    return f"{value}" + (f" on {when}" if when else "") + (f" (printed flag: {flag})" if flag else "") + "."
+
+
+CHART_ONE = {"en": "There is only one result, so there is no trend to draw yet.",
+             "ar": "توجد نتيجة واحدة فقط، لذلك لا يوجد منحنى بعد."}
+CHART_WHICH = {"en": "Which test should I draw? Your record has results for: {names}.",
+               "ar": "أي تحليل تريد أن أرسمه؟ يحتوي سجلك على نتائج: {names}."}
+
 UNAVAILABLE = {
     "en": "I could not give a checked answer right now. Please look at your documents or try again later.",
     "ar": "لم أتمكن من تقديم إجابة موثّقة الآن. يُرجى الرجوع إلى مستنداتك أو المحاولة لاحقًا.",

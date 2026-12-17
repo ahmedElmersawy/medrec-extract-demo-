@@ -1,0 +1,1051 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "label": "US · 67 y, type 2 diabetes, high blood pressure, kidney disease (3 years)",
+ "documents": [
+  {
+   "document_id": "us1_lab_2023-03-14",
+   "label": "Lab results, Fictional Diagnostics (2023-03-14)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-03-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "8.9",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "186",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.21",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "63",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "142",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "38",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": "L",
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "210",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "45",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2023-09-19",
+   "label": "Lab results, Fictional Diagnostics (2023-09-19)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-09-19",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "8.1",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "164",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.26",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "60",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "118",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "40",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "188",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "52",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2024-03-12",
+   "label": "Lab results, Fictional Diagnostics (2024-03-12)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-03-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.6",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "151",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.34",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "56",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.8",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "98",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "41",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "172",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "61",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2024-09-10",
+   "label": "Lab results, Fictional Diagnostics (2024-09-10)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-09-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.2",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "139",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.41",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "52",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.9",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "92",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "42",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "160",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "74",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2025-03-18",
+   "label": "Lab results, Fictional Diagnostics (2025-03-18)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-03-18",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.4",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "144",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.52",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "48",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "5.1",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "88",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "43",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "151",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "88",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2025-09-16",
+   "label": "Lab results, Fictional Diagnostics (2025-09-16)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-09-16",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "6.9",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "128",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.48",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "49",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.7",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "84",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "44",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "139",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "70",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2026-03-17",
+   "label": "Lab results, Fictional Diagnostics (2026-03-17)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-03-17",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.0",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "131",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.45",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "50",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "81",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "45",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "135",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "64",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2023",
+   "label": "Medication list, Maple Street Primary Care (Mar 2023)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2023-03-21",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2024",
+   "label": "Medication list, Maple Street Primary Care (Sep 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2024-09-17",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 20 mg",
+      "dosage": "20 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Empagliflozin 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2025",
+   "label": "Medication list after kidney check (Mar 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2025-03-25",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 500 mg",
+      "dosage": "500 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": "dose lowered: kidney function (eGFR 48)",
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 20 mg",
+      "dosage": "20 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Empagliflozin 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Insulin glargine",
+      "dosage": "12 units",
+      "frequency": "at bedtime",
+      "route": "subcutaneous",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_portal",
+   "label": "Patient portal summary: allergies and problems (Apr 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-04-02",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Sulfamethoxazole / trimethoprim",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "Rash; Facial swelling",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2016-05-04"
+     },
+     {
+      "substance": "Shellfish",
+      "category": "food",
+      "criticality": "low",
+      "reactions": "Hives",
+      "clinical_status": "active",
+      "verification_status": "unconfirmed",
+      "recorded_at": "2019-11-12"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Type 2 diabetes mellitus with diabetic chronic kidney disease",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2014",
+      "recorded_at": "2014-06-10"
+     },
+     {
+      "name": "Chronic kidney disease, stage 3a",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-09",
+      "recorded_at": "2024-09-17"
+     },
+     {
+      "name": "Essential hypertension",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2012",
+      "recorded_at": "2012-02-01"
+     },
+     {
+      "name": "Mixed hyperlipidemia",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2015",
+      "recorded_at": "2015-08-20"
+     },
+     {
+      "name": "Community-acquired pneumonia",
+      "category": "encounter-diagnosis",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2025-01-27",
+      "recorded_at": "2025-01-27"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_phone",
+   "label": "Apple Health export: blood pressure and weight",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-03-30",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "148",
+      "unit": "mmHg",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "142",
+      "unit": "mmHg",
+      "measured_at": "2025-11-02 07:35"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "139",
+      "unit": "mmHg",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "136",
+      "unit": "mmHg",
+      "measured_at": "2026-01-04 07:30"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "131",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "128",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 07:40"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "130",
+      "unit": "mmHg",
+      "measured_at": "2026-03-29 07:35"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "88",
+      "unit": "mmHg",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "86",
+      "unit": "mmHg",
+      "measured_at": "2025-11-02 07:35"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "84",
+      "unit": "mmHg",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "82",
+      "unit": "mmHg",
+      "measured_at": "2026-01-04 07:30"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "80",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "78",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 07:40"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "79",
+      "unit": "mmHg",
+      "measured_at": "2026-03-29 07:35"
+     },
+     {
+      "name": "Weight",
+      "value": "231",
+      "unit": "lb",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Weight",
+      "value": "228",
+      "unit": "lb",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Weight",
+      "value": "224",
+      "unit": "lb",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Weight",
+      "value": "221",
+      "unit": "lb",
+      "measured_at": "2026-03-29 07:35"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_cxr_2025",
+   "label": "Chest X-ray, 2 views (Jan 27, 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-01-27",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CHEST RADIOGRAPH, PA AND LATERAL\nExam date: 01/27/2025   Ordering provider: Emergency Department\nIndication: cough, fever for 4 days.\nFindings: Patchy airspace opacity in the right lower lobe. No pleural effusion. No pneumothorax. Heart size is\nwithin normal limits.\nImpression: Right lower lobe opacity, consistent with pneumonia in the right clinical setting. Follow-up chest\nradiograph in 6 to 8 weeks after treatment is suggested to document clearing."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_discharge_2025",
+   "label": "Hospital discharge summary (Jan 30, 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Fictional General Hospital (synthetic)",
+    "report_date": "2025-01-30",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmission date: 01/27/2025   Discharge date: 01/30/2025\nPrincipal diagnosis: Community-acquired pneumonia, right lower lobe.\nHospital course: Admitted with fever and cough. Chest X-ray showed a right lower lobe opacity. Treated with\nintravenous ceftriaxone and oral azithromycin, then changed to oral amoxicillin-clavulanate. Blood sugars were high\nduring the stay and were covered with insulin. Metformin was held during the admission and restarted at discharge.\nDischarge medications: amoxicillin-clavulanate 875 mg twice daily for 5 more days; home medicines unchanged."
+     },
+     {
+      "page": 2,
+      "text": "Follow-up: primary care within 7 days. Repeat chest X-ray in 6 to 8 weeks.\nReturn to the emergency department for trouble breathing, chest pain or fever above 101 F.\nCondition at discharge: stable."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_cxr_followup",
+   "label": "Chest X-ray follow-up (Mar 20, 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-03-20",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CHEST RADIOGRAPH, PA AND LATERAL\nExam date: 03/20/2025   Comparison: 01/27/2025\nFindings: The previously seen right lower lobe opacity has resolved. Lungs are clear. No effusion.\nImpression: Resolution of right lower lobe pneumonia. No acute cardiopulmonary process."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_eye_2025",
+   "label": "Diabetic eye exam report (Jun 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": "Fictional Eye Associates (synthetic)",
+    "report_date": "2025-06-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DIABETIC RETINAL EXAM\nDate: 06/11/2025\nVisual acuity: right eye 20/25, left eye 20/30.\nDilated fundus exam: mild nonproliferative diabetic retinopathy in both eyes, no macular edema.\nPlan: repeat dilated exam in 12 months."
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,449 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "label": "SA · 34 y, pregnancy with gestational diabetes and low iron (Arabic and English)",
+ "documents": [
+  {
+   "document_id": "sa3_lab_2025-11-02",
+   "label": "تحاليل متابعة الحمل (2025-11-02)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.2",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "14",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "TSH",
+      "value": "2.1",
+      "unit": "mIU/L",
+      "reference_range": "0.1 - 2.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-01-11",
+   "label": "تحاليل متابعة الحمل (2026-01-11)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-11",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "10.4",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "9",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "TSH",
+      "value": "1.8",
+      "unit": "mIU/L",
+      "reference_range": "0.1 - 2.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-03-08",
+   "label": "تحاليل متابعة الحمل (2026-03-08)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-03-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.0",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "22",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-05-03",
+   "label": "تحاليل متابعة الحمل (2026-05-03)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-05-03",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.6",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "31",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_ogtt",
+   "label": "اختبار تحمل الجلوكوز (فبراير 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-02-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Glucose fasting سكر صائم",
+      "value": "5.4",
+      "unit": "mmol/L",
+      "reference_range": "< 5.1",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose 1 hour بعد ساعة",
+      "value": "10.6",
+      "unit": "mmol/L",
+      "reference_range": "< 10.0",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose 2 hours بعد ساعتين",
+      "value": "8.1",
+      "unit": "mmol/L",
+      "reference_range": "< 8.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_1",
+   "label": "وصفة طبية: متابعة الحمل (نوفمبر 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 1000 IU",
+      "dosage": "1000 IU",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_2",
+   "label": "وصفة طبية: حديد (يناير 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Ferrous sulfate 200 mg",
+      "dosage": "200 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "مع عصير برتقال، بعيدًا عن الحليب والشاي",
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_3",
+   "label": "وصفة طبية: سكري الحمل (فبراير 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-02-22",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin 500 mg",
+      "dosage": "500 mg",
+      "frequency": "0+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "مع العشاء",
+      "page": 1
+     },
+     {
+      "name": "Ferrous sulfate 200 mg",
+      "dosage": "200 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_summary",
+   "label": "ملخص المريضة من رابط صحي (مايو 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-05-04",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [],
+    "conditions": [
+     {
+      "name": "سكري الحمل",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2026-02",
+      "recorded_at": "2026-02-22"
+     },
+     {
+      "name": "فقر الدم بسبب نقص الحديد",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2026-01",
+      "recorded_at": "2026-01-11"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_phone",
+   "label": "Apple Health: blood pressure and weight",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-05-01",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "112",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "118",
+      "unit": "mmHg",
+      "measured_at": "2026-03-15 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "121",
+      "unit": "mmHg",
+      "measured_at": "2026-04-20 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "124",
+      "unit": "mmHg",
+      "measured_at": "2026-05-01 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "68.0",
+      "unit": "kg",
+      "measured_at": "2025-11-02 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "70.5",
+      "unit": "kg",
+      "measured_at": "2026-01-11 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "73.2",
+      "unit": "kg",
+      "measured_at": "2026-03-08 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "76.1",
+      "unit": "kg",
+      "measured_at": "2026-05-01 09:00 +0300"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_dating",
+   "label": "Dating ultrasound (Nov 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "OBSTETRIC ULTRASOUND (FIRST TRIMESTER)\nDate: 2 November 2025\nSingle live intrauterine pregnancy. Crown-rump length 45 mm, consistent with 11 weeks 2 days. Fetal heart rate\n158 bpm. Nuchal translucency 1.4 mm.\nEstimated due date: 23 May 2026."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_anatomy",
+   "label": "تقرير أشعة الحمل التفصيلية (يناير 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-18",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "تقرير الأشعة التفصيلية للحمل\nالتاريخ: 18 يناير 2026\nعمر الحمل: 22 أسبوعًا. جنين واحد حي، نبض القلب 146 نبضة في الدقيقة.\nالتشريح: الرأس والعمود الفقري والقلب والكليتان والأطراف تبدو طبيعية في هذا الفحص.\nالمشيمة: في الجدار الخلفي، بعيدة عن عنق الرحم. السائل الأمنيوسي طبيعي.\nالوزن التقديري للجنين: 480 غرامًا."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_growth",
+   "label": "Growth scan (Apr 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-04-12",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "OBSTETRIC ULTRASOUND, GROWTH\nDate: 12 April 2026   Gestational age: 34 weeks 2 days.\nEstimated fetal weight 2,480 g (62nd centile). Amniotic fluid index 16 cm. Cephalic presentation.\nPlan: repeat growth scan in 3 weeks because of gestational diabetes."
+     }
+    ]
+   }
+  }
+ ]
+}

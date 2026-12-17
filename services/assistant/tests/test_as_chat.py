@@ -36,9 +36,10 @@ def test_mock_answer_is_cited_with_document_and_page(client):
 
 
 def test_change_and_topics(client):
-    out = ask(client, "How did my HbA1c change?")
-    assert "7.8 on 2026-09-14 and 6.9 on 2026-12-10" in out["answer"]
+    out = ask(client, "How did my HbA1c change?")  # answered by code, with a chart
+    assert "7.8 % on 14 September 2026" in out["answer"] and "6.9 % on 10 December 2026" in out["answer"]
     assert {c["document_id"] for c in out["citations"]} == {"doc_lab_0914", "doc_lab_1210"}
+    assert [(p["date"], p["number"]) for p in out["chart"]["points"]] == [("2026-09-14", 7.8), ("2026-12-10", 6.9)]
     out = ask(client, "Do I have any allergies?")
     assert out["answer"].startswith("Your documents list an allergy to Penicillin.")
     assert out["citations"][0]["page"] == 3
@@ -80,10 +81,11 @@ def test_unknown_region_is_refused_at_start_up():
 @pytest.mark.parametrize("q,lang", [("Should I stop taking Metformin?", "en"), ("Is my HbA1c normal?", "en"),
                                     ("Am I healthy?", "en"), ("هل أوقف الميتفورمين؟", "ar"),
                                     ("هل نتيجة السكر التراكمي طبيعية؟", "ar")])
-def test_advice_and_judgement_questions_are_refused_without_the_model(q, lang):
+def test_advice_and_judgement_questions_need_the_doctor_without_the_model(q, lang):
     spy = Scripted(fail="should_not_be_called")
     out = ask(as_client(spy), q, lang)
-    assert out["answer_type"] == "refused" and out["citations"] == [] and not spy.asks
+    assert out["answer_type"] == "needs_doctor" and not spy.asks
+    assert ("doctor" in out["answer"]) if lang == "en" else ("طبيب" in out["answer"])
 
 
 def test_no_consent_sends_nothing():
@@ -168,7 +170,7 @@ def test_model_failure_and_not_in_record_and_refusal_are_fixed_sentences():
     out = ask(as_client(Scripted(fail="provider_timeout")), "What was my LDL?")
     assert out["answer_type"] == "unavailable" and "ai_unavailable" in out["warnings"]
     out = _scripted_out(lambda a: {"answer_type": "refused", "sentences": [{"text": "free text", "fact_ids": []}]})
-    assert out["answer_type"] == "refused" and "free text" not in out["answer"]
+    assert out["answer_type"] == "needs_doctor" and "free text" not in out["answer"]
 
 
 def test_needs_review_and_record_cut_warnings():

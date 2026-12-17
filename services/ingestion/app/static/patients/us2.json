@@ -1,0 +1,593 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "label": "US · 52 y, thyroid, bone density, knee MRI, mammogram (3 years)",
+ "documents": [
+  {
+   "document_id": "us2_lab_2023-05-08",
+   "label": "Lab results (2023-05-08)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-05-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "6.8",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "0.8",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "18",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "131",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2023-08-14",
+   "label": "Lab results (2023-08-14)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-08-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "4.2",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.0",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2024-01-22",
+   "label": "Lab results (2024-01-22)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-01-22",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "2.9",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.1",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "29",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "124",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2024-11-04",
+   "label": "Lab results (2024-11-04)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-11-04",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "1.9",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.2",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "34",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "118",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2025-10-27",
+   "label": "Lab results (2025-10-27)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-10-27",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "0.31",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.6",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "38",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "112",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2026-02-09",
+   "label": "Lab results (2026-02-09)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-02-09",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "1.4",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.3",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_cbc_2025",
+   "label": "Complete blood count (Oct 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-10-27",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "WBC",
+      "value": "6.1",
+      "unit": "x10E3/uL",
+      "reference_range": "3.4-10.8",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Hemoglobin",
+      "value": "12.9",
+      "unit": "g/dL",
+      "reference_range": "11.1-15.9",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Platelets",
+      "value": "251",
+      "unit": "x10E3/uL",
+      "reference_range": "150-450",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2023-05-15",
+   "label": "Prescription: levothyroxine 50 mcg (2023-05-15)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2023-05-15",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 50 mcg",
+      "dosage": "50 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2023-08-21",
+   "label": "Prescription: levothyroxine 75 mcg (2023-08-21)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2023-08-21",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 75 mcg",
+      "dosage": "75 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2024-01-29",
+   "label": "Prescription: levothyroxine 88 mcg (2024-01-29)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2024-01-29",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 88 mcg",
+      "dosage": "88 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sumatriptan 50 mg",
+      "dosage": "50 mg",
+      "frequency": "at migraine onset; may repeat once after 2 hours",
+      "route": "oral",
+      "duration": null,
+      "instructions": "no more than 200 mg in 24 hours",
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2025-11-03",
+   "label": "Prescription: levothyroxine 75 mcg (2025-11-03)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2025-11-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 75 mcg",
+      "dosage": "75 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sumatriptan 50 mg",
+      "dosage": "50 mg",
+      "frequency": "at migraine onset; may repeat once after 2 hours",
+      "route": "oral",
+      "duration": null,
+      "instructions": "no more than 200 mg in 24 hours",
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_portal",
+   "label": "Patient portal summary (Feb 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-02-10",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Codeine",
+      "category": "medication",
+      "criticality": "low",
+      "reactions": "Nausea; Vomiting",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2010-03-01"
+     },
+     {
+      "substance": "Latex",
+      "category": "environment",
+      "criticality": "low",
+      "reactions": "Skin rash",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2018-07-19"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Hypothyroidism",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2023-05",
+      "recorded_at": "2023-05-15"
+     },
+     {
+      "name": "Osteopenia",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-12",
+      "recorded_at": "2024-12-02"
+     },
+     {
+      "name": "Migraine without aura",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2005",
+      "recorded_at": "2015-04-12"
+     },
+     {
+      "name": "Tear of medial meniscus, left knee",
+      "category": "encounter-diagnosis",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2025-06",
+      "recorded_at": "2025-07-08"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_dexa",
+   "label": "Bone density scan (DEXA), Dec 2024",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Women's Imaging (synthetic)",
+    "report_date": "2024-12-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DXA BONE DENSITOMETRY\nExam date: 12/02/2024\nLumbar spine L1-L4: BMD 0.912 g/cm2, T-score -1.6.\nLeft femoral neck: BMD 0.701 g/cm2, T-score -1.9.\nTotal hip: T-score -1.2.\nImpression: Low bone mass (osteopenia) by WHO criteria. Repeat DXA in 2 years suggested."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_mammo",
+   "label": "Screening mammogram (Jan 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Women's Imaging (synthetic)",
+    "report_date": "2026-01-15",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "BILATERAL SCREENING MAMMOGRAM WITH TOMOSYNTHESIS\nExam date: 01/15/2026   Comparison: 01/10/2025\nBreast composition: heterogeneously dense (C).\nFindings: Stable benign-appearing calcifications in the right breast. No suspicious mass or architectural\ndistortion.\nImpression: BI-RADS 2, benign. Recommend routine annual screening mammogram."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_knee_mri",
+   "label": "MRI left knee (Jul 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Orthopedic Imaging (synthetic)",
+    "report_date": "2025-07-08",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "MRI LEFT KNEE WITHOUT CONTRAST\nExam date: 07/08/2025   Indication: medial knee pain after a twist 3 weeks ago.\nFindings: Horizontal tear of the posterior horn of the medial meniscus extending to the inferior surface. Anterior\nand posterior cruciate ligaments intact. Small joint effusion. Mild cartilage thinning in the medial compartment.\nImpression: Medial meniscus posterior horn tear. Small effusion."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_ortho",
+   "label": "Orthopedics clinic note (Jul 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": "Fictional Orthopedic Associates (synthetic)",
+    "report_date": "2025-07-22",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "ORTHOPEDIC CLINIC NOTE\nDate: 07/22/2025\nReason for visit: left knee pain, MRI reviewed.\nAssessment: degenerative medial meniscus tear, left knee.\nPlan: physical therapy twice a week for 6 weeks. Return in 8 weeks; discuss injection or arthroscopy only if pain\ncontinues after therapy."
+     }
+    ]
+   }
+  }
+ ]
+}

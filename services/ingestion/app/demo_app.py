@@ -86,6 +86,15 @@ def install(app: FastAPI) -> None:
     def sample_patient() -> Response:
         return Response(sample, media_type="application/json", headers=SAFE)
 
+    # Six more made-up patients with whole records (3 US, 3 Saudi), from tools/make_test_patients.py.
+    patients = {f.stem: f.read_bytes() for f in sorted((STATIC / "patients").glob("*.json"))}
+
+    @app.get("/demo/patients/{name}.json", include_in_schema=False)
+    def test_patient(name: str) -> Response:
+        if name not in patients:
+            return Response(status_code=404)
+        return Response(patients[name], media_type="application/json", headers=SAFE)
+
     @app.post("/demo/build-record", include_in_schema=False, dependencies=[Depends(require_internal_key)])
     async def demo_build_record(request: Request) -> JSONResponse:
         """'My record' tab: runs Layer 1 (services/record) in this process, so the team can test layers 0 and 1

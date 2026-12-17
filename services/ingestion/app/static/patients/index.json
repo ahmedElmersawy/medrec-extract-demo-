@@ -1,0 +1,32 @@
+[
+ {
+  "id": "us1",
+  "label": "US · 67 y, type 2 diabetes, high blood pressure, kidney disease (3 years)",
+  "documents": 16
+ },
+ {
+  "id": "us2",
+  "label": "US · 52 y, thyroid, bone density, knee MRI, mammogram (3 years)",
+  "documents": 16
+ },
+ {
+  "id": "us3",
+  "label": "US · 74 y, heart failure and atrial fibrillation on warfarin (2 years)",
+  "documents": 16
+ },
+ {
+  "id": "sa1",
+  "label": "SA · 58 y, السكري والضغط والكبد الدهني، مستندات عربية (3 years)",
+  "documents": 14
+ },
+ {
+  "id": "sa2",
+  "label": "SA · 29 y, sickle cell disease on hydroxyurea, English documents (2 years)",
+  "documents": 12
+ },
+ {
+  "id": "sa3",
+  "label": "SA · 34 y, pregnancy with gestational diabetes and low iron (Arabic and English)",
+  "documents": 13
+ }
+]

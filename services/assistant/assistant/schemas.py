@@ -242,7 +242,7 @@ class EmbedQueryResponse(BaseModel):
 
 # ---------- output ----------
 
-AnswerType = Literal["from_record", "not_in_record", "refused", "urgent", "unavailable"]
+AnswerType = Literal["from_record", "not_in_record", "needs_doctor", "chat", "urgent", "unavailable"]
 
 
 class _Out(BaseModel):
@@ -264,13 +264,33 @@ class ModelInfo(_Out):
     model: str | None
 
 
+class ChartPoint(_Out):
+    date: str | None
+    value: str = Field(description="As printed.")
+    number: float | None = Field(description="The value as a number, for drawing; null when it is not one "
+                                             "(\"< 5\", \"negative\"): the point is listed but not drawn.")
+    flag: str | None = Field(None, description="The flag printed on the report, if any.")
+    citations: list[int] = Field(description="The numbers n of the citations for this point.")
+
+
+class Chart(_Out):
+    kind: Literal["test", "vital"]
+    name: str
+    unit: str | None
+    reference_range: str | None = Field(description="The range printed with the latest result, as printed.")
+    points: list[ChartPoint]
+
+
 class ChatResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
     language: Literal["ar", "en"]
     answer_type: AnswerType = Field(description=(
-        "from_record: answered from the record, every sentence cited. not_in_record: the record does not say. "
-        "refused: a diagnosis, judgement or treatment question. urgent: danger words, fixed urgent-care message "
+        "from_record: answered from the record, every sentence cited (also the record summary and charts). "
+        "not_in_record: the record does not say. needs_doctor: a question only a doctor (or pharmacist) can answer "
+        "(what a result means, diagnosis, treatment, doses, side effects): a fixed sentence saying so, plus what the "
+        "documents say about the test or medicine named, written by code and cited. chat: small talk or a request "
+        "the app cannot do (book an appointment), a fixed reply. urgent: danger words, fixed urgent-care message "
         "(checked by code before anything else). unavailable: no checked answer (no consent, model failed, or "
         "the answer failed a safety check)."))
     answer: str = Field(description="Plain text. Citation numbers [n] are added by code after each sentence.")
@@ -278,6 +298,9 @@ class ChatResponse(_Out):
     warnings: list[str] = Field(description="e.g. source_needs_review, record_cut, no_patient_consent.")
     medical_disclaimer: str
     model: ModelInfo
+    chart: Chart | None = Field(None, description=(
+        "When the patient asked for a graph or how a result changed: the results of one test (or one vital), "
+        "oldest first, chosen by code from the record. The app draws it; the answer text lists the same points."))
 
 
 # ---------- record summary ----------

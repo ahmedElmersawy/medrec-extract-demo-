@@ -1,0 +1,3867 @@
+{
+ "_about": "Six made-up patients with whole records (3 US, 3 Saudi), written by tools/make_test_patients.py: do not edit by hand. No real person or document.",
+ "us1": [
+  {
+   "document_id": "us1_lab_2023-03-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-03-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "8.9",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "186",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.21",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "63",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "142",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "38",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": "L",
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "210",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "45",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2023-09-19",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-09-19",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "8.1",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "164",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.26",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "60",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "118",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "40",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "188",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "52",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2024-03-12",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-03-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.6",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "151",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.34",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "56",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.8",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "98",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "41",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "172",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "61",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2024-09-10",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-09-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.2",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "139",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.41",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "52",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.9",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "92",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "42",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "160",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "74",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2025-03-18",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-03-18",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.4",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "144",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.52",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "48",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "5.1",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "88",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "43",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "151",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "88",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2025-09-16",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-09-16",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "6.9",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "128",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.48",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "49",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.7",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "84",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "44",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "139",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "70",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_lab_2026-03-17",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-03-17",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin A1c",
+      "value": "7.0",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose, Fasting",
+      "value": "131",
+      "unit": "mg/dL",
+      "reference_range": "65-99",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.45",
+      "unit": "mg/dL",
+      "reference_range": "0.70-1.30",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "eGFR",
+      "value": "50",
+      "unit": "mL/min/1.73m2",
+      "reference_range": ">=60",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.3",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "81",
+      "unit": "mg/dL",
+      "reference_range": "<100",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "HDL Cholesterol",
+      "value": "45",
+      "unit": "mg/dL",
+      "reference_range": ">39",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Triglycerides",
+      "value": "135",
+      "unit": "mg/dL",
+      "reference_range": "<150",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "Albumin/Creatinine Ratio, Urine",
+      "value": "64",
+      "unit": "mg/g creat",
+      "reference_range": "<30",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2023",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2023-03-21",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2024",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2024-09-17",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 20 mg",
+      "dosage": "20 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Empagliflozin 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_rx_2025",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Maple Street Primary Care (synthetic)",
+    "report_date": "2025-03-25",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin ER 500 mg",
+      "dosage": "500 mg",
+      "frequency": "twice daily with meals",
+      "route": "oral",
+      "duration": null,
+      "instructions": "dose lowered: kidney function (eGFR 48)",
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 20 mg",
+      "dosage": "20 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Atorvastatin 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily at bedtime",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Empagliflozin 10 mg",
+      "dosage": "10 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Insulin glargine",
+      "dosage": "12 units",
+      "frequency": "at bedtime",
+      "route": "subcutaneous",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us1_portal",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-04-02",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Sulfamethoxazole / trimethoprim",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "Rash; Facial swelling",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2016-05-04"
+     },
+     {
+      "substance": "Shellfish",
+      "category": "food",
+      "criticality": "low",
+      "reactions": "Hives",
+      "clinical_status": "active",
+      "verification_status": "unconfirmed",
+      "recorded_at": "2019-11-12"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Type 2 diabetes mellitus with diabetic chronic kidney disease",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2014",
+      "recorded_at": "2014-06-10"
+     },
+     {
+      "name": "Chronic kidney disease, stage 3a",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-09",
+      "recorded_at": "2024-09-17"
+     },
+     {
+      "name": "Essential hypertension",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2012",
+      "recorded_at": "2012-02-01"
+     },
+     {
+      "name": "Mixed hyperlipidemia",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2015",
+      "recorded_at": "2015-08-20"
+     },
+     {
+      "name": "Community-acquired pneumonia",
+      "category": "encounter-diagnosis",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2025-01-27",
+      "recorded_at": "2025-01-27"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_phone",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-03-30",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "148",
+      "unit": "mmHg",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "142",
+      "unit": "mmHg",
+      "measured_at": "2025-11-02 07:35"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "139",
+      "unit": "mmHg",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "136",
+      "unit": "mmHg",
+      "measured_at": "2026-01-04 07:30"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "131",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "128",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 07:40"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "130",
+      "unit": "mmHg",
+      "measured_at": "2026-03-29 07:35"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "88",
+      "unit": "mmHg",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "86",
+      "unit": "mmHg",
+      "measured_at": "2025-11-02 07:35"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "84",
+      "unit": "mmHg",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "82",
+      "unit": "mmHg",
+      "measured_at": "2026-01-04 07:30"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "80",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "78",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 07:40"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "79",
+      "unit": "mmHg",
+      "measured_at": "2026-03-29 07:35"
+     },
+     {
+      "name": "Weight",
+      "value": "231",
+      "unit": "lb",
+      "measured_at": "2025-10-05 07:40"
+     },
+     {
+      "name": "Weight",
+      "value": "228",
+      "unit": "lb",
+      "measured_at": "2025-12-07 07:45"
+     },
+     {
+      "name": "Weight",
+      "value": "224",
+      "unit": "lb",
+      "measured_at": "2026-02-01 07:50"
+     },
+     {
+      "name": "Weight",
+      "value": "221",
+      "unit": "lb",
+      "measured_at": "2026-03-29 07:35"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_cxr_2025",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-01-27",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CHEST RADIOGRAPH, PA AND LATERAL\nExam date: 01/27/2025   Ordering provider: Emergency Department\nIndication: cough, fever for 4 days.\nFindings: Patchy airspace opacity in the right lower lobe. No pleural effusion. No pneumothorax. Heart size is\nwithin normal limits.\nImpression: Right lower lobe opacity, consistent with pneumonia in the right clinical setting. Follow-up chest\nradiograph in 6 to 8 weeks after treatment is suggested to document clearing."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_discharge_2025",
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Fictional General Hospital (synthetic)",
+    "report_date": "2025-01-30",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmission date: 01/27/2025   Discharge date: 01/30/2025\nPrincipal diagnosis: Community-acquired pneumonia, right lower lobe.\nHospital course: Admitted with fever and cough. Chest X-ray showed a right lower lobe opacity. Treated with\nintravenous ceftriaxone and oral azithromycin, then changed to oral amoxicillin-clavulanate. Blood sugars were high\nduring the stay and were covered with insulin. Metformin was held during the admission and restarted at discharge.\nDischarge medications: amoxicillin-clavulanate 875 mg twice daily for 5 more days; home medicines unchanged."
+     },
+     {
+      "page": 2,
+      "text": "Follow-up: primary care within 7 days. Repeat chest X-ray in 6 to 8 weeks.\nReturn to the emergency department for trouble breathing, chest pain or fever above 101 F.\nCondition at discharge: stable."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_cxr_followup",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-03-20",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CHEST RADIOGRAPH, PA AND LATERAL\nExam date: 03/20/2025   Comparison: 01/27/2025\nFindings: The previously seen right lower lobe opacity has resolved. Lungs are clear. No effusion.\nImpression: Resolution of right lower lobe pneumonia. No acute cardiopulmonary process."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us1_eye_2025",
+   "extraction": {
+    "document_type": "other",
+    "organization": "Fictional Eye Associates (synthetic)",
+    "report_date": "2025-06-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DIABETIC RETINAL EXAM\nDate: 06/11/2025\nVisual acuity: right eye 20/25, left eye 20/30.\nDilated fundus exam: mild nonproliferative diabetic retinopathy in both eyes, no macular edema.\nPlan: repeat dilated exam in 12 months."
+     }
+    ]
+   }
+  }
+ ],
+ "us2": [
+  {
+   "document_id": "us2_lab_2023-05-08",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-05-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "6.8",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "0.8",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "18",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "131",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2023-08-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2023-08-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "4.2",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.0",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2024-01-22",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-01-22",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "2.9",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.1",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "29",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "124",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2024-11-04",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-11-04",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "1.9",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.2",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "34",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "118",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2025-10-27",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-10-27",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "0.31",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.6",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Vitamin D, 25-Hydroxy",
+      "value": "38",
+      "unit": "ng/mL",
+      "reference_range": "30.0-100.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "LDL Cholesterol Calc",
+      "value": "112",
+      "unit": "mg/dL",
+      "reference_range": "0-99",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_lab_2026-02-09",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-02-09",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "TSH",
+      "value": "1.4",
+      "unit": "uIU/mL",
+      "reference_range": "0.45-4.50",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Free T4",
+      "value": "1.3",
+      "unit": "ng/dL",
+      "reference_range": "0.82-1.77",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_cbc_2025",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-10-27",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "WBC",
+      "value": "6.1",
+      "unit": "x10E3/uL",
+      "reference_range": "3.4-10.8",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Hemoglobin",
+      "value": "12.9",
+      "unit": "g/dL",
+      "reference_range": "11.1-15.9",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Platelets",
+      "value": "251",
+      "unit": "x10E3/uL",
+      "reference_range": "150-450",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2023-05-15",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2023-05-15",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 50 mcg",
+      "dosage": "50 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2023-08-21",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2023-08-21",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 75 mcg",
+      "dosage": "75 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2024-01-29",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2024-01-29",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 88 mcg",
+      "dosage": "88 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sumatriptan 50 mg",
+      "dosage": "50 mg",
+      "frequency": "at migraine onset; may repeat once after 2 hours",
+      "route": "oral",
+      "duration": null,
+      "instructions": "no more than 200 mg in 24 hours",
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_rx_2025-11-03",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Lakeside Family Medicine (synthetic)",
+    "report_date": "2025-11-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Levothyroxine 75 mcg",
+      "dosage": "75 mcg",
+      "frequency": "once daily before breakfast",
+      "route": "oral",
+      "duration": null,
+      "instructions": "take on an empty stomach, 30 to 60 minutes before food",
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 2000 IU",
+      "dosage": "2000 IU",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sumatriptan 50 mg",
+      "dosage": "50 mg",
+      "frequency": "at migraine onset; may repeat once after 2 hours",
+      "route": "oral",
+      "duration": null,
+      "instructions": "no more than 200 mg in 24 hours",
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us2_portal",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-02-10",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Codeine",
+      "category": "medication",
+      "criticality": "low",
+      "reactions": "Nausea; Vomiting",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2010-03-01"
+     },
+     {
+      "substance": "Latex",
+      "category": "environment",
+      "criticality": "low",
+      "reactions": "Skin rash",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2018-07-19"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Hypothyroidism",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2023-05",
+      "recorded_at": "2023-05-15"
+     },
+     {
+      "name": "Osteopenia",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-12",
+      "recorded_at": "2024-12-02"
+     },
+     {
+      "name": "Migraine without aura",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2005",
+      "recorded_at": "2015-04-12"
+     },
+     {
+      "name": "Tear of medial meniscus, left knee",
+      "category": "encounter-diagnosis",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2025-06",
+      "recorded_at": "2025-07-08"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_dexa",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Women's Imaging (synthetic)",
+    "report_date": "2024-12-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DXA BONE DENSITOMETRY\nExam date: 12/02/2024\nLumbar spine L1-L4: BMD 0.912 g/cm2, T-score -1.6.\nLeft femoral neck: BMD 0.701 g/cm2, T-score -1.9.\nTotal hip: T-score -1.2.\nImpression: Low bone mass (osteopenia) by WHO criteria. Repeat DXA in 2 years suggested."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_mammo",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Women's Imaging (synthetic)",
+    "report_date": "2026-01-15",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "BILATERAL SCREENING MAMMOGRAM WITH TOMOSYNTHESIS\nExam date: 01/15/2026   Comparison: 01/10/2025\nBreast composition: heterogeneously dense (C).\nFindings: Stable benign-appearing calcifications in the right breast. No suspicious mass or architectural\ndistortion.\nImpression: BI-RADS 2, benign. Recommend routine annual screening mammogram."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_knee_mri",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Orthopedic Imaging (synthetic)",
+    "report_date": "2025-07-08",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "MRI LEFT KNEE WITHOUT CONTRAST\nExam date: 07/08/2025   Indication: medial knee pain after a twist 3 weeks ago.\nFindings: Horizontal tear of the posterior horn of the medial meniscus extending to the inferior surface. Anterior\nand posterior cruciate ligaments intact. Small joint effusion. Mild cartilage thinning in the medial compartment.\nImpression: Medial meniscus posterior horn tear. Small effusion."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us2_ortho",
+   "extraction": {
+    "document_type": "other",
+    "organization": "Fictional Orthopedic Associates (synthetic)",
+    "report_date": "2025-07-22",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "ORTHOPEDIC CLINIC NOTE\nDate: 07/22/2025\nReason for visit: left knee pain, MRI reviewed.\nAssessment: degenerative medial meniscus tear, left knee.\nPlan: physical therapy twice a week for 6 weeks. Return in 8 weeks; discuss injection or arthroscopy only if pain\ncontinues after therapy."
+     }
+    ]
+   }
+  }
+ ],
+ "us3": [
+  {
+   "document_id": "us3_lab_2024-02-05",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-02-05",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.4",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "136",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.2",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.32",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "1840",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-04-08",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-04-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "3.6",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "135",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.0",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.38",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-06-10",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-06-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.6",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "137",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.30",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "1120",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-10-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-10-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "1.7",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "138",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.5",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.29",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2025-02-10",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-02-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.3",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "139",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.3",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.27",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "760",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2025-08-11",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-08-11",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.8",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "138",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.33",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "690",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2026-01-12",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-01-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.5",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "140",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.31",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "540",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2024",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2024-02-06",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": "dose by INR; anticoagulation clinic",
+      "page": 1
+     },
+     {
+      "name": "Metoprolol succinate 50 mg",
+      "dosage": "50 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Furosemide 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2024b",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2024-04-09",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg Mon-Fri, 2.5 mg Sat-Sun",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2025",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2025-02-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Metoprolol succinate 100 mg",
+      "dosage": "100 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Furosemide 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sacubitril/valsartan 24/26 mg",
+      "dosage": "24/26 mg",
+      "frequency": "twice daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": "replaces lisinopril; start 36 hours after the last lisinopril dose",
+      "page": 1
+     },
+     {
+      "name": "Spironolactone 25 mg",
+      "dosage": "25 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_portal",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-01-13",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Iodinated contrast media",
+      "category": "medication",
+      "criticality": "low",
+      "reactions": "Hives",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2019-09-30"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Heart failure with reduced ejection fraction",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-01",
+      "recorded_at": "2024-02-02"
+     },
+     {
+      "name": "Persistent atrial fibrillation",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-01",
+      "recorded_at": "2024-02-02"
+     },
+     {
+      "name": "Hypertension",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2009",
+      "recorded_at": "2011-03-03"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_phone",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-01-31",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Weight",
+      "value": "189.4",
+      "unit": "lb",
+      "measured_at": "2026-01-20 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "190.2",
+      "unit": "lb",
+      "measured_at": "2026-01-22 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "191.8",
+      "unit": "lb",
+      "measured_at": "2026-01-24 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "193.0",
+      "unit": "lb",
+      "measured_at": "2026-01-26 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "190.6",
+      "unit": "lb",
+      "measured_at": "2026-01-29 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "188.9",
+      "unit": "lb",
+      "measured_at": "2026-01-31 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "78",
+      "unit": "count/min",
+      "measured_at": "2026-01-20 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "84",
+      "unit": "count/min",
+      "measured_at": "2026-01-24 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "76",
+      "unit": "count/min",
+      "measured_at": "2026-01-31 07:00"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_echo_2024",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Heart Center Echo Lab (synthetic)",
+    "report_date": "2024-02-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSTHORACIC ECHOCARDIOGRAM\nDate: 02/03/2024   Rhythm during study: atrial fibrillation.\nLeft ventricle: mildly dilated, global hypokinesis. Ejection fraction estimated at 30 to 35%.\nLeft atrium: severely dilated. Mitral valve: moderate regurgitation. No pericardial effusion.\nConclusion: Reduced left ventricular systolic function, LVEF 30-35%. Moderate mitral regurgitation."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_echo_2025",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Heart Center Echo Lab (synthetic)",
+    "report_date": "2025-08-20",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSTHORACIC ECHOCARDIOGRAM\nDate: 08/20/2025   Comparison: 02/03/2024\nLeft ventricle: normal size. Ejection fraction estimated at 45%.\nMitral valve: mild regurgitation.\nConclusion: Improved left ventricular systolic function, LVEF 45% (previously 30-35%). Mitral regurgitation now\nmild."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_discharge_2024",
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Fictional General Hospital (synthetic)",
+    "report_date": "2024-02-05",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmitted: 01/31/2024   Discharged: 02/05/2024\nDiagnoses: new atrial fibrillation with rapid ventricular rate; acute heart failure with reduced ejection fraction.\nCourse: rate controlled with metoprolol; diuresed with intravenous furosemide, 9 lb weight loss. Warfarin started\nfor stroke prevention, INR 2.4 at discharge.\nInstructions: weigh yourself every morning. Call the heart clinic if your weight goes up more than 3 lb in 2 days\nor 5 lb in a week. Limit salt to 2,000 mg a day. INR check in 1 week."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_ct_2025",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-05-06",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CT CHEST WITHOUT CONTRAST\nExam date: 05/06/2025   Reason: cough; contrast not given (contrast allergy).\nFindings: 6 mm solid nodule in the right upper lobe. No consolidation. Cardiomegaly. No pleural effusion.\nImpression: 6 mm right upper lobe pulmonary nodule. Follow-up CT in 6 to 12 months is suggested."
+     }
+    ]
+   }
+  }
+ ],
+ "sa1": [
+  {
+   "document_id": "sa1_lab_2023-11-05",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2023-11-05",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "9.2",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "198",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "11",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": "منخفض",
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "4.1",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": "مرتفع",
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "58",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": "مرتفع",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_lab_2024-04-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2024-04-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "8.0",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "162",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "21",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": "منخفض",
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "3.6",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": "مرتفع",
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "52",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": "مرتفع",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_lab_2024-10-20",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2024-10-20",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "7.4",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "141",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "27",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": "منخفض",
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "3.1",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": "مرتفع",
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "47",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": "مرتفع",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_lab_2025-05-11",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2025-05-11",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "7.1",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "133",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "32",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "2.7",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": "مرتفع",
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "41",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": "مرتفع",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_lab_2025-12-07",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2025-12-07",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "7.6",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "150",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "30",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "2.6",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": "مرتفع",
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "44",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": "مرتفع",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_lab_2026-06-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مختبرات الاختبار الطبية، الرياض (بيانات مصطنعة)",
+    "report_date": "2026-06-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "السكر التراكمي HbA1c",
+      "value": "6.8",
+      "unit": "%",
+      "reference_range": "4 - 5.6",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "سكر الدم الصائم",
+      "value": "121",
+      "unit": "mg/dL",
+      "reference_range": "70 - 100",
+      "flag": "مرتفع",
+      "page": 1
+     },
+     {
+      "test_name": "فيتامين د (25-OH)",
+      "value": "35",
+      "unit": "ng/mL",
+      "reference_range": "30 - 100",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "الكوليسترول الضار LDL",
+      "value": "2.4",
+      "unit": "mmol/L",
+      "reference_range": "< 2.6",
+      "flag": null,
+      "page": 2
+     },
+     {
+      "test_name": "إنزيم الكبد ALT",
+      "value": "36",
+      "unit": "U/L",
+      "reference_range": "7 - 40",
+      "flag": null,
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_rx_2023",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستوصف الاختبار، الرياض (بيانات مصطنعة)",
+    "report_date": "2023-11-12",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Glucophage 850 mg",
+      "dosage": "850 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "بعد الأكل",
+      "page": 1
+     },
+     {
+      "name": "Concor 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lipitor 20 mg",
+      "dosage": "20 mg",
+      "frequency": "0+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 50000 IU",
+      "dosage": "50000 IU",
+      "frequency": "مرة أسبوعيا",
+      "route": "oral",
+      "duration": "8 أسابيع",
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_rx_2024",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستوصف الاختبار، الرياض (بيانات مصطنعة)",
+    "report_date": "2024-04-21",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Glucophage 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "بعد الأكل",
+      "page": 1
+     },
+     {
+      "name": "Januvia 100 mg",
+      "dosage": "100 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Concor 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lipitor 20 mg",
+      "dosage": "20 mg",
+      "frequency": "0+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 50000 IU",
+      "dosage": "50000 IU",
+      "frequency": "مرة أسبوعيا",
+      "route": "oral",
+      "duration": "8 أسابيع",
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_rx_2025",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستوصف الاختبار، الرياض (بيانات مصطنعة)",
+    "report_date": "2025-12-14",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Glucophage 1000 mg",
+      "dosage": "1000 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "بعد الأكل",
+      "page": 1
+     },
+     {
+      "name": "Januvia 100 mg",
+      "dosage": "100 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Concor 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lipitor 40 mg",
+      "dosage": "40 mg",
+      "frequency": "0+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 1000 IU",
+      "dosage": "1000 IU",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa1_summary",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-06-15",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "أسبرين",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "ضيق تنفس",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2018-02-11"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "داء السكري من النوع الثاني",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2019",
+      "recorded_at": "2019-03-02"
+     },
+     {
+      "name": "ارتفاع ضغط الدم",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2020",
+      "recorded_at": "2020-06-21"
+     },
+     {
+      "name": "الكبد الدهني",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2023-12",
+      "recorded_at": "2023-12-03"
+     },
+     {
+      "name": "نقص فيتامين د",
+      "category": "problem-list-item",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2023-11",
+      "recorded_at": "2023-11-12"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa1_phone",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-06-10",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "146",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 08:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "141",
+      "unit": "mmHg",
+      "measured_at": "2026-04-01 08:10 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "137",
+      "unit": "mmHg",
+      "measured_at": "2026-05-01 08:05 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "133",
+      "unit": "mmHg",
+      "measured_at": "2026-06-08 08:00 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "92",
+      "unit": "mmHg",
+      "measured_at": "2026-03-01 08:00 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "89",
+      "unit": "mmHg",
+      "measured_at": "2026-04-01 08:10 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "86",
+      "unit": "mmHg",
+      "measured_at": "2026-05-01 08:05 +0300"
+     },
+     {
+      "name": "Diastolic blood pressure",
+      "value": "84",
+      "unit": "mmHg",
+      "measured_at": "2026-06-08 08:00 +0300"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa1_us_liver",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مركز الأشعة التجريبي، الرياض (بيانات مصطنعة)",
+    "report_date": "2023-12-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "تقرير الأشعة الصوتية على البطن\nتاريخ الفحص: 3 ديسمبر 2023\nالكبد: حجمه في الحد الأعلى (16 سم) مع زيادة في صدى النسيج تتوافق مع تشحم الكبد من الدرجة الثانية. لا توجد\nكتل.\nالمرارة: لا توجد حصوات. القنوات الصفراوية غير متوسعة.\nالكليتان: حجم وشكل طبيعيان، لا توجد حصوات.\nالانطباع: تشحم الكبد من الدرجة الثانية."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa1_letter",
+   "extraction": {
+    "document_type": "other",
+    "organization": "مستوصف الاختبار، الرياض (بيانات مصطنعة)",
+    "report_date": "2025-12-14",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "خطاب من عيادة السكري\nالتاريخ: 14 ديسمبر 2025\nراجع المريض العيادة لمتابعة السكري. السكر التراكمي 7.6% بعد أن كان 7.1% في مايو.\nالخطة: زيادة Lipitor إلى 40 ملغ ليلًا، الاستمرار على Glucophage وJanuvia، فحص قاع العين في عيادة العيون،\nالمشي 30 دقيقة يوميًا، ومراجعة العيادة بعد 6 أشهر مع تحليل السكر التراكمي ووظائف الكبد."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa1_eye",
+   "extraction": {
+    "document_type": "other",
+    "organization": "Test Eye Clinic, Riyadh (synthetic)",
+    "report_date": "2026-01-18",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "FUNDUS EXAMINATION\nDate: 18 January 2026\nRight eye: no diabetic retinopathy. Left eye: no diabetic retinopathy.\nPlan: annual screening."
+     }
+    ]
+   }
+  }
+ ],
+ "sa2": [
+  {
+   "document_id": "sa2_lab_2024-01-10",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-01-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "7.9",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "8.2",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "11.4",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "820",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "512",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "3.4",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2024-05-12",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-05-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "8.6",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "14.1",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "9.8",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "760",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "455",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.9",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2024-09-15",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-09-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.2",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "19.6",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "8.1",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "690",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "402",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.6",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2025-03-09",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-03-09",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.4",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "22.3",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "7.6",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "655",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "388",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.4",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2025-09-14",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-09-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "8.8",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "21.0",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "8.9",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "702",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "430",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.8",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2026-03-15",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2026-03-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.6",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "24.5",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "7.1",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "610",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "371",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.2",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_rx_2024",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-01-14",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Hydroxyurea 500 mg capsule",
+      "dosage": "500 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Paracetamol 500 mg",
+      "dosage": "1000 mg",
+      "frequency": "when needed for pain, up to 4 times a day",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_rx_2024b",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-09-18",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Hydroxyurea 500 mg capsule",
+      "dosage": "1000 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": "2 capsules once daily",
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_summary",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-03-16",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Ceftriaxone",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "Rash; Low blood pressure",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2021-07-02"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Sickle cell disease (HbSS)",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "1997",
+      "recorded_at": "2010-01-01"
+     },
+     {
+      "name": "Avascular necrosis of right femoral head",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2025-06",
+      "recorded_at": "2025-06-19"
+     },
+     {
+      "name": "Cholecystectomy (gallstones)",
+      "category": "encounter-diagnosis",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2016",
+      "recorded_at": "2016-04-10"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_discharge",
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-08-24",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmission: 20 August 2025   Discharge: 24 August 2025\nDiagnosis: Vaso-occlusive crisis (lower back and both legs).\nCourse: IV fluids, IV morphine via PCA for 48 hours, then oral analgesia. Haemoglobin 7.6 g/dL on admission, no\ntransfusion needed. Chest X-ray clear; no acute chest syndrome.\nDischarge medications: continue hydroxyurea 1000 mg daily and folic acid 5 mg daily; paracetamol 1 g up to four\ntimes a day for pain.\nFollow-up: haematology clinic in 2 weeks. Drink 3 litres of water a day."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_mri_hip",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-06-19",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "MRI RIGHT HIP\nDate: 19 June 2025   Indication: right hip pain for 2 months, sickle cell disease.\nFindings: Geographic subchondral signal abnormality in the right femoral head with a double-line sign, no\ncollapse of the articular surface. Small joint effusion. Left hip unremarkable.\nImpression: Avascular necrosis of the right femoral head, Ficat stage II, without collapse."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_tcd",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-03-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSCRANIAL DOPPLER ULTRASOUND\nDate: 3 March 2024\nTime-averaged mean maximum velocities: right MCA 128 cm/s, left MCA 134 cm/s.\nImpression: Standard risk (velocities below 170 cm/s). Repeat in 12 months."
+     }
+    ]
+   }
+  }
+ ],
+ "sa3": [
+  {
+   "document_id": "sa3_lab_2025-11-02",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.2",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "14",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "TSH",
+      "value": "2.1",
+      "unit": "mIU/L",
+      "reference_range": "0.1 - 2.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-01-11",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-11",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "10.4",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "9",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "TSH",
+      "value": "1.8",
+      "unit": "mIU/L",
+      "reference_range": "0.1 - 2.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-03-08",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-03-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.0",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "22",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_lab_2026-05-03",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-05-03",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Hemoglobin الهيموجلوبين",
+      "value": "11.6",
+      "unit": "g/dL",
+      "reference_range": "11.0 - 14.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin الفيريتين",
+      "value": "31",
+      "unit": "ng/mL",
+      "reference_range": "15 - 150",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_ogtt",
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-02-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Glucose fasting سكر صائم",
+      "value": "5.4",
+      "unit": "mmol/L",
+      "reference_range": "< 5.1",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose 1 hour بعد ساعة",
+      "value": "10.6",
+      "unit": "mmol/L",
+      "reference_range": "< 10.0",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Glucose 2 hours بعد ساعتين",
+      "value": "8.1",
+      "unit": "mmol/L",
+      "reference_range": "< 8.5",
+      "flag": null,
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_1",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Vitamin D3 1000 IU",
+      "dosage": "1000 IU",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_2",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Ferrous sulfate 200 mg",
+      "dosage": "200 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "مع عصير برتقال، بعيدًا عن الحليب والشاي",
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_rx_3",
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-02-22",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Metformin 500 mg",
+      "dosage": "500 mg",
+      "frequency": "0+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": "مع العشاء",
+      "page": 1
+     },
+     {
+      "name": "Ferrous sulfate 200 mg",
+      "dosage": "200 mg",
+      "frequency": "1+0+1",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa3_summary",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-05-04",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [],
+    "conditions": [
+     {
+      "name": "سكري الحمل",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2026-02",
+      "recorded_at": "2026-02-22"
+     },
+     {
+      "name": "فقر الدم بسبب نقص الحديد",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2026-01",
+      "recorded_at": "2026-01-11"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_phone",
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-05-01",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Systolic blood pressure",
+      "value": "112",
+      "unit": "mmHg",
+      "measured_at": "2026-02-01 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "118",
+      "unit": "mmHg",
+      "measured_at": "2026-03-15 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "121",
+      "unit": "mmHg",
+      "measured_at": "2026-04-20 09:00 +0300"
+     },
+     {
+      "name": "Systolic blood pressure",
+      "value": "124",
+      "unit": "mmHg",
+      "measured_at": "2026-05-01 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "68.0",
+      "unit": "kg",
+      "measured_at": "2025-11-02 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "70.5",
+      "unit": "kg",
+      "measured_at": "2026-01-11 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "73.2",
+      "unit": "kg",
+      "measured_at": "2026-03-08 09:00 +0300"
+     },
+     {
+      "name": "Weight",
+      "value": "76.1",
+      "unit": "kg",
+      "measured_at": "2026-05-01 09:00 +0300"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_dating",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2025-11-02",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "OBSTETRIC ULTRASOUND (FIRST TRIMESTER)\nDate: 2 November 2025\nSingle live intrauterine pregnancy. Crown-rump length 45 mm, consistent with 11 weeks 2 days. Fetal heart rate\n158 bpm. Nuchal translucency 1.4 mm.\nEstimated due date: 23 May 2026."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_anatomy",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-01-18",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "تقرير الأشعة التفصيلية للحمل\nالتاريخ: 18 يناير 2026\nعمر الحمل: 22 أسبوعًا. جنين واحد حي، نبض القلب 146 نبضة في الدقيقة.\nالتشريح: الرأس والعمود الفقري والقلب والكليتان والأطراف تبدو طبيعية في هذا الفحص.\nالمشيمة: في الجدار الخلفي، بعيدة عن عنق الرحم. السائل الأمنيوسي طبيعي.\nالوزن التقديري للجنين: 480 غرامًا."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa3_us_growth",
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "مستشفى الاختبار للنساء والولادة، جدة (بيانات مصطنعة)",
+    "report_date": "2026-04-12",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "OBSTETRIC ULTRASOUND, GROWTH\nDate: 12 April 2026   Gestational age: 34 weeks 2 days.\nEstimated fetal weight 2,480 g (62nd centile). Amniotic fluid index 16 cm. Cephalic presentation.\nPlan: repeat growth scan in 3 weeks because of gestational diabetes."
+     }
+    ]
+   }
+  }
+ ]
+}
