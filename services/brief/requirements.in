@@ -1,10 +1,10 @@
 # Direct runtime dependencies of the visit brief service (Layer 2). PDF with Arabic: reportlab + arabic-reshaper +
-# python-bidi. httpx only for the optional translation call (off by default).
+# python-bidi. httpx only for the optional model calls (translation, suggested questions; off by default).
 fastapi
 uvicorn
 pydantic
 pydantic-settings
 httpx
-reportlab>=4.2
-arabic-reshaper>=3.0
-python-bidi>=0.6
+reportlab>=5.1.3
+arabic-reshaper>=3.1
+python-bidi>=0.6.12

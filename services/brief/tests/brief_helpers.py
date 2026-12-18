@@ -43,6 +43,8 @@ def request_for(p: Patient, **options) -> VisitBriefRequest:
         patient["pinned_tests"] = [tkeys[p.expect["pin"]]]
     if "hide" in p.expect:
         patient["hidden_tests"] = [tkeys[p.expect["hide"]]]
-    opts = {"as_of": AS_OF, **p.options, **options}
+    # The older suites test the two-page layout without suggested questions; test_window_questions.py tests the
+    # one-page brief with suggestions (the defaults).
+    opts = {"as_of": AS_OF, "one_page": False, "suggest_questions": False, **p.options, **options}
     return VisitBriefRequest.model_validate({"record": rec.model_dump(), "patient": patient, "visits": p.visits,
                                              "options": opts})

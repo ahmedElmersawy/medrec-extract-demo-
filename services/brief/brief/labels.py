@@ -83,6 +83,22 @@ L: dict[str, tuple[str, str]] = {
                "منظَّم من مستندات المريض. القيم منقولة كما طُبعت ولم تُقارن بالمعدلات المرجعية. ليس نصيحة طبية."),
     "page": ("Page {p} of {n}", "صفحة {p} من {n}"),
     "none_given": ("Not given", "لم تُذكر"),
+    # one-page brief (D139): nothing is printed after page 1, so "in the appendix" becomes "not on this page"
+    "more_tests_one": ("More results in this period, not on this page: {n}", "نتائج أخرى في هذه الفترة غير معروضة هنا: {n}"),
+    "more_meds_one": ("More medicines, not on this page: {n}", "أدوية أخرى غير معروضة هنا: {n}"),
+    "more_checks_one": ("More points, not on this page: {n}", "نقاط أخرى غير معروضة هنا: {n}"),
+    "more_recorded_one": ("More conditions, not on this page: {n}", "أمراض أخرى غير معروضة هنا: {n}"),
+    "more_recorded_allergies_one": ("More allergies, not on this page: {n}", "حساسيات أخرى غير معروضة هنا: {n}"),
+    "tr_in_appendix_one": ("translation not shown: no room on the page", "الترجمة غير معروضة: لا مساحة في الصفحة"),
+    "sources": ("Documents", "المستندات"),
+    "suggested": ("Suggested questions (not yet approved by the patient)", "أسئلة مقترحة (لم يعتمدها المريض بعد)"),
+    "suggested_ok": ("More questions (suggested by the app, chosen by the patient)",
+                     "أسئلة أخرى (اقترحها التطبيق واختارها المريض)"),
+    "suggested_note": ("Suggested by the app from the facts on this page; not medical advice.",
+                       "اقترحها التطبيق من المعلومات في هذه الصفحة؛ ليست نصيحة طبية."),
+    "more_suggested": ("More questions, not on this page: {n}", "أسئلة أخرى غير معروضة هنا: {n}"),
+    "preview": ("PREVIEW: the suggested questions are not approved by the patient yet. Do not share this copy.",
+                "معاينة: لم يعتمد المريض الأسئلة المقترحة بعد. لا تُشارَك هذه النسخة."),
 }
 
 # FHIR status codes as the source wrote them -> fixed wording (a translation of the code, not a judgement).

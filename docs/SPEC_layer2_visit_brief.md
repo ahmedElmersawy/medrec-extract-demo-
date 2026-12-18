@@ -1,6 +1,6 @@
 # Layer 2: Doctor visit brief
 
-*Specification, version 1 · 12 December 2026 · AI team. Decisions applied (section 9); first version built in `services/brief`.*
+*Specification, version 1 · 12 December 2026 · AI team. Decisions applied (section 9); first version built in `services/brief`. Updated 18 December 2026 for Feature 3 (section 10).*
 
 ## 1. Purpose
 
@@ -107,3 +107,26 @@ Footer on every page: "Organised from the patient's documents. Values copied as 
 | 6 | Regulatory wording | Wording drafted (section 1, footer, rules B1 and B6). **Still to be checked by the regulatory adviser before launch.** |
 
 **Still needs people:** the regulatory adviser's check (decision 6) and the doctor review (step 5).
+
+## 10. Feature 3 update: date window, one page, suggested questions (18 December 2026)
+
+Decisions D139 and D140. The steps of Feature 3:
+
+1. **The app:** the patient picks the dates (last 7, 30, 60 or 90 days, or custom), the language and optional notes.
+2. **The backend** reads the patient's record and sends it with `options.time_window` (`start_date`, `end_date`). The service filters by the window itself too: each test shows its newest result inside the window with the one before it; medicines seen or prescribed in it; the newest vital sign in it.
+3. **The brief service** places the facts by code (unchanged rules, section 4) and adds 3 to 4 suggested questions (code sentences by default; a model only with a paid key and the patient's consent; every model question checked by code, failures replaced by code questions; never for cancer, pregnancy, HIV or mental-health records).
+4. **One-page PDF** by default (`options.one_page`): page 1 only, with the documents it cites at its foot; the rest stays in `content.appendix` for the app. If page 1 is full, points to check, vital signs, extra questions and unconfirmed medicines leave first, results last, each with a "not on this page" count.
+5. **Preview, approval, share:** the first answer has `stage: "preview"` and a PDF marked "not approved, do not share". The app shows the questions; the patient keeps, edits or removes them; the app calls again with `patient.approved_suggestions` and gets the final PDF (`stage: "final"`, no model call). Only then does the app allow download and sharing.
+
+| Spec item | Status |
+|---|---|
+| Date window, label ("Last 30 days") | Done (`build.py`) |
+| One-page PDF, Arabic right-to-left, both languages | Done (`pdf.py`); tested for all test patients, 3 languages, 2 fonts |
+| 3 to 4 suggested questions, checked | Done (`suggest.py`, `medrec/textcheck.py`); evaluation `services/brief/tools/eval_questions.py` |
+| Preview and approval | Done (API `stage`, `approved_suggestions`; test page "Prepare for my visit") |
+| Response fields `time_window`, `brief_sections`, `page_count` | Done |
+| Libraries ReportLab 5.1.3, arabic-reshaper 3.1.0, python-bidi 0.6.12 | Pinned as minimums |
+| Model `gemini-2.5-flash-lite` in the Feature 3 spec | Replaced by `gemini-3.5-flash-lite`: 2.5 is closed to new projects and retired on Vertex AI (research report) |
+| Doctor review of the one-page layout (BR1) | Needs 3 to 5 doctors |
+| SFDA classification (L2), PDPL transfer for the model step, encrypted hosting for SMART Health Link sharing (BR2) | Needs the regulatory adviser and the backend |
+

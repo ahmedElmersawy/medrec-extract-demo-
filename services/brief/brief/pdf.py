@@ -73,7 +73,9 @@ def has_arabic(s: str) -> bool:
 def visual(s: str, rtl: bool) -> str:
     if not has_arabic(s):
         return s
-    return get_display(arabic_reshaper.reshape(s), base_dir="R" if rtl else "L")
+    # direction marks (LRM, RLM) steer the order, then go: the font has no glyph for them
+    return get_display(arabic_reshaper.reshape(s), base_dir="R" if rtl else "L").replace("\u200e", "").replace(
+        "\u200f", "")
 
 
 def _rtl_text(s: str) -> bool:
@@ -172,6 +174,7 @@ class _Fixed(Flowable):
 @dataclass
 class Ctx:
     lang: str
+    one_page: bool = False
 
     @property
     def rtl(self) -> bool:
@@ -182,6 +185,8 @@ class Ctx:
         return "ar" if self.lang == "ar" else "en"
 
     def lab(self, key: str, **kw: object) -> str:
+        if self.one_page and f"{key}_one" in L:
+            key = f"{key}_one"
         en, ar = L[key]
         en, ar = en.format(**kw), ar.format(**kw)
         return {"en": en, "ar": ar}.get(self.lang, f"{en}\n{ar}")
@@ -304,11 +309,18 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
     s: list[Flowable] = []
     p1 = c.page1
     s += [heading(ctx, "title", 15), Spacer(0, 2)]
+    if c.suggestions and not c.suggestions_approved:
+        s += [_banner(ctx, ctx.lab("preview")), Spacer(0, 3)]
     for lg in (["en", "ar"] if ctx.lang == "both" else [ctx.lang]):
         one = Ctx(lg)
-        meta = [f"{one.lab('brief_date')}: {one.date(c.as_of)}",
-                (f"{one.lab('period')}: {c.period_months} {one.lab('months')} "
-                 f"({one.date(c.period_from)} – {one.date(c.as_of)})")]
+        label = c.period_label_ar if lg == "ar" else c.period_label_en
+        if c.period_months is not None:
+            period = f"{c.period_months} {one.lab('months')} ({one.date(c.period_from)} – {one.date(c.as_of)})"
+        elif label.startswith(("Last", "آخر")):
+            period = f"{label} ({one.date(c.period_from)} – {one.date(c.as_of)})"
+        else:
+            period = label
+        meta = [f"{one.lab('brief_date')}: {one.date(c.as_of)}", f"{one.lab('period')}: {period}"]
         if c.name:
             meta.append(f"{one.lab('name')}: {c.name}")
         if c.age:
@@ -320,6 +332,22 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
     # B + D: what the patient says
     s += [grid(ctx, None, _patient_rows(ctx, c, translation=not p1.translations_in_appendix), [42, 138]),
           Spacer(0, 6)]
+
+    # suggested questions (D139): the preview's suggestions, or the ones the patient approved
+    if c.suggestions or p1.more_suggestions:
+        block = [heading(ctx, "suggested_ok" if c.suggestions_approved else "suggested"), Spacer(0, 2)]
+        lines = []
+        for i, q in enumerate(c.suggestions):
+            texts = [x for x in ((q.en, q.ar) if ctx.lang == "both" else (q.ar or q.en,) if ctx.lang == "ar"
+                                 else (q.en or q.ar,)) if x]
+            lines.append(f"{i + 1}. " + "\n".join(texts))
+        if lines:
+            block.append(grid(ctx, None, [[BText("\n".join(lines), 8.5, False,
+                                                 "auto" if ctx.lang == "both" else ctx.align())]], [180]))
+        if p1.more_suggestions:
+            block.append(BText(ctx.lab1("more_suggested", n=p1.more_suggestions), 7.5, False, ctx.align(), GREY))
+        block.append(BText(ctx.lab1("suggested_note"), 7, False, ctx.align() if ctx.lang != "both" else "auto", GREY))
+        s += [KeepTogether(block), Spacer(0, 6)]
 
     # draft (D128): allergies and conditions in the documents, apart from what the patient typed
     if p1.recorded or p1.more_recorded or p1.more_recorded_allergies:
@@ -356,6 +384,10 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
         if p1.more_unconfirmed:
             block.append(BText(ctx.lab1("more_meds", n=p1.more_unconfirmed), 7.5, False, ctx.align(), GREY))
         s += [KeepTogether(block), Spacer(0, 6)]
+    elif p1.more_unconfirmed:  # every medicine row was left off to make the page fit
+        s += [KeepTogether([heading(ctx, "medicines"), Spacer(0, 2),
+                            BText(ctx.lab1("more_meds", n=p1.more_unconfirmed), 7.5, False, ctx.align(), GREY)]),
+              Spacer(0, 6)]
 
     # E: results
     if p1.tests:
@@ -391,9 +423,46 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
         if more > 0:
             block.append(BText(ctx.lab1("more_checks", n=more), 7.5, False, ctx.align(), GREY))
         s += [KeepTogether(block), Spacer(0, 4)]
-    if c.appendix.visits:
+    if c.appendix.visits and not ctx.one_page:
         s.append(BText(ctx.lab1("visits_page2"), 7.5, False, ctx.align(), GREY))
+    if ctx.one_page:  # no appendix: the documents cited on this page, so [n] can be traced
+        s += [Spacer(0, 3), BText(_sources_line(ctx, c), 7, False, ctx.align() if ctx.lang != "both" else "left",
+                                  GREY)]
     return s
+
+
+def _banner(ctx: Ctx, text: str) -> Table:
+    t = Table([[BText(text, 8.5, True, "auto" if ctx.lang == "both" else ctx.align())]], colWidths=[WIDTH])
+    t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1, colors.black), ("BACKGROUND", (0, 0), (-1, -1), SHADE),
+                           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    return t
+
+
+def cited(c: BriefContent) -> list[int]:
+    p1 = c.page1
+    ns: set[int] = set()
+    for rows in (p1.tests, p1.confirmed_medications, p1.unconfirmed_medications, p1.vitals, p1.recorded):
+        for r in rows:
+            ns.update(r.sources)
+    return sorted(ns)
+
+
+def _sources_line(ctx: Ctx, c: BriefContent) -> str:
+    by_n = {d.n: d for d in c.appendix.documents}
+    lg = "ar" if ctx.lang == "ar" else "en"
+    parts = []
+    for n in cited(c):
+        d = by_n.get(n)
+        if d is None:
+            continue
+        kind = DOC_TYPES.get(d.document_type, DOC_TYPES["other"])[1 if lg == "ar" else 0]
+        date_s = ctx.date(d.date) if d.date else None
+        org = f"{d.organization}\u200e" if d.organization and lg == "ar" else d.organization  # LRM: ")" stays put
+        order = (date_s, kind, org) if lg == "ar" else (kind, org, date_s)  # in Arabic the Latin name goes last
+        parts.append(f"[{n}] " + " · ".join(x for x in order if x))
+    head = L["sources"][1 if lg == "ar" else 0]
+    # one document per line: an Arabic line with Latin clinic names in it reorders badly when it wraps
+    return f"{head}:\n" + ("\n".join(parts) if parts else "–")
 
 
 def _patient_rows(ctx: Ctx, c: BriefContent, translation: bool) -> list[list]:
@@ -561,13 +630,15 @@ def _count_pages(story: list[Flowable], ctx: Ctx) -> int:
 
 def fit_page1(c: BriefContent) -> BriefContent:
     """Move rows to the appendix (they are there anyway) until page 1 fits on one page."""
-    ctx = Ctx(c.language)
+    ctx = Ctx(c.language, c.one_page)
     c = c.model_copy(deep=True)
     p1 = c.page1
     translated = any(x.translation for x in c.patient_text) or any(
         x is not None and x.translation for x in (c.allergies, c.conditions))
     # Rows first (they are in the appendix anyway), down to a useful minimum; then the translations of the
     # patient's text; then the remaining rows. The patient's own words and one point to check always stay.
+    if c.one_page:
+        return _fit_one_page(c, ctx, translated)
     floors = (3, 1, 1, 2)
     while _count_pages(page1(ctx, c), ctx) > 1:
         if not _drop_row(p1, *floors):
@@ -576,6 +647,9 @@ def fit_page1(c: BriefContent) -> BriefContent:
                 floors = (0, 0, 1, 0)
             elif floors != (0, 0, 1, 0):
                 floors = (0, 0, 1, 0)
+            elif len(c.suggestions) > 2:  # last resort: the app shows every question; the page says how many
+                c.suggestions.pop()
+                p1.more_suggestions += 1
             elif sum(r.kind == "allergy" for r in p1.recorded) > 1:
                 # last resort (draft D128): the patient's own words fill page 1; the bold count says so
                 i = max(i for i, r in enumerate(p1.recorded) if r.kind == "allergy")
@@ -583,6 +657,52 @@ def fit_page1(c: BriefContent) -> BriefContent:
                 p1.more_recorded_allergies += 1
             else:
                 break  # cannot happen within the input limits (tested): page 1 would run over
+    return c
+
+
+def _fit_one_page(c: BriefContent, ctx: Ctx, translated: bool) -> BriefContent:
+    """One-page brief: nothing goes to a printed appendix, so the results the doctor came for stay longest.
+    Each step takes away one row; the first step that can act acts, then the page is measured again."""
+    p1 = c.page1
+
+    def pop(rows: list, floor: int, more: str | None = None) -> bool:
+        if len(rows) <= floor:
+            return False
+        rows.pop()
+        if more:
+            setattr(p1, more, getattr(p1, more) + 1)
+        return True
+
+    def conditions() -> bool:
+        if p1.recorded and p1.recorded[-1].kind == "condition":
+            p1.recorded.pop()
+            p1.more_recorded += 1
+            return True
+        return False
+
+    def translations() -> bool:
+        if translated and not p1.translations_in_appendix:
+            p1.translations_in_appendix = True
+            return True
+        return False
+
+    def allergy() -> bool:  # last resort (draft D128); the bold count says so
+        if sum(r.kind == "allergy" for r in p1.recorded) <= 1:
+            return False
+        i = max(i for i, r in enumerate(p1.recorded) if r.kind == "allergy")
+        p1.recorded.pop(i)
+        p1.more_recorded_allergies += 1
+        return True
+
+    steps = [lambda: pop(p1.checks, 1), lambda: pop(p1.vitals, 2), lambda: pop(p1.unconfirmed_medications, 1,
+             "more_unconfirmed"), lambda: pop(p1.tests, 5, "more_tests"), conditions, translations,
+             lambda: pop(c.suggestions, 3, "more_suggestions"), lambda: pop(p1.vitals, 0),
+             lambda: pop(p1.tests, 3, "more_tests"), lambda: pop(c.suggestions, 2, "more_suggestions"),
+             lambda: pop(p1.tests, 2, "more_tests"), lambda: pop(p1.unconfirmed_medications, 0, "more_unconfirmed"),
+             lambda: pop(p1.tests, 0, "more_tests"), allergy]
+    while _count_pages(page1(ctx, c), ctx) > 1:
+        if not any(step() for step in steps):
+            break  # cannot happen within the input limits (tested): the page would run over
     return c
 
 
@@ -609,13 +729,13 @@ def render(c: BriefContent, font_regular: str = "", font_bold: str = "") -> tupl
     """Returns the PDF, its page count, and the content as placed (page 1 may move rows to the appendix)."""
     register_fonts(font_regular, font_bold)
     c = fit_page1(c)
-    ctx = Ctx(c.language)
+    ctx = Ctx(c.language, c.one_page)
     buf = io.BytesIO()
     n = {"p": 0}
 
     def on_page(_c, _d):
         n["p"] += 1
 
-    story = page1(ctx, c) + [PageBreak()] + appendix(ctx, c)
+    story = page1(ctx, c) if c.one_page else page1(ctx, c) + [PageBreak()] + appendix(ctx, c)
     _doc(buf, ctx).build(story, onFirstPage=on_page, onLaterPages=on_page, canvasmaker=_canvas_class(ctx))
     return buf.getvalue(), n["p"], c

@@ -112,16 +112,36 @@ class _Sources:
         return sorted({self.n[i] for i in ids if i in self.n})
 
 
-def _test_row(t: InTest, src: _Sources, pinned: bool) -> TestRow:
-    latest = t.latest
+def window_label(start: date, end: date, today: date) -> tuple[str, str]:
+    """'Last 30 days' when the window ends today and is 7, 14, 30, 60, 90 or 180 days long; else the dates."""
+    days = (end - start).days
+    if end == today and days in (7, 14, 30, 60, 90, 180):
+        return f"Last {days} days", f"آخر {days} يومًا"
+    if start == end:
+        return fmt_date(start.isoformat(), "en") or "", fmt_date(start.isoformat(), "ar") or ""
+    return (f"{fmt_date(start.isoformat(), 'en')} – {fmt_date(end.isoformat(), 'en')}",
+            f"{fmt_date(start.isoformat(), 'ar')} – {fmt_date(end.isoformat(), 'ar')}")
+
+
+def _point_in(t: InTest, start: str, end: str):
+    """The newest result dated inside the window (the record's latest when it is inside), or None."""
+    if t.latest is not None and _in_period(t.latest.date, start, end):
+        return t.latest
+    inside = [p for p in t.results if _in_period(p.date, start, end)]
+    return max(inside, key=lambda p: _iso(p.date) or "") if inside else None
+
+
+def _test_row(t: InTest, src: _Sources, pinned: bool, point=None) -> TestRow:
+    latest = point if point is not None else t.latest
     prev_v = prev_d = None
     if t.change is not None and latest is not None and t.change.to_date == latest.date:
         prev_v, prev_d = t.change.from_value, t.change.from_date
     elif latest is not None:
-        dated = [p for p in t.results if p.date and p.date < (latest.date or "")]
+        dated = sorted((p for p in t.results if p.date and p.date < (latest.date or "")), key=lambda p: p.date or "")
         if dated:
             prev_v, prev_d = dated[-1].value, dated[-1].date
-    ch = t.change if (t.change is not None and prev_d == t.change.from_date) else None
+    ch = t.change if (t.change is not None and latest is not None and t.change.to_date == latest.date
+                      and prev_d == t.change.from_date) else None
     return TestRow(test_key=t.test_key, name=t.name, unit=t.unit,
                    value=latest.value if latest else None, date=latest.date if latest else None,
                    flag=latest.flag if latest else None,
@@ -146,15 +166,20 @@ def _med_row(m: InMedication, src: _Sources, confirmed: bool) -> MedRow:
                   last_seen=m.last_seen, sources=src(e.document_ids) if e else [], confirmed=confirmed)
 
 
-def _vital_rows(v: InVital, src: _Sources) -> tuple[VitalRow | None, list[VitalRow]]:
-    """The page-1 row (latest with the previous reading) and one appendix row per reading."""
+def _vital_rows(v: InVital, src: _Sources, start: str, end: str) -> tuple[VitalRow | None, list[VitalRow]]:
+    """The page-1 row (newest reading in the window, with the reading before it) and one appendix row per
+    reading."""
     rows = [VitalRow(vital_key=v.vital_key, name=v.name, unit=v.unit, value=r.value, date=r.measured_at,
                      previous_value=None, previous_date=None, sources=src(r.document_ids))
             for r in sorted(v.readings, key=lambda r: _newest_first(r.measured_at))]
-    latest = v.latest
+    latest = v.latest if v.latest is not None and _in_period(v.latest.measured_at, start, end) else None
+    if latest is None:
+        inside = [r for r in v.readings if _in_period(r.measured_at, start, end)]
+        latest = max(inside, key=lambda r: _iso(r.measured_at) or "") if inside else None
     if latest is None:
         return None, rows
-    dated = [r for r in v.readings if r.measured_at and r.measured_at != latest.measured_at]
+    dated = sorted((r for r in v.readings if r.measured_at and (_iso(r.measured_at) or "") < (_iso(latest.measured_at) or "")),
+                   key=lambda r: _iso(r.measured_at) or "")
     prev = dated[-1] if dated else None
     return VitalRow(vital_key=v.vital_key, name=v.name, unit=v.unit, value=latest.value, date=latest.measured_at,
                     previous_value=prev.value if prev else None, previous_date=prev.measured_at if prev else None,
@@ -240,22 +265,42 @@ def _checks(req: VisitBriefRequest, n_unconfirmed: int) -> list[Check]:
     return out
 
 
-def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | None = None) -> BriefContent:
+def _med_in(m: InMedication, start: str, end: str) -> bool:
+    """Seen in a document dated inside the window, or prescribed over a span that overlaps it."""
+    if _in_period(m.last_seen, start, end):
+        return True
+    for e in m.history:
+        a, b = _iso(e.first_seen), _iso(e.last_seen)
+        if any(_in_period(x, start, end) for x in (a, b)) or (a and b and a <= start and b >= end):
+            return True
+    return False
+
+
+def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | None = None,
+                today: date | None = None) -> BriefContent:
+    """as_of: the brief date when no time_window is given. today: for the window's label (default: as_of)."""
     o, p, rec = req.options, req.patient, req.record
     lang = o.language
-    end = as_of.isoformat()
-    start = months_before(as_of, o.period_months).isoformat()
+    if o.time_window is not None:
+        d_start, d_end, months = o.time_window.start_date, o.time_window.end_date, None
+    else:
+        d_start, d_end, months = months_before(as_of, o.period_months), as_of, o.period_months
+    end, start = d_end.isoformat(), d_start.isoformat()
+    if months is None:
+        label_en, label_ar = window_label(d_start, d_end, today or as_of)
+    else:
+        label_en, label_ar = f"{months} months", f"{months} شهرًا"
     src = _Sources(req)
 
     # ---- E. results ----
     hidden, pinned = set(p.hidden_tests), list(dict.fromkeys(p.pinned_tests))
     by_key = {t.test_key: t for t in rec.tests}
-    picked: list[TestRow] = [_test_row(by_key[k], src, True) for k in pinned
+    picked: list[TestRow] = [_test_row(by_key[k], src, True, _point_in(by_key[k], start, end)) for k in pinned
                              if k in by_key and k not in hidden and by_key[k].latest is not None]
-    recent = [t for t in rec.tests if t.test_key not in hidden and t.test_key not in pinned
-              and t.latest is not None and _in_period(t.latest.date, start, end)]
-    recent.sort(key=lambda t: (_newest_first(t.latest.date if t.latest else None), name_key(t.name)))
-    candidates = picked + [_test_row(t, src, False) for t in recent]
+    recent = [(t, pt) for t in rec.tests if t.test_key not in hidden and t.test_key not in pinned
+              and (pt := _point_in(t, start, end)) is not None]
+    recent.sort(key=lambda x: (_newest_first(x[1].date), name_key(x[0].name)))
+    candidates = picked + [_test_row(t, src, False, pt) for t, pt in recent]
     page1_tests = candidates[:o.max_tests]
     more_tests = len(candidates) - len(page1_tests)
 
@@ -264,16 +309,16 @@ def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | 
     meds_sorted = sorted(rec.medications, key=lambda m: (_newest_first(m.last_seen), name_key(m.name)))
     confirmed = [_med_row(m, src, True) for m in meds_sorted if m.medication_key in confirmed_keys]
     unconfirmed_all = [_med_row(m, src, False) for m in meds_sorted
-                       if m.medication_key not in confirmed_keys and _in_period(m.last_seen, start, end)]
+                       if m.medication_key not in confirmed_keys and _med_in(m, start, end)]
     others = [x.strip() for x in p.other_medications if x and x.strip()]
 
     # ---- F. vitals ----
     vit_latest: list[VitalRow] = []
     vit_all: list[VitalRow] = []
     for v in rec.vitals:
-        row, rows = _vital_rows(v, src)
+        row, rows = _vital_rows(v, src, start, end)
         vit_all.extend(rows)
-        if row is not None and _in_period(row.date, start, end):
+        if row is not None:
             vit_latest.append(row)
     vit_latest.sort(key=lambda r: (vital_rank(r.name), _newest_first(r.date), name_key(r.name)))
 
@@ -304,7 +349,8 @@ def build_brief(req: VisitBriefRequest, *, as_of: date, translate: Translator | 
         rec.tests, key=lambda t: (_newest_first(t.latest.date if t.latest else None), name_key(t.name)))
         if t.test_key not in hidden]
     return BriefContent(
-        language=lang, as_of=end, period_from=start, period_months=o.period_months,
+        language=lang, as_of=end, period_from=start, period_months=months, period_label_en=label_en,
+        period_label_ar=label_ar, one_page=o.one_page,
         name=p.name if o.show_identity and p.name else None, age=p.age if o.show_identity and p.age else None,
         patient_text=texts, allergies=allergies, conditions=conditions,
         page1=Page1(tests=page1_tests, confirmed_medications=confirmed, other_medications=others,

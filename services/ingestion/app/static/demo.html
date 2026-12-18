@@ -248,8 +248,15 @@
         <div><label for="b-lang">Language of the brief</label>
           <select id="b-lang"><option value="both" selected>English and Arabic</option><option value="en">English</option><option value="ar">العربية</option></select></div>
         <div><label for="b-months">Period</label>
-          <select id="b-months"><option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="24">Last 2 years</option></select></div>
+          <select id="b-months"><option value="d7">Last 7 days</option><option value="d30">Last 30 days</option><option value="d60">Last 60 days</option><option value="d90">Last 90 days</option><option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="24">Last 2 years</option><option value="custom">Pick dates</option></select></div>
+        <div><label for="b-pages">Pages</label>
+          <select id="b-pages"><option value="one" selected>One page</option><option value="full">Page 1 and appendix</option></select></div>
       </div>
+      <div class="row" id="b-dates" hidden>
+        <div><label for="b-from">From</label><input type="date" id="b-from"></div>
+        <div><label for="b-to">To</label><input type="date" id="b-to"></div>
+      </div>
+      <div class="hint"><label class="inline"><input type="checkbox" id="b-suggest" checked> Suggest 3 to 4 questions for the doctor (you check them before the final PDF)</label></div>
       <div class="hint"><label class="inline"><input type="checkbox" id="b-visit"> Add my last recorded visit (from "Record a visit")</label></div>
       <div class="hint"><label class="inline"><input type="checkbox" id="b-translate" checked> Translate what I typed (only if the service has translation turned on)</label></div>
       <div class="hint"><label class="inline"><input type="checkbox" id="b-ident"> Show my name and age</label></div>
@@ -300,6 +307,12 @@
       <button type="button" class="secondary" id="b-json">Show JSON</button>
     </div>
     <div id="b-view"></div>
+    <div id="b-approve" hidden>
+      <h3 style="margin:14px 0 4px">Suggested questions: keep, edit or remove</h3>
+      <p class="hint">Written from the facts on your brief and checked by code; not medical advice. Untick a question to leave it out. The final PDF has only the questions you keep.</p>
+      <div id="b-sugs"></div>
+      <div class="row" style="margin:10px 0 0"><div style="flex:0 0 auto"><button type="button" id="b-final">Approve and make the final PDF</button></div></div>
+    </div>
     <pre id="b-raw" hidden></pre>
   </section>
 
@@ -936,6 +949,9 @@
     const st = $("b-status"); st.textContent = text; st.className = cls || "";
   }
   $("b-ident").addEventListener("change", () => { $("b-ident-row").hidden = !$("b-ident").checked; });
+  $("b-months").addEventListener("change", () => { $("b-dates").hidden = $("b-months").value !== "custom"; });
+  const isoDay = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  let briefBody = null;
   const recBody = () => recDocs.map(({ document_id, needs_review, extraction }) => ({ document_id, needs_review, extraction }));
   async function postJson(url, body) {
     const r = await fetch(url, { method: "POST", headers: { "X-Internal-API-Key": code.value, "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -966,7 +982,7 @@
     if (!recDocs.length) { briefShow("Add reports to My record first (or load the sample patient there).", "bad"); return; }
     if (!code.value) { briefShow("Type the access code first.", "bad"); code.focus(); return; }
     saveCode();
-    $("go-brief").disabled = true; $("b-tools").hidden = true; $("b-raw").hidden = true; $("b-view").textContent = "";
+    $("go-brief").disabled = true;
     briefShow("Making the brief…", "");
     const visits = [];
     if ($("b-visit").checked && lastVisit) visits.push({ ...lastVisit, date: new Date().toISOString().slice(0, 10) });
@@ -979,9 +995,22 @@
         other_medications: lines("b-other", 10).map((q) => q.slice(0, 100)),
         name: $("b-name").value.trim() || null, age: $("b-age").value.trim() || null },
       visits,
-      options: { language: $("b-lang").value, period_months: Number($("b-months").value), translate: $("b-translate").checked,
-        show_identity: $("b-ident").checked },
+      options: { language: $("b-lang").value, translate: $("b-translate").checked, show_identity: $("b-ident").checked,
+        one_page: $("b-pages").value === "one", suggest_questions: $("b-suggest").checked },
     };
+    const per = $("b-months").value, today = new Date();
+    if (per.startsWith("d")) {
+      body.options.time_window = { start_date: isoDay(new Date(today.getTime() - Number(per.slice(1)) * 86400000)), end_date: isoDay(today) };
+    } else if (per === "custom") {
+      if (!$("b-from").value || !$("b-to").value) { briefShow("Pick both dates.", "bad"); $("go-brief").disabled = false; return; }
+      body.options.time_window = { start_date: $("b-from").value, end_date: $("b-to").value };
+    } else body.options.period_months = Number(per);
+    briefBody = body;
+    await runBrief(body);
+    $("go-brief").disabled = false;
+  });
+  async function runBrief(body) {
+    $("b-tools").hidden = true; $("b-raw").hidden = true; $("b-view").textContent = ""; $("b-approve").hidden = true;
     const t0 = performance.now();
     try {
       const { r, data } = await postJson("/demo/visit-brief", body);
@@ -992,18 +1021,43 @@
       briefPdf = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       briefText = JSON.stringify({ ...data, pdf_base64: `(${bytes.length} bytes)` }, null, 2);
       $("b-raw").textContent = briefText;
-      const p1 = data.content.page1;
-      $("b-view").append(el("p", { class: "muted" }, data.notice),
-        table(["On page 1", "Count"], [["Recent results", String(p1.tests.length) + (p1.more_tests ? ` (+${p1.more_tests} in the appendix)` : "")],
+      const p1 = data.content.page1, more = data.content.one_page ? "not on the page" : "in the appendix";
+      $("b-view").append(el("p", { class: "muted" }, `${data.notice} Period: ${data.time_window.label} (${data.time_window.start_date} to ${data.time_window.end_date}).`),
+        table(["On page 1", "Count"], [["Recent results", String(p1.tests.length) + (p1.more_tests ? ` (+${p1.more_tests} ${more})` : "")],
           ["Medicines confirmed", String(p1.confirmed_medications.length + p1.other_medications.length)],
           ["Medicines not confirmed", String(p1.unconfirmed_medications.length)], ["Vital signs", String(p1.vitals.length)],
-          ["Points to check", String(data.content.appendix.checks.length)], ["Pages", String(data.pages)]]));
-      briefShow(`Brief ready in ${secs} s. Check it before you share it.`, "ok");
+          ["Points to check", String(data.content.appendix.checks.length)], ["Pages", String(data.page_count)]]));
+      const preview = data.stage === "preview";
+      $("b-dl").hidden = preview;
+      if (preview) {
+        const box = $("b-sugs"); box.textContent = "";
+        data.suggested_questions.forEach((q, i) => {
+          const keep = el("input", { type: "checkbox", class: "b-keep", checked: "" });
+          const row = el("div", { class: "b-sug", style: "margin:8px 0" }, el("label", { class: "inline" }, keep, ` Question ${i + 1}`,
+            el("span", { class: "muted" }, q.source === "ai" ? " · written by the model, checked by code" : " · fixed wording")));
+          for (const lg of ["en", "ar"]) if (q[lg]) row.append(el("textarea", { rows: "2", maxlength: "300", dir: lg === "ar" ? "rtl" : "ltr", "data-lang": lg, style: "width:100%" }, q[lg]));
+          box.append(row);
+        });
+        $("b-approve").hidden = false;
+      }
+      briefShow(preview ? `Preview ready in ${secs} s. Check the suggested questions below, then approve them to get the final PDF.` : `Brief ready in ${secs} s. Check it before you share it.`, "ok");
       $("b-tools").hidden = false;
       $("brief-out").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (_) {
       briefShow("Could not reach the service. Check your connection and try again.", "bad");
-    } finally { $("go-brief").disabled = false; }
+    }
+  }
+  $("b-final").addEventListener("click", async () => {
+    if (!briefBody) return;
+    const approved = [...document.querySelectorAll(".b-sug")].filter((r) => r.querySelector(".b-keep").checked).map((r) => {
+      const q = { source: "patient" };
+      r.querySelectorAll("textarea").forEach((t) => { if (t.value.trim()) q[t.dataset.lang] = t.value.trim().slice(0, 300); });
+      return q;
+    }).filter((q) => q.en || q.ar);
+    $("b-final").disabled = true;
+    briefShow("Making the final brief…", "");
+    await runBrief({ ...briefBody, patient: { ...briefBody.patient, approved_suggestions: approved } });
+    $("b-final").disabled = false;
   });
   $("b-open").addEventListener("click", () => { if (briefPdf) window.open(briefPdf, "_blank", "noopener"); });
   $("b-dl").addEventListener("click", () => {

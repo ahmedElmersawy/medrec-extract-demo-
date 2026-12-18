@@ -33,7 +33,15 @@ class Settings(BaseSettings):
                                                                                 "GEMINI_API_KEY"))
     # Must be set to true by whoever deploys it, confirming the Gemini key is a PAID key whose terms forbid training
     # on the text. Without it, translation stays off (the free tier may use the text: never send patient text there).
-    translate_paid_key: bool = Field(False, validation_alias=AliasChoices("BRIEF_TRANSLATE_PAID_KEY"))
+    translate_paid_key: bool = Field(False, validation_alias=AliasChoices("BRIEF_GEMINI_PAID_KEY",
+                                                                         "BRIEF_TRANSLATE_PAID_KEY"))
+    # Suggested questions for the doctor (D139). "code" (default): fixed sentences filled from the facts, nothing
+    # sent anywhere. "gemini": the model writes them from the facts on the brief, checked by code; needs the same
+    # paid-key confirmation and the patient's consent; falls back to code questions on any failure.
+    questions_provider: Literal["code", "mock", "gemini"] = Field(
+        "code", validation_alias=AliasChoices("BRIEF_QUESTIONS_PROVIDER"))
+    questions_model: str = Field("gemini-3.5-flash-lite", validation_alias=AliasChoices("BRIEF_QUESTIONS_MODEL"))
+    questions_timeout_seconds: float = Field(20.0, validation_alias=AliasChoices("BRIEF_QUESTIONS_TIMEOUT_SECONDS"))
     translate_timeout_seconds: float = Field(20.0, validation_alias=AliasChoices("BRIEF_TRANSLATE_TIMEOUT_SECONDS"))
     # PDPL consent: the translation needs the patient's "ai" switch, plus "abroad" while the provider is abroad.
     ai_provider_abroad: bool = Field(True, validation_alias=AliasChoices("BRIEF_AI_PROVIDER_ABROAD"))
