@@ -1,0 +1,2133 @@
+{
+ "components": {
+  "schemas": {
+   "AllergyOut": {
+    "additionalProperties": false,
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR codes: food, medication, environment, biologic.",
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR code: active, inactive, resolved.",
+      "title": "Clinical Status"
+     },
+     "criticality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR code: low, high, unable-to-assess. Copied, not judged.",
+      "title": "Criticality"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The page it was read from (scans and PDFs); null for structured files.",
+      "title": "Page"
+     },
+     "reactions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The reactions recorded (e.g. 'Hives; Wheezing').",
+      "title": "Reactions"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it was recorded, as written in the source.",
+      "title": "Recorded At"
+     },
+     "substance": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the patient reacts to, as written in the source.",
+      "title": "Substance"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR code: unconfirmed, presumed, confirmed.",
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "substance",
+     "category",
+     "criticality",
+     "reactions",
+     "clinical_status",
+     "verification_status",
+     "recorded_at"
+    ],
+    "title": "AllergyOut",
+    "type": "object"
+   },
+   "Body_ingest_health_link_api_v1_ai_ingest_health_link_post": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The link or shc:/ code. Never logged (it holds the key).",
+      "title": "Link"
+     },
+     "passcode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only for links that ask for one.",
+      "title": "Passcode"
+     },
+     "qr_image": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Instead of `link`: a photo of the QR code.",
+      "title": "Qr Image"
+     }
+    },
+    "title": "Body_ingest_health_link_api_v1_ai_ingest_health_link_post",
+    "type": "object"
+   },
+   "Body_ingest_upload_api_v1_ai_ingest_upload_post": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The medical document. Type is detected from its bytes.",
+      "title": "File"
+     },
+     "files": {
+      "anyOf": [
+       {
+        "items": {
+         "contentMediaType": "application/octet-stream",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Several photos/PDFs of one report, in page order (after `file` if both are sent).",
+      "title": "Files"
+     },
+     "include_raw_text": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Default from INCLUDE_RAW_TEXT.",
+      "title": "Include Raw Text"
+     }
+    },
+    "title": "Body_ingest_upload_api_v1_ai_ingest_upload_post",
+    "type": "object"
+   },
+   "ConditionOut": {
+    "additionalProperties": false,
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR codes: problem-list-item, encounter-diagnosis, health-concern.",
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR code: active, recurrence, relapse, inactive, remission, resolved.",
+      "title": "Clinical Status"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The diagnosis or problem, as written in the source.",
+      "title": "Name"
+     },
+     "onset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it started, as written in the source.",
+      "title": "Onset"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The page it was read from (scans and PDFs); null for structured files.",
+      "title": "Page"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it was recorded, as written in the source.",
+      "title": "Recorded At"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "FHIR code: unconfirmed, provisional, differential, confirmed.",
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "name",
+     "category",
+     "clinical_status",
+     "verification_status",
+     "onset",
+     "recorded_at"
+    ],
+    "title": "ConditionOut",
+    "type": "object"
+   },
+   "EmailDocument": {
+    "additionalProperties": false,
+    "properties": {
+     "attachment": {
+      "description": "Position among the email's attachments (1 = first), skipped ones counted.",
+      "title": "Attachment",
+      "type": "integer"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorDetail"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needs Review"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IngestResponseV1"
+       },
+       {
+        "$ref": "#/components/schemas/IngestResponse"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "review_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Review Reasons",
+      "type": "array"
+     }
+    },
+    "required": [
+     "attachment"
+    ],
+    "title": "EmailDocument",
+    "type": "object"
+   },
+   "EmailIngestResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "documents": {
+      "description": "One per report attachment; each has a result OR an error.",
+      "items": {
+       "$ref": "#/components/schemas/EmailDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "sender_check": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "spf/dkim/dmarc from the top Authentication-Results header (trust it only if our provider added it).",
+      "title": "Sender Check",
+      "type": "object"
+     },
+     "skipped_attachments": {
+      "description": "Attachments of other types and small inline pictures (logos).",
+      "title": "Skipped Attachments",
+      "type": "integer"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "request_id",
+     "documents",
+     "skipped_attachments"
+    ],
+    "title": "EmailIngestResponse",
+    "type": "object"
+   },
+   "ErrorDetail": {
+    "additionalProperties": false,
+    "properties": {
+     "error_code": {
+      "title": "Error Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error_code",
+     "message"
+    ],
+    "title": "ErrorDetail",
+    "type": "object"
+   },
+   "ErrorResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "error_code": {
+      "title": "Error Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "error",
+      "default": "error",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error_code",
+     "message",
+     "request_id"
+    ],
+    "title": "ErrorResponse",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "provider_fallback_to_mock": {
+      "title": "Provider Fallback To Mock",
+      "type": "boolean"
+     },
+     "status": {
+      "const": "ok",
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+     },
+     "text_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text Model"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
+     }
+    },
+    "required": [
+     "version",
+     "provider",
+     "provider_fallback_to_mock",
+     "text_model",
+     "vision_model"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "IngestDocumentRequest": {
+    "description": "Body of POST /api/v1/ai/ingest-document (backend -> AI service).",
+    "properties": {
+     "callback_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Not supported in MVP v1; must be null.",
+      "title": "Callback Url"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "file_url": {
+      "description": "https pre-signed URL on an allowed host.",
+      "title": "File Url",
+      "type": "string"
+     },
+     "include_raw_text": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Include Raw Text"
+     },
+     "mime_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Informational only; the type is detected from bytes.",
+      "title": "Mime Type"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "enum": [
+         "v1",
+         "v1.1"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Response JSON: 'v1' (spec) or 'v1.1'. Default from RESPONSE_PROFILE.",
+      "title": "Profile"
+     },
+     "user_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "User Id"
+     }
+    },
+    "required": [
+     "file_url"
+    ],
+    "title": "IngestDocumentRequest",
+    "type": "object"
+   },
+   "IngestResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "allergies": {
+      "description": "Allergies and intolerances: from FHIR, Apple Health or health-link files, or read from the document's pages (substance, reactions and page only; flagged for review).",
+      "items": {
+       "$ref": "#/components/schemas/AllergyOut"
+      },
+      "title": "Allergies",
+      "type": "array"
+     },
+     "conditions": {
+      "description": "Diagnoses and problems from FHIR, Apple Health or health-link files only; empty for scans.",
+      "items": {
+       "$ref": "#/components/schemas/ConditionOut"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "document_type": {
+      "enum": [
+       "laboratory_report",
+       "prescription",
+       "radiology_report",
+       "discharge_summary",
+       "other"
+      ],
+      "title": "Document Type",
+      "type": "string"
+     },
+     "extraction_method": {
+      "enum": [
+       "docx_text_llm",
+       "pdf_text_llm",
+       "vision_llm",
+       "mixed",
+       "fhir_structured",
+       "apple_health_export",
+       "health_link"
+      ],
+      "title": "Extraction Method",
+      "type": "string"
+     },
+     "labs": {
+      "items": {
+       "$ref": "#/components/schemas/LabOut"
+      },
+      "title": "Labs",
+      "type": "array"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "enum": [
+         "ar",
+         "en",
+         "mixed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/MedicationOut"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     },
+     "page_texts": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PageTextOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With include_raw_text: the same text page by page, for the page search (Feature 2, /rag/index-pages). Null otherwise.",
+      "title": "Page Texts"
+     },
+     "pages_processed": {
+      "title": "Pages Processed",
+      "type": "integer"
+     },
+     "raw_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raw Text"
+     },
+     "report_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ISO YYYY-MM-DD only when Gregorian and unambiguous; otherwise null.",
+      "title": "Report Date"
+     },
+     "report_date_original": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The date exactly as printed.",
+      "title": "Report Date Original"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "review_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Review Reasons",
+      "type": "array"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/RouteOut"
+      },
+      "title": "Routes",
+      "type": "array"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "vitals": {
+      "description": "Body measurements (blood pressure, heart rate, weight...) from FHIR or Apple Health files only; empty for scans.",
+      "items": {
+       "$ref": "#/components/schemas/VitalOut"
+      },
+      "title": "Vitals",
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "extraction_method",
+     "document_type",
+     "pages_processed",
+     "routes",
+     "labs",
+     "medications",
+     "needs_review",
+     "review_reasons",
+     "warnings"
+    ],
+    "title": "IngestResponse",
+    "type": "object"
+   },
+   "IngestResponseV1": {
+    "additionalProperties": false,
+    "properties": {
+     "document_type": {
+      "enum": [
+       "laboratory_report",
+       "prescription",
+       "radiology_report",
+       "discharge_summary",
+       "other"
+      ],
+      "title": "Document Type",
+      "type": "string"
+     },
+     "extraction_method": {
+      "enum": [
+       "docx_text_llm",
+       "pdf_text_llm",
+       "vision_llm",
+       "mixed",
+       "fhir_structured",
+       "apple_health_export",
+       "health_link"
+      ],
+      "title": "Extraction Method",
+      "type": "string"
+     },
+     "labs": {
+      "items": {
+       "$ref": "#/components/schemas/LabOutV1"
+      },
+      "title": "Labs",
+      "type": "array"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/MedicationOutV1"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     },
+     "raw_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raw Text"
+     },
+     "report_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ISO YYYY-MM-DD only when Gregorian and unambiguous; otherwise null.",
+      "title": "Report Date"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "extraction_method",
+     "document_type",
+     "labs",
+     "medications"
+    ],
+    "title": "IngestResponseV1",
+    "type": "object"
+   },
+   "LabOut": {
+    "additionalProperties": false,
+    "properties": {
+     "flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Flag printed on the report (H/L/*), copied as printed.",
+      "title": "Flag"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "test_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "test_name",
+     "value",
+     "unit",
+     "reference_range"
+    ],
+    "title": "LabOut",
+    "type": "object"
+   },
+   "LabOutV1": {
+    "additionalProperties": false,
+    "properties": {
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "test_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exactly as printed, e.g. '<0.5' or '١٣٫٥'. Never converted.",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "test_name",
+     "value",
+     "unit",
+     "reference_range"
+    ],
+    "title": "LabOutV1",
+    "type": "object"
+   },
+   "MedicationOut": {
+    "additionalProperties": false,
+    "properties": {
+     "dosage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As printed, e.g. '1+0+1'.",
+      "title": "Frequency"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     }
+    },
+    "required": [
+     "name",
+     "dosage",
+     "frequency"
+    ],
+    "title": "MedicationOut",
+    "type": "object"
+   },
+   "MedicationOutV1": {
+    "additionalProperties": false,
+    "properties": {
+     "dosage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As printed, e.g. '1+0+1'.",
+      "title": "Frequency"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "name",
+     "dosage",
+     "frequency"
+    ],
+    "title": "MedicationOutV1",
+    "type": "object"
+   },
+   "PageTextOut": {
+    "additionalProperties": false,
+    "properties": {
+     "page": {
+      "minimum": 1.0,
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "text"
+    ],
+    "title": "PageTextOut",
+    "type": "object"
+   },
+   "RouteOut": {
+    "additionalProperties": false,
+    "properties": {
+     "branch": {
+      "enum": [
+       "docx_text",
+       "pdf_text",
+       "vision",
+       "fhir",
+       "apple_health",
+       "health_link",
+       "skipped"
+      ],
+      "title": "Branch",
+      "type": "string"
+     },
+     "page": {
+      "minimum": 1.0,
+      "title": "Page",
+      "type": "integer"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "branch",
+     "reason"
+    ],
+    "title": "RouteOut",
+    "type": "object"
+   },
+   "VitalOut": {
+    "additionalProperties": false,
+    "properties": {
+     "measured_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it was measured, as written in the source.",
+      "title": "Measured At"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As written in the source. Never converted.",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "name",
+     "value",
+     "unit"
+    ],
+    "title": "VitalOut",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "APIKeyHeader": {
+    "description": "Shared internal secret",
+    "in": "header",
+    "name": "X-Internal-API-Key",
+    "type": "apiKey"
+   }
+  }
+ },
+ "info": {
+  "description": "Feature 0 MVP: extraction only (no diagnosis, no normal/abnormal judgement, no summaries). Not for clinical use.",
+  "title": "AI Document Ingestion Microservice",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/ai/ingest-document": {
+   "post": {
+    "operationId": "ingest_document_api_v1_ai_ingest_document_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IngestDocumentRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/IngestResponseV1"
+          },
+          {
+           "$ref": "#/components/schemas/IngestResponse"
+          }
+         ],
+         "title": "Response Ingest Document Api V1 Ai Ingest Document Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Backend integration: fetch a pre-signed https URL (allowlisted hosts) and extract",
+    "tags": [
+     "ingestion"
+    ]
+   }
+  },
+  "/api/v1/ai/ingest-email": {
+   "post": {
+    "operationId": "ingest_email_api_v1_ai_ingest_email_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "include_raw_text",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Include Raw Text"
+      }
+     },
+     {
+      "description": "JSON of each document: 'v1' (spec) or 'v1.1'.",
+      "in": "query",
+      "name": "profile",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "v1",
+          "v1.1"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "JSON of each document: 'v1' (spec) or 'v1.1'.",
+       "title": "Profile"
+      }
+     },
+     {
+      "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmailIngestResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Inbound email (raw RFC 822 bytes, Content-Type message/rfc822): every report attachment becomes one document. Works with any inbound-email provider. The service never sends email.",
+    "tags": [
+     "ingestion"
+    ]
+   }
+  },
+  "/api/v1/ai/ingest-fhir": {
+   "post": {
+    "operationId": "ingest_fhir_api_v1_ai_ingest_fhir_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "document_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Document Id"
+      }
+     },
+     {
+      "description": "FHIR has no page text: raw_text is always null.",
+      "in": "query",
+      "name": "include_raw_text",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "FHIR has no page text: raw_text is always null.",
+       "title": "Include Raw Text"
+      }
+     },
+     {
+      "description": "Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE.",
+      "in": "query",
+      "name": "profile",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "v1",
+          "v1.1"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE.",
+       "title": "Profile"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/IngestResponseV1"
+          },
+          {
+           "$ref": "#/components/schemas/IngestResponse"
+          }
+         ],
+         "title": "Response Ingest Fhir Api V1 Ai Ingest Fhir Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Send FHIR JSON as the request body (a Bundle, one resource, or NDJSON) and get the same JSON. Read without a model: labs from Observation/DiagnosticReport, medications from MedicationRequest/MedicationStatement.",
+    "tags": [
+     "ingestion"
+    ]
+   }
+  },
+  "/api/v1/ai/ingest-health-link": {
+   "post": {
+    "operationId": "ingest_health_link_api_v1_ai_ingest_health_link_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "profile",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "v1",
+          "v1.1"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Profile"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_ingest_health_link_api_v1_ai_ingest_health_link_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/IngestResponseV1"
+          },
+          {
+           "$ref": "#/components/schemas/IngestResponse"
+          }
+         ],
+         "title": "Response Ingest Health Link Api V1 Ai Ingest Health Link Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "A SMART Health Link (shlink:/ or a viewer URL with #shlink:/), a SMART Health Card (shc:/), or a photo of its QR code. Read by code, without a model.",
+    "tags": [
+     "ingestion"
+    ]
+   }
+  },
+  "/api/v1/ai/ingest-upload": {
+   "post": {
+    "operationId": "ingest_upload_api_v1_ai_ingest_upload_post",
+    "parameters": [
+     {
+      "description": "Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE.",
+      "in": "query",
+      "name": "profile",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "v1",
+          "v1.1"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Response JSON: 'v1' (spec) or 'v1.1'. Default RESPONSE_PROFILE.",
+       "title": "Profile"
+      }
+     },
+     {
+      "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. Needed before a document goes to the AI model: 'ai', plus 'abroad' while the provider is outside Saudi Arabia. FHIR, Apple Health and health links are read by code and do not need it.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_ingest_upload_api_v1_ai_ingest_upload_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/IngestResponseV1"
+          },
+          {
+           "$ref": "#/components/schemas/IngestResponse"
+          }
+         ],
+         "title": "Response Ingest Upload Api V1 Ai Ingest Upload Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     },
+     "504": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Gateway Timeout"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Upload a file (PDF, DOCX, JPEG, PNG, WEBP, TIFF, HEIC, AVIF, FHIR JSON) and get the extraction JSON. Several photos or PDFs of ONE report: send them as repeated `files` parts, in page order.",
+    "tags": [
+     "ingestion"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "health"
+    ]
+   }
+  }
+ }
+}

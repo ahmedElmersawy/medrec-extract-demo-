@@ -23,6 +23,7 @@ from starlette.formparsers import MultiPartParser
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from medrec import consent as consent_rules
+from medrec import launch
 from scribe import __version__, logs
 from scribe.audio import check
 from scribe.config import Settings, get_settings
@@ -182,7 +183,13 @@ def create_app(settings: Settings | None = None, http: Http | None = None, anthr
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
     MultiPartParser.spool_max_size = max(MultiPartParser.spool_max_size, settings.max_body_bytes + 1)
-    app = FastAPI(title="Visit Scribe", version=__version__,
+    problems = launch.key_problems(settings.internal_api_key)
+    if settings.stt_provider == "mock":
+        problems.append("STT_PROVIDER is mock")
+    if settings.llm_provider == "mock":
+        problems.append("LLM_PROVIDER is mock")
+    launch.check("scribe", problems)
+    app = FastAPI(title="Visit Scribe", version=__version__, **launch.docs_kwargs(),
                   description="Feature 1: audio of a doctor visit -> structured JSON. Facts are copied with a quote "
                               "and checked against the transcript; the patient summary is written by AI and kept "
                               "apart. Needs consent_confirmed=true. Stores nothing.")

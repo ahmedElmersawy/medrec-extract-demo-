@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
     PYTHONPATH=/srv:/srv/services/translator
 
 WORKDIR /srv
-COPY services/translator/requirements.in services/translator/requirements.in
-RUN pip install -r services/translator/requirements.in
+COPY services/translator/requirements.txt services/translator/requirements.txt
+RUN pip install -r services/translator/requirements.txt
 
 COPY medrec/ medrec/
 COPY config/ config/

@@ -1,0 +1,1865 @@
+{
+ "components": {
+  "schemas": {
+   "AllergyEntry": {
+    "additionalProperties": false,
+    "description": "One allergy, however many documents list it. Details are the newest document's, copied as written.",
+    "properties": {
+     "allergy_key": {
+      "description": "Stable id: the normalized substance name.",
+      "title": "Allergy Key",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "active, inactive, resolved, or null when not stated.",
+      "title": "Clinical Status"
+     },
+     "criticality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As the source coded it (low, high...). Not judged here.",
+      "title": "Criticality"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Latest document date that lists it.",
+      "title": "Last Seen"
+     },
+     "other_names": {
+      "description": "Other names it was written under.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "pages": {
+      "description": "The pages it was read from, when known.",
+      "items": {
+       "$ref": "#/components/schemas/PageRef"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "reactions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reactions"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "substance": {
+      "title": "Substance",
+      "type": "string"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "allergy_key",
+     "substance",
+     "other_names",
+     "category",
+     "criticality",
+     "reactions",
+     "clinical_status",
+     "verification_status",
+     "recorded_at",
+     "last_seen",
+     "document_ids"
+    ],
+    "title": "AllergyEntry",
+    "type": "object"
+   },
+   "BuildRecordRequest": {
+    "properties": {
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/InDocument"
+      },
+      "minItems": 1,
+      "title": "Documents",
+      "type": "array"
+     }
+    },
+    "required": [
+     "documents"
+    ],
+    "title": "BuildRecordRequest",
+    "type": "object"
+   },
+   "Change": {
+    "additionalProperties": false,
+    "description": "Arithmetic between the two latest dated numeric results. Not a judgement.",
+    "properties": {
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "difference": {
+      "title": "Difference",
+      "type": "string"
+     },
+     "from_date": {
+      "title": "From Date",
+      "type": "string"
+     },
+     "from_value": {
+      "title": "From Value",
+      "type": "string"
+     },
+     "percent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Difference as a percent of the earlier value; null when that is 0.",
+      "title": "Percent"
+     },
+     "to_date": {
+      "title": "To Date",
+      "type": "string"
+     },
+     "to_value": {
+      "title": "To Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_date",
+     "to_date",
+     "from_value",
+     "to_value",
+     "difference",
+     "percent",
+     "days"
+    ],
+    "title": "Change",
+    "type": "object"
+   },
+   "ConditionEntry": {
+    "additionalProperties": false,
+    "description": "One diagnosis or problem, however many documents list it. Details are the newest document's.",
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "active, resolved, remission..., or null when not stated.",
+      "title": "Clinical Status"
+     },
+     "condition_key": {
+      "description": "Stable id: the normalized name.",
+      "title": "Condition Key",
+      "type": "string"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Latest document date that lists it.",
+      "title": "Last Seen"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "onset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onset"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "pages": {
+      "description": "The pages it was read from, when known.",
+      "items": {
+       "$ref": "#/components/schemas/PageRef"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "condition_key",
+     "name",
+     "other_names",
+     "category",
+     "clinical_status",
+     "verification_status",
+     "onset",
+     "recorded_at",
+     "last_seen",
+     "document_ids"
+    ],
+    "title": "ConditionEntry",
+    "type": "object"
+   },
+   "DocumentSource": {
+    "additionalProperties": false,
+    "description": "Where a document came from. Sent by the app backend, which knows how the file arrived; copied unchanged.",
+    "properties": {
+     "channel": {
+      "description": "How it arrived.",
+      "enum": [
+       "upload",
+       "camera",
+       "share",
+       "whatsapp",
+       "email",
+       "fhir",
+       "apple_health",
+       "health_link",
+       "other"
+      ],
+      "title": "Channel",
+      "type": "string"
+     },
+     "provided_by": {
+      "default": "patient",
+      "description": "patient: the patient uploaded, shared or forwarded it (every channel today). institution: received directly from a hospital or lab system (future pilots).",
+      "enum": [
+       "patient",
+       "institution"
+      ],
+      "title": "Provided By",
+      "type": "string"
+     },
+     "received_at": {
+      "anyOf": [
+       {
+        "maxLength": 32,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When it arrived (ISO date or date-time).",
+      "title": "Received At"
+     },
+     "source_app": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The app or sender it came from, if known (e.g. 'Sehhaty').",
+      "title": "Source App"
+     }
+    },
+    "required": [
+     "channel"
+    ],
+    "title": "DocumentSource",
+    "type": "object"
+   },
+   "ErrorResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "error_code": {
+      "title": "Error Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "error",
+      "default": "error",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error_code",
+     "message",
+     "request_id"
+    ],
+    "title": "ErrorResponse",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "status": {
+      "const": "ok",
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "InAllergy": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clinical Status"
+     },
+     "criticality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criticality"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "reactions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reactions"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "substance": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Substance"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "title": "InAllergy",
+    "type": "object"
+   },
+   "InCondition": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clinical Status"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "onset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onset"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "title": "InCondition",
+    "type": "object"
+   },
+   "InDocument": {
+    "properties": {
+     "document_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Document Id",
+      "type": "string"
+     },
+     "extraction": {
+      "$ref": "#/components/schemas/InExtraction"
+     },
+     "needs_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For v1 documents: the X-Needs-Review header.",
+      "title": "Needs Review"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSource"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the document came from."
+     }
+    },
+    "required": [
+     "document_id",
+     "extraction"
+    ],
+    "title": "InDocument",
+    "type": "object"
+   },
+   "InExtraction": {
+    "properties": {
+     "allergies": {
+      "items": {
+       "$ref": "#/components/schemas/InAllergy"
+      },
+      "title": "Allergies",
+      "type": "array"
+     },
+     "conditions": {
+      "items": {
+       "$ref": "#/components/schemas/InCondition"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "document_type": {
+      "default": "other",
+      "title": "Document Type",
+      "type": "string"
+     },
+     "extraction_method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extraction Method"
+     },
+     "labs": {
+      "items": {
+       "$ref": "#/components/schemas/InLab"
+      },
+      "title": "Labs",
+      "type": "array"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/InMedication"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "needs_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needs Review"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     },
+     "report_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Date"
+     },
+     "vitals": {
+      "items": {
+       "$ref": "#/components/schemas/InVital"
+      },
+      "title": "Vitals",
+      "type": "array"
+     }
+    },
+    "title": "InExtraction",
+    "type": "object"
+   },
+   "InLab": {
+    "properties": {
+     "flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "test_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "InLab",
+    "type": "object"
+   },
+   "InMedication": {
+    "properties": {
+     "dosage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     }
+    },
+    "title": "InMedication",
+    "type": "object"
+   },
+   "InVital": {
+    "properties": {
+     "measured_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured At"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "InVital",
+    "type": "object"
+   },
+   "MedicationEntry": {
+    "additionalProperties": false,
+    "properties": {
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "dosage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "first_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Seen"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen"
+     },
+     "pages": {
+      "description": "The pages it was read from, when known.",
+      "items": {
+       "$ref": "#/components/schemas/PageRef"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     }
+    },
+    "required": [
+     "dosage",
+     "frequency",
+     "route",
+     "duration",
+     "instructions",
+     "first_seen",
+     "last_seen",
+     "document_ids"
+    ],
+    "title": "MedicationEntry",
+    "type": "object"
+   },
+   "MedicationSeries": {
+    "additionalProperties": false,
+    "properties": {
+     "history": {
+      "description": "Each distinct dose / frequency / route, oldest first.",
+      "items": {
+       "$ref": "#/components/schemas/MedicationEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Latest document date that lists it. Not proof it is taken now.",
+      "title": "Last Seen"
+     },
+     "medication_key": {
+      "title": "Medication Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     }
+    },
+    "required": [
+     "medication_key",
+     "name",
+     "other_names",
+     "history",
+     "last_seen"
+    ],
+    "title": "MedicationSeries",
+    "type": "object"
+   },
+   "PageRef": {
+    "additionalProperties": false,
+    "description": "Where a fact was read: the document and, for scans and PDFs, the page.",
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "minimum": 1.0,
+      "title": "Page",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "document_id",
+     "page"
+    ],
+    "title": "PageRef",
+    "type": "object"
+   },
+   "PatientSummaryRequest": {
+    "properties": {
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/InDocument"
+      },
+      "minItems": 1,
+      "title": "Documents",
+      "type": "array"
+     },
+     "patient": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SummaryPatient"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Left out: the name and birth date are marked as withheld in the summary."
+     }
+    },
+    "required": [
+     "documents"
+    ],
+    "title": "PatientSummaryRequest",
+    "type": "object"
+   },
+   "RecordResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "allergies": {
+      "description": "Not stated as inactive or resolved first, then by name.",
+      "items": {
+       "$ref": "#/components/schemas/AllergyEntry"
+      },
+      "title": "Allergies",
+      "type": "array"
+     },
+     "conditions": {
+      "description": "Not stated as inactive or resolved first, then most recently seen.",
+      "items": {
+       "$ref": "#/components/schemas/ConditionEntry"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "documents": {
+      "description": "Newest first; undated last.",
+      "items": {
+       "$ref": "#/components/schemas/TimelineDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/MedicationSeries"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "notice": {
+      "default": "Merged from the patient's documents. Values are copied as printed; nothing is compared with normal ranges. Not medical advice.",
+      "title": "Notice",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "review_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Review Reasons",
+      "type": "array"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "tests": {
+      "description": "Most recently tested first.",
+      "items": {
+       "$ref": "#/components/schemas/TestSeries"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "vitals": {
+      "items": {
+       "$ref": "#/components/schemas/VitalSeries"
+      },
+      "title": "Vitals",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "documents",
+     "tests",
+     "medications",
+     "vitals",
+     "review_reasons"
+    ],
+    "title": "RecordResponse",
+    "type": "object"
+   },
+   "ResultPoint": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The flag printed on the report, copied as printed.",
+      "title": "Flag"
+     },
+     "pages": {
+      "description": "The pages it was read from, when known.",
+      "items": {
+       "$ref": "#/components/schemas/PageRef"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "As printed. Never converted.",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "date",
+     "value",
+     "reference_range",
+     "flag",
+     "document_ids"
+    ],
+    "title": "ResultPoint",
+    "type": "object"
+   },
+   "SummaryPatient": {
+    "additionalProperties": false,
+    "description": "Who the summary is about. Sent by the backend only if the patient chose to include it; never stored.",
+    "properties": {
+     "birth_date": {
+      "anyOf": [
+       {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Birth Date"
+     },
+     "gender": {
+      "anyOf": [
+       {
+        "enum": [
+         "male",
+         "female",
+         "other",
+         "unknown"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gender"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "title": "SummaryPatient",
+    "type": "object"
+   },
+   "TestSeries": {
+    "additionalProperties": false,
+    "properties": {
+     "catalog_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catalog Id"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Change"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "conflicting_dates": {
+      "description": "Dates with different values for this test.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Conflicting Dates",
+      "type": "array"
+     },
+     "latest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResultPoint"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The most recent dated result."
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "other_names": {
+      "description": "Other names this test was printed under.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "results": {
+      "description": "Oldest first; undated results last.",
+      "items": {
+       "$ref": "#/components/schemas/ResultPoint"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "test_key": {
+      "description": "Stable id: 'cat:<catalog id>' or 'name:<normalized name>', plus the unit.",
+      "title": "Test Key",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "test_key",
+     "name",
+     "other_names",
+     "catalog_id",
+     "unit",
+     "results",
+     "latest",
+     "change",
+     "conflicting_dates"
+    ],
+    "title": "TestSeries",
+    "type": "object"
+   },
+   "TimelineDocument": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The report date (ISO), or null when the document has none.",
+      "title": "Date"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "document_type": {
+      "title": "Document Type",
+      "type": "string"
+     },
+     "duplicate_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "An earlier document with exactly the same content.",
+      "title": "Duplicate Of"
+     },
+     "n_allergies": {
+      "default": 0,
+      "title": "N Allergies",
+      "type": "integer"
+     },
+     "n_conditions": {
+      "default": 0,
+      "title": "N Conditions",
+      "type": "integer"
+     },
+     "n_labs": {
+      "title": "N Labs",
+      "type": "integer"
+     },
+     "n_medications": {
+      "title": "N Medications",
+      "type": "integer"
+     },
+     "n_vitals": {
+      "title": "N Vitals",
+      "type": "integer"
+     },
+     "needs_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needs Review"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSource"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where it came from, as the backend sent it."
+     }
+    },
+    "required": [
+     "document_id",
+     "date",
+     "document_type",
+     "organization",
+     "n_labs",
+     "n_medications",
+     "n_vitals",
+     "needs_review"
+    ],
+    "title": "TimelineDocument",
+    "type": "object"
+   },
+   "VitalReading": {
+    "additionalProperties": false,
+    "properties": {
+     "document_ids": {
+      "description": "The documents that list this reading.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "measured_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured At"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "measured_at",
+     "value"
+    ],
+    "title": "VitalReading",
+    "type": "object"
+   },
+   "VitalSeries": {
+    "additionalProperties": false,
+    "properties": {
+     "latest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VitalReading"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "readings": {
+      "description": "Oldest first.",
+      "items": {
+       "$ref": "#/components/schemas/VitalReading"
+      },
+      "title": "Readings",
+      "type": "array"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "vital_key": {
+      "title": "Vital Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "vital_key",
+     "name",
+     "unit",
+     "readings",
+     "latest"
+    ],
+    "title": "VitalSeries",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "APIKeyHeader": {
+    "description": "Shared internal secret",
+    "in": "header",
+    "name": "X-Internal-API-Key",
+    "type": "apiKey"
+   }
+  }
+ },
+ "info": {
+  "description": "Layer 1: merges a patient's Layer 0 documents into one record (timeline, tests over time, medicines, vitals). Code only: no AI model, no normal/abnormal judgement, values never converted. Stores nothing.",
+  "title": "Patient Record & Timeline",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/ai/build-record": {
+   "post": {
+    "operationId": "build_api_v1_ai_build_record_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuildRecordRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Merge a patient's Layer 0 JSON documents into one record: timeline, tests over time, medicines with dose history, vitals, allergies, conditions. Code only, no model.",
+    "tags": [
+     "record"
+    ]
+   }
+  },
+  "/api/v1/ai/patient-summary": {
+   "post": {
+    "operationId": "patient_summary_api_v1_ai_patient_summary_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatientSummaryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/fhir+json": {}
+      },
+      "description": "A FHIR R4 document Bundle shaped as an International Patient Summary."
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Export the patient's record as one FHIR document (International Patient Summary): allergies, problems, medicines, results, vitals. Code only, no model.",
+    "tags": [
+     "record"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "health"
+    ]
+   }
+  }
+ }
+}

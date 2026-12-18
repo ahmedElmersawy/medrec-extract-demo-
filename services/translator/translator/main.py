@@ -21,6 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from medrec import consent as consent_rules
+from medrec import launch
 from translator import __version__, logs
 from translator.config import Settings, get_settings
 from translator.errors import HTTP_STATUS_CODES, STATUS, ProviderFailed, ServiceError
@@ -150,7 +151,11 @@ def create_app(settings: Settings | None = None, explainer: Explainer | None = N
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
 
-    app = FastAPI(title="Plain-Language Report Translator", version=__version__,
+    problems = launch.key_problems(settings.internal_api_key)
+    if settings.llm_provider == "mock" or fell_back:
+        problems.append("LLM_PROVIDER is mock or has no API key")
+    launch.check("translator", problems)
+    app = FastAPI(title="Plain-Language Report Translator", version=__version__, **launch.docs_kwargs(),
                   description="Layer 1: explains Layer 0 lab results and medicines in plain Arabic or English. "
                               "Positions against the printed range are computed by code; AI text is general, "
                               "labelled, and linked to its source item. No diagnosis, no treatment advice.")

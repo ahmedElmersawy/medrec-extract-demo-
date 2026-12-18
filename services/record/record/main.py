@@ -20,6 +20,7 @@ from fastapi.security import APIKeyHeader
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from medrec import launch
 from record import __version__, logs
 from record.build import build_record
 from record.config import Settings, get_settings
@@ -150,7 +151,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logs.setup(settings.log_level)
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
-    app = FastAPI(title="Patient Record & Timeline", version=__version__,
+    launch.check("record", launch.key_problems(settings.internal_api_key))
+    app = FastAPI(title="Patient Record & Timeline", version=__version__, **launch.docs_kwargs(),
                   description="Layer 1: merges a patient's Layer 0 documents into one record (timeline, tests over "
                               "time, medicines, vitals). Code only: no AI model, no normal/abnormal judgement, "
                               "values never converted. Stores nothing.")

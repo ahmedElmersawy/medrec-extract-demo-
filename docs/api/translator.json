@@ -1,0 +1,783 @@
+{
+ "components": {
+  "schemas": {
+   "ErrorResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "error_code": {
+      "title": "Error Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "error",
+      "default": "error",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error_code",
+     "message",
+     "request_id"
+    ],
+    "title": "ErrorResponse",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "provider_fallback_to_mock": {
+      "title": "Provider Fallback To Mock",
+      "type": "boolean"
+     },
+     "status": {
+      "const": "ok",
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "provider",
+     "model",
+     "provider_fallback_to_mock"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "LabExplained": {
+    "additionalProperties": false,
+    "properties": {
+     "about_test": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "AI: what the test measures, in general. Null if not available.",
+      "title": "About Test"
+     },
+     "explanation_source": {
+      "enum": [
+       "ai",
+       "none"
+      ],
+      "title": "Explanation Source",
+      "type": "string"
+     },
+     "general_context": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "AI: general, non-diagnostic context for a result outside the printed range. Null otherwise.",
+      "title": "General Context"
+     },
+     "item_id": {
+      "description": "Stable id inside this response: lab-<index in report.labs>.",
+      "title": "Item Id",
+      "type": "string"
+     },
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "not_compared_reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_range",
+         "range_depends_on_group",
+         "range_not_understood",
+         "result_not_numeric",
+         "result_not_understood",
+         "result_needs_checking",
+         "result_on_range_edge"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Compared Reason"
+     },
+     "position": {
+      "description": "Computed by code from the printed value and printed range.",
+      "enum": [
+       "below_range",
+       "within_range",
+       "above_range",
+       "not_compared"
+      ],
+      "title": "Position",
+      "type": "string"
+     },
+     "position_text": {
+      "description": "Written by code, not by AI.",
+      "title": "Position Text",
+      "type": "string"
+     },
+     "printed_flag_disagrees": {
+      "title": "Printed Flag Disagrees",
+      "type": "boolean"
+     },
+     "source": {
+      "$ref": "#/components/schemas/LabIn",
+      "description": "The Layer 0 item, copied unchanged."
+     }
+    },
+    "required": [
+     "item_id",
+     "source",
+     "position",
+     "not_compared_reason",
+     "printed_flag_disagrees",
+     "position_text",
+     "about_test",
+     "general_context",
+     "explanation_source",
+     "needs_review"
+    ],
+    "title": "LabExplained",
+    "type": "object"
+   },
+   "LabIn": {
+    "properties": {
+     "flag": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "test_name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "LabIn",
+    "type": "object"
+   },
+   "MedicationExplained": {
+    "additionalProperties": false,
+    "properties": {
+     "about_medicine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "AI: what this kind of medicine is generally used for.",
+      "title": "About Medicine"
+     },
+     "explanation_source": {
+      "enum": [
+       "ai",
+       "none"
+      ],
+      "title": "Explanation Source",
+      "type": "string"
+     },
+     "item_id": {
+      "description": "med-<index in report.medications>.",
+      "title": "Item Id",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/MedicationIn"
+     }
+    },
+    "required": [
+     "item_id",
+     "source",
+     "about_medicine",
+     "explanation_source"
+    ],
+    "title": "MedicationExplained",
+    "type": "object"
+   },
+   "MedicationIn": {
+    "properties": {
+     "dosage": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     }
+    },
+    "title": "MedicationIn",
+    "type": "object"
+   },
+   "ModelInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "model"
+    ],
+    "title": "ModelInfo",
+    "type": "object"
+   },
+   "Overview": {
+    "additionalProperties": false,
+    "properties": {
+     "above_range": {
+      "title": "Above Range",
+      "type": "integer"
+     },
+     "below_range": {
+      "title": "Below Range",
+      "type": "integer"
+     },
+     "labs_total": {
+      "title": "Labs Total",
+      "type": "integer"
+     },
+     "not_compared": {
+      "title": "Not Compared",
+      "type": "integer"
+     },
+     "printed_flag_disagreements": {
+      "title": "Printed Flag Disagreements",
+      "type": "integer"
+     },
+     "text": {
+      "description": "Written by code from the counts above, not by AI.",
+      "title": "Text",
+      "type": "string"
+     },
+     "within_range": {
+      "title": "Within Range",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "labs_total",
+     "above_range",
+     "below_range",
+     "within_range",
+     "not_compared",
+     "printed_flag_disagreements",
+     "text"
+    ],
+    "title": "Overview",
+    "type": "object"
+   },
+   "ReportIn": {
+    "description": "The Layer 0 response (profile v1.1). v1 also works: missing fields default to empty.",
+    "properties": {
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     },
+     "labs": {
+      "items": {
+       "$ref": "#/components/schemas/LabIn"
+      },
+      "title": "Labs",
+      "type": "array"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/MedicationIn"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "needs_review": {
+      "default": false,
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "report_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Date"
+     },
+     "review_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Review Reasons",
+      "type": "array"
+     }
+    },
+    "title": "ReportIn",
+    "type": "object"
+   },
+   "TranslateRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "language": {
+      "description": "Language of the explanation shown to the patient.",
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "report": {
+      "$ref": "#/components/schemas/ReportIn"
+     }
+    },
+    "required": [
+     "report",
+     "language"
+    ],
+    "title": "TranslateRequest",
+    "type": "object"
+   },
+   "TranslateResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "based_on_unreviewed_extraction": {
+      "description": "True when Layer 0 marked the extraction for review: show it with care.",
+      "title": "Based On Unreviewed Extraction",
+      "type": "boolean"
+     },
+     "content_label": {
+      "const": "ai_interpretation",
+      "default": "ai_interpretation",
+      "title": "Content Label",
+      "type": "string"
+     },
+     "disclaimer": {
+      "title": "Disclaimer",
+      "type": "string"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "labs": {
+      "items": {
+       "$ref": "#/components/schemas/LabExplained"
+      },
+      "title": "Labs",
+      "type": "array"
+     },
+     "language": {
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/MedicationExplained"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelInfo"
+     },
+     "overview": {
+      "$ref": "#/components/schemas/Overview"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "document_id",
+     "language",
+     "disclaimer",
+     "based_on_unreviewed_extraction",
+     "overview",
+     "labs",
+     "medications",
+     "model",
+     "warnings"
+    ],
+    "title": "TranslateResponse",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "APIKeyHeader": {
+    "description": "Shared internal secret",
+    "in": "header",
+    "name": "X-Internal-API-Key",
+    "type": "apiKey"
+   }
+  }
+ },
+ "info": {
+  "description": "Layer 1: explains Layer 0 lab results and medicines in plain Arabic or English. Positions against the printed range are computed by code; AI text is general, labelled, and linked to its source item. No diagnosis, no treatment advice.",
+  "title": "Plain-Language Report Translator",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/ai/translate-report": {
+   "post": {
+    "operationId": "translate_report_api_v1_ai_translate_report_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. AI explanations need 'ai' (and 'abroad' while the provider is outside Saudi Arabia).",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. AI explanations need 'ai' (and 'abroad' while the provider is outside Saudi Arabia).",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TranslateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TranslateResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Translate Report",
+    "tags": [
+     "translator"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "health"
+    ]
+   }
+  }
+ }
+}

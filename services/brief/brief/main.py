@@ -43,6 +43,7 @@ from brief.schemas import (
 from brief.suggest import gemini_writer, mock_writer, suggest
 from brief.translate import translator
 from medrec import consent as consent_rules
+from medrec import launch
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False, description="Shared internal secret")
@@ -256,7 +257,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     elif settings.translate_provider == "gemini":
         logs.log.warning("event=config_warning translation sends the patient's typed text to Gemini: use only a "
                          "paid key whose terms forbid training on it")
-    app = FastAPI(title="Doctor Visit Brief", version=__version__,
+    problems = launch.key_problems(settings.internal_api_key)
+    for name, value in (("BRIEF_TRANSLATE_PROVIDER", settings.translate_provider),
+                        ("BRIEF_QUESTIONS_PROVIDER", settings.questions_provider)):
+        if value == "mock":
+            problems.append(f"{name} is mock")
+        if value == "gemini" and not settings.translate_paid_key:
+            problems.append(f"{name}=gemini without BRIEF_GEMINI_PAID_KEY=true")
+        if value == "gemini" and settings.gemini_api_key is None:
+            problems.append(f"{name}=gemini without BRIEF_GEMINI_API_KEY")
+    try:
+        from brief.pdf import register_fonts
+        register_fonts(settings.font_regular, settings.font_bold)
+    except ServiceError:
+        problems.append("no font with Arabic letters (install fonts-dejavu-core or set BRIEF_FONT_REGULAR)")
+    launch.check("brief", problems)
+    app = FastAPI(title="Doctor Visit Brief", version=__version__, **launch.docs_kwargs(),
                   description="Layer 2: a one-page brief for the doctor, built from the patient's Layer 1 record and "
                               "what the patient typed. Code only: no interpretation, values as printed, every fact "
                               "with its source document. Stores nothing.")
