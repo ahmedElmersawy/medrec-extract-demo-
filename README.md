@@ -1,32 +1,61 @@
-# Medical Records extraction demo, evaluation harness and ingestion service
+# Medical Records AI: the AI services
 
-> **Demo with synthetic data. Not for clinical use.** No HIPAA or PDPL compliance is claimed.
+The AI part of a consumer app that gathers a patient's medical records (Arabic and English) and helps them
+understand and use them. **US first, then Saudi Arabia and the Gulf.** Six stateless services; the backend owns
+storage, users and consent.
 
-**The product is Feature 0: the [AI Document Ingestion Microservice](services/ingestion/README.md)**. It takes
-any medical file (PDF, scan, phone photo, iPhone HEIC, Word; Arabic or English) and returns a small, flat JSON.
+> Tested on made-up patients. The doctor review, the regulator's classification and the final test on the held-back
+> documents are still to come (see "Before launch").
 
-| Part | What | Status |
+## Start here
+
+| You are | Read | Then |
 |---|---|---|
-| **Feature 0** | Ingestion service + datasets + evaluation harness | Built and tested; real-model evaluation in progress |
-| **Part 1** | Four-way comparison of extraction approaches (native text, vision, OCR, adaptive hybrid) | **Paused.** Its shared core (parsing, catalog, text-layer check, costs, eval, synthetic generator) is used by Feature 0. Feature 0's per-page router already does an adaptive route close to part-1 "A4", so the full four-way comparison is optional later work. Part-1-only code is in `docs/archive/part1_code/`. |
+| **Backend** | [docs/INTEGRATION.md](docs/INTEGRATION.md): calls, headers, flows, deploying | Contracts in [docs/api/](docs/api/); run all six with [deploy/docker-compose.yml](deploy/docker-compose.yml) |
+| **Mobile / web** | [docs/FRONTEND.md](docs/FRONTEND.md): what each screen gets and how to show it | Try every screen on the test page (`/demo`) |
+| **AI team** | [services/README.md](services/README.md) and each service's README | [DECISIONS.md](DECISIONS.md) for why things are as they are |
 
-**Try your own files:** `make try`, then open http://localhost:8080. Each JSON is saved to `json_results/<same name as your file>.json`.
+## The six services
 
-Start here:
-- [`services/ingestion/README.md`](services/ingestion/README.md): run the service, the endpoints, env vars,
-  limits, limitations.
-- [`DECISIONS.md`](DECISIONS.md): every choice, with the reason.
-- [`reports/`](reports/): dataset gap search, coverage matrix, patient-data check, text-layer results,
-  labelling queue, evaluation reports.
-- [`test_results/`](test_results/): visual evidence per milestone (`m2`, `f0_m2` … `f0_m6`).
+| Layer / feature | Service | Port | In one line |
+|---|---|---|---|
+| Layer 0 | [ingestion](services/ingestion/README.md) | 8000 | Any medical file, photo, FHIR, Apple Health, health link or e-mail → structured JSON |
+| Layer 1 | [translator](services/translator/README.md) | 8001 | Explains results and medicines in plain Arabic or English |
+| Layer 1 | [record](services/record/README.md) | 8002 | Many documents → one record: timeline, tests over time, medicine history, FHIR summary |
+| Feature 1 | [scribe](services/scribe/README.md) | 8003 | Audio of a doctor visit → structured visit notes |
+| Layer 2 / Feature 3 | [brief](services/brief/README.md) | 8004 | One-page visit brief PDF with suggested questions; records request letter |
+| Feature 2 | [assistant](services/assistant/README.md) | 8005 | Questions about the record, summary, charts, page search |
+
+## Run it
 
 ```bash
-make setup                         # or: uv sync --extra dataset --extra app --extra eval --extra service --extra datasets
-make datasets                      # synthetic sets + downloads (skips what needs credentials) + manifest
-make test                          # everything runs with no API keys
-make eval-ingestion DRY_RUN=1      # routes + cost estimate, no API calls
-make eval-ingestion YES=1          # real run (needs ANTHROPIC_API_KEY)
+uv sync --extra service --extra brief            # Python 3.11 tools (https://docs.astral.sh/uv/)
+uv run pytest -p no:warnings                     # every test; no keys, no network
+docker compose -f deploy/docker-compose.yml up --build    # all six services on 127.0.0.1:8000-8005
 ```
 
-On macOS without the Xcode command-line tools, `make` is missing. Every target has a `uv run …` equivalent in
-the `Makefile`.
+Each service also runs alone (`make record`, `make brief`, …; see the [Makefile](Makefile)). Settings: each
+service's `.env.example`. `APP_ENV=production` refuses to start with a stand-in provider or a missing key (D141).
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `services/<name>/` | One service each: code, tests, Dockerfile, pinned `requirements.txt`, `.env.example`, README |
+| `medrec/` | Shared code: parsing, catalog of test names, consent, identifier masking, text checks, launch checks |
+| `docs/` | [Index](docs/README.md): integration, frontend, API contracts, designs and specs per layer |
+| `deploy/` | Docker Compose for all six services |
+| `tests/` | Tests across services (launch checks, packaging, contracts) and the evaluation harness |
+| `tools/`, `scripts/` | Evaluation, test patients, sample reports, dataset scripts, API contract export |
+| `dataset/`, `data/`, `config/` | Made-up and public test documents, answer keys, catalog settings |
+| `reports/`, `test_results/` | Research reports, evaluation results and evidence |
+| `DECISIONS.md` | Every decision (D1…), with the reason |
+
+Patient data never goes into git: real test files stay local (git-ignored).
+
+## Before launch
+
+Done by the AI team: the six services, their tests (CI: lint, tests, FHIR validation, image builds), launch
+checks, contracts and guides. Still needed: the final test on the held-back documents (owner's go), the doctor
+review of the brief, assistant and scribe wording, the regulatory adviser (SFDA classification, FDA intended
+use), the lawyer (PDPL transfer basis, request letter), paid model accounts, and the backend and app themselves.

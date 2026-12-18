@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
     PYTHONPATH=/srv:/srv/services/scribe
 
 WORKDIR /srv
-COPY services/scribe/requirements.in services/scribe/requirements.in
-RUN pip install -r services/scribe/requirements.in
+COPY services/scribe/requirements.txt services/scribe/requirements.txt
+RUN pip install -r services/scribe/requirements.txt
 
 COPY medrec/ medrec/
 COPY config/ config/

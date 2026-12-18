@@ -68,3 +68,36 @@ jobs:
 
       - name: Tests (no network, no keys)
         run: uv run pytest -p no:warnings
+
+  images:
+    # Each service image builds from the pinned requirements, starts and answers /health; with APP_ENV=production
+    # and no settings it must refuse to start (fail closed, D141). No keys, no network calls to providers.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {service: ingestion, port: 8000}
+          - {service: translator, port: 8001}
+          - {service: record, port: 8002}
+          - {service: scribe, port: 8003}
+          - {service: brief, port: 8004}
+          - {service: assistant, port: 8005}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -q -f services/${{ matrix.service }}/Dockerfile -t medrec-${{ matrix.service }} .
+      - name: Starts and answers /health (staging, stand-in providers)
+        run: |
+          docker run -d --name svc --read-only --tmpfs /tmp -e APP_ENV=staging \
+            -e INTERNAL_API_KEY=ci-only-internal-key-0123456789abcdef -p ${{ matrix.port }}:${{ matrix.port }} \
+            medrec-${{ matrix.service }}
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:${{ matrix.port }}/health && exit 0; sleep 1; done
+          docker logs svc; exit 1
+      - name: Refuses to start in production without its settings
+        run: |
+          docker run -d --name prod -e APP_ENV=production -p 19000:${{ matrix.port }} medrec-${{ matrix.service }}
+          sleep 15
+          if curl -sf http://127.0.0.1:19000/health; then echo "started without its settings"; exit 1; fi
+          docker logs prod 2>&1 | grep -q "will not start with APP_ENV=production" || { docker logs prod; exit 1; }

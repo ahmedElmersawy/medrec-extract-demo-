@@ -42,6 +42,7 @@ from assistant.schemas import (
 )
 from assistant.summary import summarize
 from medrec import consent as consent_rules
+from medrec import launch
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 API_KEY_HEADER = APIKeyHeader(name="X-Internal-API-Key", auto_error=False, description="Shared internal secret")
@@ -230,7 +231,13 @@ def create_app(settings: Settings | None = None, answerer: Answerer | None = Non
     if settings.internal_api_key is None:
         logs.log.warning("event=config_warning INTERNAL_API_KEY is not set: every /api/v1/ai request returns 401")
 
-    app = FastAPI(title="Health Assistant", version=__version__,
+    problems = launch.key_problems(settings.internal_api_key)
+    if settings.llm_provider == "mock" or fell_back:
+        problems.append("LLM_PROVIDER is mock or has no API key")
+    if settings.embed_provider == "mock" or embed_fell_back:
+        problems.append("EMBED_PROVIDER is mock or has no API key")
+    launch.check("assistant", problems)
+    app = FastAPI(title="Health Assistant", version=__version__, **launch.docs_kwargs(),
                   description="Feature 2: answers a patient's questions about their own record, in Arabic or "
                               "English. Every sentence cites its document and page; safety rules are enforced by "
                               "code. No diagnosis, no judgement of results, no treatment advice.")

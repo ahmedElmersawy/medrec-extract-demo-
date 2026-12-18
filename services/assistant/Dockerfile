@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
     PYTHONPATH=/srv:/srv/services/assistant
 
 WORKDIR /srv
-COPY services/assistant/requirements.in services/assistant/requirements.in
-RUN pip install -r services/assistant/requirements.in
+COPY services/assistant/requirements.txt services/assistant/requirements.txt
+RUN pip install -r services/assistant/requirements.txt
 
 COPY medrec/ medrec/
 COPY config/ config/

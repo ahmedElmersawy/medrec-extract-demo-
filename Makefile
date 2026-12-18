@@ -37,6 +37,20 @@ service-requirements:  ## re-pin services/ingestion/requirements*.txt to the ver
 	cd services/ingestion && $(UV) pip compile requirements-dev.in --python-version 3.11 --python-platform x86_64-manylinux_2_28 -c ../../.lock-constraints.tmp --no-header --no-annotate -q -o requirements-dev.txt
 	rm -f .lock-constraints.tmp
 
+requirements:  ## pin every service's requirements.txt to uv.lock (Python 3.11 / linux); the images install these
+	$(MAKE) service-requirements
+	$(UV) export --frozen --no-hashes --all-extras --no-emit-project --format requirements-txt > .lock-constraints.tmp
+	for s in record scribe brief assistant translator; do \
+	  (cd services/$$s && $(UV) pip compile requirements.in --python-version 3.11 --python-platform x86_64-manylinux_2_28 -c ../../.lock-constraints.tmp --no-header --no-annotate -q -o requirements.txt) || exit 1; \
+	done
+	rm -f .lock-constraints.tmp
+
+up:  ## all six services in Docker on 127.0.0.1:8000-8005 (deploy/docker-compose.yml)
+	docker compose -f deploy/docker-compose.yml up --build
+
+contracts:  ## re-write docs/api/*.json after an API change (a test fails when they are out of date)
+	$(UV) run python tools/export_openapi.py
+
 service-docker:
 	cd services/ingestion && docker compose up --build
 

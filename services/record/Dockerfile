@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
     PYTHONPATH=/srv:/srv/services/record
 
 WORKDIR /srv
-COPY services/record/requirements.in services/record/requirements.in
-RUN pip install -r services/record/requirements.in
+COPY services/record/requirements.txt services/record/requirements.txt
+RUN pip install -r services/record/requirements.txt
 
 COPY medrec/ medrec/
 COPY config/ config/

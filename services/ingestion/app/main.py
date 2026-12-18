@@ -18,6 +18,7 @@ from app.router import api
 from app.schemas import HealthResponse
 from app.services.llm import build_provider
 from app.services.llm.base import LLMProvider
+from medrec import launch
 
 MULTIPART_OVERHEAD = 256 * 1024
 
@@ -41,7 +42,13 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     # Zero disk retention: keep multipart files in memory up to the body cap (default spills >1 MB to disk).
     MultiPartParser.spool_max_size = max_body + 1
 
-    app = FastAPI(title="AI Document Ingestion Microservice", version=__version__,
+    problems = launch.key_problems(settings.internal_api_key)
+    if choice.name == "mock" or choice.fell_back_to_mock:
+        problems.append("LLM_PROVIDER is mock or has no API key")
+    if settings.mock_fixtures_dir is not None:
+        problems.append("MOCK_FIXTURES_DIR is set")
+    launch.check("ingestion", problems)
+    app = FastAPI(title="AI Document Ingestion Microservice", version=__version__, **launch.docs_kwargs(),
                   description="Feature 0 MVP: extraction only (no diagnosis, no normal/abnormal judgement, "
                               "no summaries). Not for clinical use.")
     app.state.settings = settings

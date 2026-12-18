@@ -1,10 +1,21 @@
-# Allowlist: the build context is the repo root (the service imports `medrec`), so exclude
-# everything and add back only what the ingestion image needs. This keeps .env, data/
+# Allowlist: the build context is the repo root (the services import `medrec`), so exclude
+# everything and add back only what the six images need. This keeps .env, data/
 # (incl. data/private and data/external), .venv and test_results out of every image.
 *
 !medrec/
 !config/
 !services/ingestion/app/
 !services/ingestion/requirements.txt
+!services/translator/translator/
+!services/translator/requirements.txt
+!services/record/record/
+!services/record/requirements.txt
+!services/scribe/scribe/
+!services/scribe/requirements.txt
+!services/brief/brief/
+!services/brief/requirements.txt
+!services/assistant/assistant/
+!services/assistant/requirements.txt
 **/__pycache__
 **/*.pyc
+**/.env

@@ -1,0 +1,2153 @@
+{
+ "components": {
+  "schemas": {
+   "Chart": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "test",
+       "vital"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/ChartPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The range printed with the latest result, as printed.",
+      "title": "Reference Range"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "kind",
+     "name",
+     "unit",
+     "reference_range",
+     "points"
+    ],
+    "title": "Chart",
+    "type": "object"
+   },
+   "ChartPoint": {
+    "additionalProperties": false,
+    "properties": {
+     "citations": {
+      "description": "The numbers n of the citations for this point.",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The flag printed on the report, if any.",
+      "title": "Flag"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The value as a number, for drawing; null when it is not one (\"< 5\", \"negative\"): the point is listed but not drawn.",
+      "title": "Number"
+     },
+     "value": {
+      "description": "As printed.",
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "value",
+     "number",
+     "citations"
+    ],
+    "title": "ChartPoint",
+    "type": "object"
+   },
+   "ChatRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "history": {
+      "description": "Up to the last 6 turns of this chat, oldest first.",
+      "items": {
+       "$ref": "#/components/schemas/Turn"
+      },
+      "maxItems": 6,
+      "title": "History",
+      "type": "array"
+     },
+     "language": {
+      "description": "The language of the answer.",
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "passages": {
+      "description": "Up to 8 page-text chunks the backend found for this patient's question in its own index, best first. A passage whose user_id differs from the request's (or sent without a user_id) is dropped and the answer carries the warning passage_dropped.",
+      "items": {
+       "$ref": "#/components/schemas/Passage"
+      },
+      "maxItems": 8,
+      "title": "Passages",
+      "type": "array"
+     },
+     "question": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "record": {
+      "$ref": "#/components/schemas/InRecord",
+      "description": "The patient's record, as the record service returned it."
+     },
+     "user_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:@-]+$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The patient's id in the backend. Needed with passages.",
+      "title": "User Id"
+     }
+    },
+    "required": [
+     "question",
+     "language",
+     "record"
+    ],
+    "title": "ChatRequest",
+    "type": "object"
+   },
+   "ChatResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "answer": {
+      "description": "Plain text. Citation numbers [n] are added by code after each sentence.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "answer_type": {
+      "description": "from_record: answered from the record, every sentence cited (also the record summary and charts). not_in_record: the record does not say. needs_doctor: a question only a doctor (or pharmacist) can answer (what a result means, diagnosis, treatment, doses, side effects): a fixed sentence saying so, plus what the documents say about the test or medicine named, written by code and cited. chat: small talk or a request the app cannot do (book an appointment), a fixed reply. urgent: danger words, fixed urgent-care message (checked by code before anything else). unavailable: no checked answer (no consent, model failed, or the answer failed a safety check).",
+      "enum": [
+       "from_record",
+       "not_in_record",
+       "needs_doctor",
+       "chat",
+       "urgent",
+       "unavailable"
+      ],
+      "title": "Answer Type",
+      "type": "string"
+     },
+     "chart": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Chart"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the patient asked for a graph or how a result changed: the results of one test (or one vital), oldest first, chosen by code from the record. The app draws it; the answer text lists the same points."
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "language": {
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "medical_disclaimer": {
+      "title": "Medical Disclaimer",
+      "type": "string"
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelInfo"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "warnings": {
+      "description": "e.g. source_needs_review, record_cut, no_patient_consent.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "language",
+     "answer_type",
+     "answer",
+     "citations",
+     "warnings",
+     "medical_disclaimer",
+     "model"
+    ],
+    "title": "ChatResponse",
+    "type": "object"
+   },
+   "Chunk": {
+    "additionalProperties": false,
+    "properties": {
+     "chunk_id": {
+      "description": "document_id:p<page>:<n>, stable for the same input.",
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "embedding": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Embedding",
+      "type": "array"
+     },
+     "n": {
+      "description": "Position of the chunk on its page, from 1.",
+      "title": "N",
+      "type": "integer"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "description": "The page text of this chunk, unchanged (the embedding was made from it with names and ID numbers masked).",
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "user_id": {
+      "title": "User Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "user_id",
+     "document_id",
+     "page",
+     "n",
+     "date",
+     "title",
+     "text",
+     "embedding"
+    ],
+    "title": "Chunk",
+    "type": "object"
+   },
+   "Citation": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The document's date (ISO), or null when it has none.",
+      "title": "Date"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     },
+     "n": {
+      "description": "The number shown in the answer as [n].",
+      "title": "N",
+      "type": "integer"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The page the fact was read from, when known.",
+      "title": "Page"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The title the backend gave the page text, for page-text facts.",
+      "title": "Title"
+     }
+    },
+    "required": [
+     "n",
+     "document_id",
+     "document_type",
+     "organization",
+     "date",
+     "page"
+    ],
+    "title": "Citation",
+    "type": "object"
+   },
+   "EmbedQueryRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "question": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "EmbedQueryRequest",
+    "type": "object"
+   },
+   "EmbedQueryResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "embedding": {
+      "$ref": "#/components/schemas/EmbeddingInfo"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "vector": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Vector",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "embedding",
+     "vector"
+    ],
+    "title": "EmbedQueryResponse",
+    "type": "object"
+   },
+   "EmbeddingInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "dims": {
+      "title": "Dims",
+      "type": "integer"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "model",
+     "dims"
+    ],
+    "title": "EmbeddingInfo",
+    "type": "object"
+   },
+   "ErrorResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "error_code": {
+      "title": "Error Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "error",
+      "default": "error",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error_code",
+     "message",
+     "request_id"
+    ],
+    "title": "ErrorResponse",
+    "type": "object"
+   },
+   "HealthResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "embedding": {
+      "$ref": "#/components/schemas/EmbeddingInfo"
+     },
+     "embedding_fallback_to_mock": {
+      "title": "Embedding Fallback To Mock",
+      "type": "boolean"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "provider_fallback_to_mock": {
+      "title": "Provider Fallback To Mock",
+      "type": "boolean"
+     },
+     "region": {
+      "description": "The deployment's region (REGION): SA, AE or US. It sets the emergency numbers.",
+      "title": "Region",
+      "type": "string"
+     },
+     "status": {
+      "const": "ok",
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "region",
+     "provider",
+     "model",
+     "provider_fallback_to_mock",
+     "embedding",
+     "embedding_fallback_to_mock"
+    ],
+    "title": "HealthResponse",
+    "type": "object"
+   },
+   "InAllergy": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clinical Status"
+     },
+     "criticality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criticality"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/InPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "reactions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reactions"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "substance": {
+      "title": "Substance",
+      "type": "string"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "substance"
+    ],
+    "title": "InAllergy",
+    "type": "object"
+   },
+   "InChange": {
+    "properties": {
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     },
+     "difference": {
+      "title": "Difference",
+      "type": "string"
+     },
+     "from_date": {
+      "title": "From Date",
+      "type": "string"
+     },
+     "from_value": {
+      "title": "From Value",
+      "type": "string"
+     },
+     "percent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Percent"
+     },
+     "to_date": {
+      "title": "To Date",
+      "type": "string"
+     },
+     "to_value": {
+      "title": "To Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_date",
+     "to_date",
+     "from_value",
+     "to_value",
+     "difference"
+    ],
+    "title": "InChange",
+    "type": "object"
+   },
+   "InCondition": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "clinical_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clinical Status"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "onset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onset"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/InPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "recorded_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recorded At"
+     },
+     "verification_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Status"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "InCondition",
+    "type": "object"
+   },
+   "InDocument": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     },
+     "needs_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needs Review"
+     },
+     "organization": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Organization"
+     }
+    },
+    "required": [
+     "document_id"
+    ],
+    "title": "InDocument",
+    "type": "object"
+   },
+   "InMedEntry": {
+    "properties": {
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "dosage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dosage"
+     },
+     "duration": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "first_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Seen"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency"
+     },
+     "instructions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instructions"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/InPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     }
+    },
+    "title": "InMedEntry",
+    "type": "object"
+   },
+   "InMedication": {
+    "properties": {
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/InMedEntry"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "InMedication",
+    "type": "object"
+   },
+   "InPage": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     }
+    },
+    "required": [
+     "document_id"
+    ],
+    "title": "InPage",
+    "type": "object"
+   },
+   "InPoint": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/InPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "InPoint",
+    "type": "object"
+   },
+   "InReading": {
+    "properties": {
+     "document_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+     },
+     "measured_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured At"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "title": "InReading",
+    "type": "object"
+   },
+   "InRecord": {
+    "properties": {
+     "allergies": {
+      "items": {
+       "$ref": "#/components/schemas/InAllergy"
+      },
+      "title": "Allergies",
+      "type": "array"
+     },
+     "conditions": {
+      "items": {
+       "$ref": "#/components/schemas/InCondition"
+      },
+      "title": "Conditions",
+      "type": "array"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/InDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "medications": {
+      "items": {
+       "$ref": "#/components/schemas/InMedication"
+      },
+      "title": "Medications",
+      "type": "array"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/InTest"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "vitals": {
+      "items": {
+       "$ref": "#/components/schemas/InVital"
+      },
+      "title": "Vitals",
+      "type": "array"
+     }
+    },
+    "title": "InRecord",
+    "type": "object"
+   },
+   "InTest": {
+    "properties": {
+     "change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InChange"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Other Names",
+      "type": "array"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/InPoint"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "InTest",
+    "type": "object"
+   },
+   "InVital": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "readings": {
+      "items": {
+       "$ref": "#/components/schemas/InReading"
+      },
+      "title": "Readings",
+      "type": "array"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "InVital",
+    "type": "object"
+   },
+   "IndexPagesRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The document's date (ISO), copied to every chunk.",
+      "title": "Date"
+     },
+     "document_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Document Id",
+      "type": "string"
+     },
+     "pages": {
+      "description": "The document's page texts (Layer 0 v1.1 page_texts). Only free text needs indexing: the record already holds every result, medicine, allergy and condition.",
+      "items": {
+       "$ref": "#/components/schemas/PageText"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "e.g. 'Chest X-ray report', copied to every chunk.",
+      "title": "Title"
+     },
+     "user_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:@-]+$",
+      "title": "User Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "user_id",
+     "document_id",
+     "pages"
+    ],
+    "title": "IndexPagesRequest",
+    "type": "object"
+   },
+   "IndexPagesResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "chunks": {
+      "items": {
+       "$ref": "#/components/schemas/Chunk"
+      },
+      "title": "Chunks",
+      "type": "array"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "embedding": {
+      "$ref": "#/components/schemas/EmbeddingInfo"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "user_id": {
+      "title": "User Id",
+      "type": "string"
+     },
+     "warnings": {
+      "description": "e.g. empty_pages, too_many_chunks.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "user_id",
+     "document_id",
+     "embedding",
+     "chunks",
+     "warnings"
+    ],
+    "title": "IndexPagesResponse",
+    "type": "object"
+   },
+   "ModelInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "model"
+    ],
+    "title": "ModelInfo",
+    "type": "object"
+   },
+   "PageText": {
+    "additionalProperties": false,
+    "properties": {
+     "page": {
+      "maximum": 2000.0,
+      "minimum": 1.0,
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "maxLength": 30000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "text"
+    ],
+    "title": "PageText",
+    "type": "object"
+   },
+   "Passage": {
+    "description": "A page-text chunk the backend found for this patient in its own index (from /rag/index-pages).",
+    "properties": {
+     "chunk_id": {
+      "maxLength": 300,
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "user_id": {
+      "description": "Must equal the request's user_id; otherwise the passage is dropped.",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:@-]+$",
+      "title": "User Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "user_id",
+     "document_id",
+     "text"
+    ],
+    "title": "Passage",
+    "type": "object"
+   },
+   "RecordSummaryRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "language": {
+      "description": "The language of the summary.",
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "record": {
+      "$ref": "#/components/schemas/InRecord",
+      "description": "The patient's record, as the record service returned it."
+     }
+    },
+    "required": [
+     "language",
+     "record"
+    ],
+    "title": "RecordSummaryRequest",
+    "type": "object"
+   },
+   "RecordSummaryResponse": {
+    "additionalProperties": false,
+    "properties": {
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "language": {
+      "enum": [
+       "ar",
+       "en"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "medical_disclaimer": {
+      "title": "Medical Disclaimer",
+      "type": "string"
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelInfo"
+     },
+     "request_id": {
+      "title": "Request Id",
+      "type": "string"
+     },
+     "sections": {
+      "description": "In this order when present: overview, allergies, conditions, medicines, tests, vitals.",
+      "items": {
+       "$ref": "#/components/schemas/SummarySection"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "status": {
+      "const": "success",
+      "default": "success",
+      "title": "Status",
+      "type": "string"
+     },
+     "summary": {
+      "description": "All sections as plain text, citation numbers [n] after each sentence.",
+      "title": "Summary",
+      "type": "string"
+     },
+     "summary_type": {
+      "description": "ai: worded by the model and every sentence checked by code. code: written by code from fixed templates (no AI consent, the model failed, or its wording failed a check). empty: the record has no documents.",
+      "enum": [
+       "ai",
+       "code",
+       "empty"
+      ],
+      "title": "Summary Type",
+      "type": "string"
+     },
+     "warnings": {
+      "description": "e.g. summary_cut, source_needs_review, no_patient_consent, ai_unavailable, summary_failed_checks.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "request_id",
+     "language",
+     "summary_type",
+     "sections",
+     "summary",
+     "citations",
+     "warnings",
+     "medical_disclaimer",
+     "model"
+    ],
+    "title": "RecordSummaryResponse",
+    "type": "object"
+   },
+   "SummarySection": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "overview",
+       "allergies",
+       "conditions",
+       "medicines",
+       "tests",
+       "vitals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "sentences": {
+      "items": {
+       "$ref": "#/components/schemas/SummarySentence"
+      },
+      "title": "Sentences",
+      "type": "array"
+     },
+     "title": {
+      "description": "Fixed title in the summary's language.",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "sentences"
+    ],
+    "title": "SummarySection",
+    "type": "object"
+   },
+   "SummarySentence": {
+    "additionalProperties": false,
+    "properties": {
+     "citations": {
+      "description": "The numbers n of the citations this sentence rests on.",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "text": {
+      "description": "Plain text, without citation marks.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "citations"
+    ],
+    "title": "SummarySentence",
+    "type": "object"
+   },
+   "Turn": {
+    "additionalProperties": false,
+    "description": "An earlier turn of this chat, sent by the backend (which stores the chat). Only helps the model read a\nfollow-up question; never a source of facts.",
+    "properties": {
+     "role": {
+      "enum": [
+       "patient",
+       "assistant"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 2000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "text"
+    ],
+    "title": "Turn",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "APIKeyHeader": {
+    "description": "Shared internal secret",
+    "in": "header",
+    "name": "X-Internal-API-Key",
+    "type": "apiKey"
+   }
+  }
+ },
+ "info": {
+  "description": "Feature 2: answers a patient's questions about their own record, in Arabic or English. Every sentence cites its document and page; safety rules are enforced by code. No diagnosis, no judgement of results, no treatment advice.",
+  "title": "Health Assistant",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/ai/chat": {
+   "post": {
+    "operationId": "chat_endpoint_api_v1_ai_chat_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. An AI answer needs 'ai' (and 'abroad' while the provider is outside the patient's country).",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON, e.g. 'store,ai,abroad'. An AI answer needs 'ai' (and 'abroad' while the provider is outside the patient's country).",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Chat Endpoint",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/api/v1/ai/rag/embed-query": {
+   "post": {
+    "description": "The question as a vector, made by the same model as the chunks, for the backend's search.",
+    "operationId": "embed_query_api_v1_ai_rag_embed_query_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' (and 'abroad' while it is outside the patient's country); the mock needs none.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' (and 'abroad' while it is outside the patient's country); the mock needs none.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmbedQueryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmbedQueryResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Embed Query",
+    "tags": [
+     "page search"
+    ]
+   }
+  },
+  "/api/v1/ai/rag/index-pages": {
+   "post": {
+    "description": "Cuts one document's page texts into chunks and embeds them. Stores nothing: the backend saves the chunks\nwith the user_id on every row, searches them with WHERE user_id = :current_user (assistant/search.py), and\nsends the best ones to /chat as passages.",
+    "operationId": "index_pages_api_v1_ai_rag_index_pages_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' (and 'abroad' while it is outside the patient's country); the mock needs none.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON. Text goes to the embedding provider only with 'ai' (and 'abroad' while it is outside the patient's country); the mock needs none.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IndexPagesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IndexPagesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "502": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Gateway"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Index Pages",
+    "tags": [
+     "page search"
+    ]
+   }
+  },
+  "/api/v1/ai/record-summary": {
+   "post": {
+    "description": "A plain-language summary of the whole record, in sections, every sentence cited. Code chooses the facts;\nthe model only words them and every sentence is checked. Without AI consent, or when the model's wording\nfails a check, the summary is written by code (summary_type 'code'). Stores nothing.",
+    "operationId": "record_summary_api_v1_ai_record_summary_post",
+    "parameters": [
+     {
+      "description": "The patient's consent switches that are ON. The model words the summary only with 'ai' (and 'abroad' while the provider is outside the patient's country); otherwise code writes it.",
+      "in": "header",
+      "name": "X-Patient-Consent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The patient's consent switches that are ON. The model words the summary only with 'ai' (and 'abroad' while the provider is outside the patient's country); otherwise code writes it.",
+       "title": "X-Patient-Consent"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordSummaryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordSummaryResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Entity"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     }
+    },
+    "security": [
+     {
+      "APIKeyHeader": []
+     }
+    ],
+    "summary": "Record Summary",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "health"
+    ]
+   }
+  }
+ }
+}

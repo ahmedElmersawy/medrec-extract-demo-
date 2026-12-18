@@ -1,0 +1,56 @@
+# All six AI services, for the backend team and staging. From the repo root:
+#   for s in ingestion translator record scribe brief assistant; do cp services/$s/.env.example services/$s/.env; done
+#   (fill INTERNAL_API_KEY, the same 32+ character secret in every .env, and the provider keys)
+#   docker compose -f deploy/docker-compose.yml up --build
+# Only the backend may reach these ports: never publish them to the internet. See docs/INTEGRATION.md.
+x-hardened: &hardened
+  # Zero disk retention: read-only file system, /tmp a small RAM disk; no privileges.
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+  environment:
+    APP_ENV: ${APP_ENV:-staging}
+
+services:
+  ingestion:     # Layer 0: documents, photos, FHIR, Apple Health, health links -> structured JSON
+    <<: *hardened
+    build: {context: .., dockerfile: services/ingestion/Dockerfile}
+    image: medrec-ingestion:local
+    ports: ["127.0.0.1:8000:8000"]
+    env_file: [{path: ../services/ingestion/.env, required: false}]
+    environment: {APP_ENV: "${APP_ENV:-staging}", CACHE_ENABLED: "false"}
+  translator:    # Layer 1: plain-language explanation of results and medicines
+    <<: *hardened
+    build: {context: .., dockerfile: services/translator/Dockerfile}
+    image: medrec-translator:local
+    ports: ["127.0.0.1:8001:8001"]
+    env_file: [{path: ../services/translator/.env, required: false}]
+  record:        # Layer 1: one patient record and timeline from many documents
+    <<: *hardened
+    build: {context: .., dockerfile: services/record/Dockerfile}
+    image: medrec-record:local
+    ports: ["127.0.0.1:8002:8002"]
+    env_file: [{path: ../services/record/.env, required: false}]
+  scribe:        # Feature 1: visit audio -> structured visit notes
+    <<: *hardened
+    build: {context: .., dockerfile: services/scribe/Dockerfile}
+    image: medrec-scribe:local
+    ports: ["127.0.0.1:8003:8003"]
+    env_file: [{path: ../services/scribe/.env, required: false}]
+  brief:         # Layer 2 / Feature 3: one-page visit brief PDF, records request letter
+    <<: *hardened
+    build: {context: .., dockerfile: services/brief/Dockerfile}
+    image: medrec-brief:local
+    ports: ["127.0.0.1:8004:8004"]
+    env_file: [{path: ../services/brief/.env, required: false}]
+  assistant:     # Feature 2: questions about the record, summary, charts, page search
+    <<: *hardened
+    build: {context: .., dockerfile: services/assistant/Dockerfile}
+    image: medrec-assistant:local
+    ports: ["127.0.0.1:8005:8005"]
+    env_file: [{path: ../services/assistant/.env, required: false}]
