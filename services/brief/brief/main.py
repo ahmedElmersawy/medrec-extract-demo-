@@ -31,11 +31,16 @@ from brief.letter import LetterRequest, LetterResponse
 from brief.letter import render as render_letter
 from brief.pdf import render
 from brief.schemas import (
+    BriefContent,
+    BriefSections,
     ErrorResponse,
     HealthResponse,
+    Suggestion,
     VisitBriefRequest,
     VisitBriefResponse,
+    WindowOut,
 )
+from brief.suggest import gemini_writer, mock_writer, suggest
 from brief.translate import translator
 from medrec import consent as consent_rules
 
@@ -106,17 +111,72 @@ def require_internal_key(request: Request, given: str | None = Depends(API_KEY_H
         raise ServiceError("unauthorized", "Missing or invalid X-Internal-API-Key.")
 
 
+def _writer(settings: Settings, consent: frozenset[str], period: str):
+    """The model that writes suggested questions, or None (code questions). Fail closed: no paid key or no consent,
+    no model."""
+    if settings.questions_provider == "mock":
+        return mock_writer
+    if settings.questions_provider != "gemini" or not settings.translate_paid_key:
+        return None
+    if consent_rules.missing_for_ai(consent, settings.ai_provider_abroad):
+        return None
+    return gemini_writer(settings, period)
+
+
+def _vu(value: str | None, unit: str | None) -> str:
+    return f"{value} {unit}".strip() if value and unit else (value or "–")
+
+
+def sections(c: BriefContent) -> BriefSections:
+    """Short lines for the app's preview, written by code from the content (English labels, values as printed)."""
+    p1 = c.page1
+    ac = [f"Allergies (patient): {c.allergies.original}" if c.allergies else "Allergies (patient): not given",
+          f"Conditions (patient): {c.conditions.original}" if c.conditions else "Conditions (patient): not given"]
+    ac += [f"{r.kind.capitalize()} in documents: {r.name}" for r in p1.recorded]
+    meds = [" ".join(x for x in (m.name, m.dosage, m.frequency) if x) for m in p1.confirmed_medications]
+    meds += [f"{x} (added by the patient)" for x in p1.other_medications]
+    meds += [" ".join(x for x in (m.name, m.dosage, m.frequency) if x) + " (in documents, not confirmed)"
+             for m in p1.unconfirmed_medications]
+    labs = []
+    for r in p1.tests:
+        line = f"{r.name}: {_vu(r.value, r.unit)} ({r.date or 'no date'}"
+        if r.previous_value:
+            line += f"; previous {_vu(r.previous_value, r.unit)} on {r.previous_date or 'no date'}"
+        line += ")"
+        if r.flag:
+            line += f' flag "{r.flag}"'
+        labs.append(line)
+    qs = [" / ".join(x for x in (q.en, q.ar) if x) for q in c.suggestions]
+    return BriefSections(allergies_and_conditions=ac, active_medications=meds, recent_key_labs=labs,
+                         suggested_questions_for_doctor=qs)
+
+
 def make_brief(body: VisitBriefRequest, settings: Settings, request_id: str,
-               consent: frozenset[str] = frozenset()) -> VisitBriefResponse:
+               consent: frozenset[str] = frozenset(), today: date | None = None) -> VisitBriefResponse:
     """Content + PDF. Also used by the team test page. Without the patient's consent to AI processing (and to
-    transfer abroad), the brief is still made, without translating the patient's text."""
+    transfer abroad), the brief is still made, without translating the patient's text and with code questions."""
     t0 = time.perf_counter()
-    as_of = body.options.as_of or date.today()
+    today = today or date.today()
+    as_of = body.options.as_of or today
     allowed = settings.translate_provider != "gemini" or not consent_rules.missing_for_ai(
         consent, settings.ai_provider_abroad)  # off / mock send nothing anywhere
     tr = translator(settings, body.options.translate and allowed,
                     known=[body.patient.name] if body.patient.name else [])
-    content = build_brief(body, as_of=as_of, translate=tr)
+    content = build_brief(body, as_of=as_of, translate=tr, today=today)
+    approved = body.patient.approved_suggestions
+    source = "none"
+    if approved is not None:  # final: the patient's choice, no model call
+        content.suggestions = [Suggestion(en=(a.en or "").strip() or None, ar=(a.ar or "").strip() or None,
+                                          source="patient") for a in approved if (a.en or "").strip()
+                               or (a.ar or "").strip()]
+        content.suggestions_approved = True
+        source = "patient"
+    elif body.options.suggest_questions:
+        period = f"{content.period_from} to {content.as_of}"
+        w = _writer(settings, consent, period)
+        content.suggestions = suggest(content, w)
+        source = "model" if w is not None else "code"
+    stage = "preview" if content.suggestions and not content.suggestions_approved else "final"
     pdf, pages, content = render(content, settings.font_regular, settings.font_bold)
     p1 = content.page1
     logs.event("brief_built", request_id=request_id, n_documents=len(content.appendix.documents),
@@ -124,9 +184,15 @@ def make_brief(body: VisitBriefRequest, settings: Settings, request_id: str,
                n_vitals=len(p1.vitals), n_visits=len(content.appendix.visits), n_checks=len(content.appendix.checks),
                n_pages=pages, language=content.language,
                translated=sum(1 for x in content.patient_text if x.translation),
-               duration_ms=round((time.perf_counter() - t0) * 1000))
-    return VisitBriefResponse(request_id=request_id, content=content, pdf_base64=base64.b64encode(pdf).decode(),
-                              pages=pages)
+               window_days=(date.fromisoformat(content.as_of) - date.fromisoformat(content.period_from)).days,
+               n_suggested=len(content.suggestions), n_suggested_ai=sum(q.source == "ai" for q in content.suggestions),
+               suggest_source=source, stage=stage, duration_ms=round((time.perf_counter() - t0) * 1000))
+    window = WindowOut(start_date=content.period_from, end_date=content.as_of, label=content.period_label_en,
+                       label_ar=content.period_label_ar)
+    return VisitBriefResponse(request_id=request_id, stage=stage, time_window=window, language=content.language,
+                              brief_sections=sections(content), suggested_questions=content.suggestions,
+                              content=content, pdf_base64=base64.b64encode(pdf).decode(), pages=pages,
+                              page_count=pages)
 
 
 api = APIRouter(prefix="/api/v1/ai", dependencies=[Depends(require_internal_key)])

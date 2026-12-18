@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Lang = Literal["en", "ar", "both"]
 
@@ -130,6 +130,13 @@ class InRecord(_In):
 
 # ---------- input: what the patient typed ----------
 
+
+class ApprovedSuggestion(_In):
+    en: str | None = Field(default=None, max_length=300)
+    ar: str | None = Field(default=None, max_length=300)
+    source: Literal["ai", "code", "patient"] = "patient"
+
+
 class PatientInput(_In):
     reason: str | None = Field(default=None, max_length=500, description="Why the patient is going to the doctor.")
     symptoms: str | None = Field(default=None, max_length=500)
@@ -146,6 +153,10 @@ class PatientInput(_In):
     hidden_tests: list[str] = Field(default_factory=list, max_length=500, description="test_key values to leave out.")
     name: str | None = Field(default=None, max_length=100)
     age: str | None = Field(default=None, max_length=20)
+    approved_suggestions: list[ApprovedSuggestion] | None = Field(default=None, max_length=4, description=(
+        "The suggested questions the patient kept (as returned in `suggested_questions`, possibly edited). "
+        "Given (even empty): the final brief, made with these and no model call. Missing: a preview with new "
+        "suggestions."))
 
 
 # ---------- input: earlier recorded visits the patient picked (Feature 1 results) ----------
@@ -173,8 +184,30 @@ class InVisit(_In):
     ordered_tests: list[InVisitTest] = Field(default_factory=list)
 
 
+class TimeWindow(_In):
+    start_date: date
+    end_date: date
+
+    @model_validator(mode="after")
+    def _order(self) -> TimeWindow:
+        if self.start_date > self.end_date:
+            raise ValueError("start_date is after end_date")
+        if (self.end_date - self.start_date).days > 3660:
+            raise ValueError("the window is longer than 10 years")
+        return self
+
+
 class BriefOptions(_In):
-    language: Lang = "both"
+    language: Lang = Field(default="both", description="en, ar or both ('ar-en' and 'en-ar' mean both).")
+    time_window: TimeWindow | None = Field(default=None, description=(
+        "The dates the patient picked (last 7, 30, 60 days or custom). Replaces as_of and period_months: the brief "
+        "date is end_date, and results, medicines and vital signs are those dated inside the window."))
+    one_page: bool = Field(default=True, description=(
+        "One page, no appendix (the spec). The rest of the record stays in `content.appendix` for the app. "
+        "false: page 1 plus the printed appendix."))
+    suggest_questions: bool = Field(default=True, description=(
+        "Suggest 3-4 questions for the doctor (code, or the model when the service allows it and the patient "
+        "consented). Shown in the preview for the patient to approve."))
     as_of: date | None = Field(default=None, description="The brief date. Default: today.")
     period_months: int = Field(default=12, ge=1, le=120)
     max_tests: int = Field(default=10, ge=1, le=15, description="Most tests on page 1. All are in the appendix.")
@@ -183,6 +216,11 @@ class BriefOptions(_In):
     show_recorded_allergies_conditions: bool = Field(default=False, description=(
         "DRAFT, off by default (D128): also show the allergies and conditions found in the documents, in their own "
         "section, apart from what the patient typed. For the doctor review; not for patients until approved."))
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _both(cls, v: object) -> object:
+        return "both" if isinstance(v, str) and v.lower() in ("ar-en", "en-ar") else v
 
 
 class VisitBriefRequest(_In):
@@ -299,6 +337,7 @@ class Page1(_Out):
     more_recorded: int = Field(default=0, description="Recorded conditions not on page 1 (see the appendix).")
     more_recorded_allergies: int = Field(default=0, description=(
         "Recorded allergies not on page 1: only when the patient's own text leaves no room (last resort)."))
+    more_suggestions: int = Field(default=0, description="Suggested questions not on page 1 (last resort).")
     translations_in_appendix: bool = Field(default=False, description=(
         "True when the translations of the patient's text did not fit on page 1: page 1 shows the patient's "
         "original words only and the appendix shows them with their translations."))
@@ -330,11 +369,26 @@ class Appendix(_Out):
                                                                           "(draft option; empty when off).")
 
 
+class Suggestion(_Out):
+    en: str | None = None
+    ar: str | None = None
+    source: Literal["ai", "code", "patient"] = Field(description=(
+        "ai: written by the model and checked by code; code: a fixed sentence filled from the facts; patient: "
+        "approved (possibly edited) by the patient."))
+    about: list[str] = Field(default_factory=list, description="Tests or medicines the question is about.")
+
+
 class BriefContent(_Out):
     language: Lang
     as_of: str
     period_from: str
-    period_months: int
+    period_months: int | None = Field(description="null when the patient picked the dates (time_window).")
+    period_label_en: str = ""
+    period_label_ar: str = ""
+    one_page: bool = True
+    suggestions: list[Suggestion] = Field(default_factory=list, description=(
+        "Questions on the brief: suggested (preview) or approved by the patient (final)."))
+    suggestions_approved: bool = False
     name: str | None
     age: str | None
     patient_text: list[PatientText]
@@ -344,14 +398,37 @@ class BriefContent(_Out):
     appendix: Appendix
 
 
+class WindowOut(_Out):
+    start_date: str
+    end_date: str
+    label: str
+    label_ar: str
+
+
+class BriefSections(_Out):
+    """The brief in short lines, for the app's preview screen. Written by code from `content`; values as printed."""
+    allergies_and_conditions: list[str]
+    active_medications: list[str]
+    recent_key_labs: list[str]
+    suggested_questions_for_doctor: list[str]
+
+
 class VisitBriefResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
+    stage: Literal["preview", "final"] = Field(description=(
+        "preview: new suggested questions the patient has not approved; the PDF says so. The app shows the "
+        "preview, then calls again with patient.approved_suggestions for the final PDF to download or share."))
+    time_window: WindowOut
+    language: Lang
+    brief_sections: BriefSections
+    suggested_questions: list[Suggestion]
     notice: str = ("Organised from the patient's documents. Values copied as printed; not compared with reference "
                    "ranges. Not medical advice.")
     content: BriefContent
     pdf_base64: str
     pages: int
+    page_count: int
 
 
 class ErrorResponse(_Out):

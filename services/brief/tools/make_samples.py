@@ -46,6 +46,19 @@ def main() -> None:
         f = a.out / f"draft_recorded_allergies_conditions_{lang}.pdf"
         f.write_bytes(pdf)
         print(f"{f.name}: {pages} pages")
+    # Feature 3 (D139-D140): one page, last 30 days, suggested questions (preview) for the doctor review
+    import base64
+
+    from brief.config import Settings
+    from brief.main import make_brief
+    from test_window_questions import W
+    for lang in ("en", "ar", "both"):
+        req = request_for(W, language=lang, one_page=True, suggest_questions=True,
+                          time_window={"start_date": "2026-11-12", "end_date": "2026-12-12"})
+        out = make_brief(req, Settings(_env_file=None), "samples", today=AS_OF_DATE)
+        f = a.out / f"f3_one_page_last_30_days_{lang}.pdf"
+        f.write_bytes(base64.b64decode(out.pdf_base64))
+        print(f"{f.name}: {out.page_count} page, {len(out.suggested_questions)} suggested questions")
 
 
 if __name__ == "__main__":

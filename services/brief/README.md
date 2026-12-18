@@ -1,15 +1,17 @@
 # Layer 2: Doctor visit brief
 
-Before a doctor visit the patient taps "Prepare for my visit". This service turns the patient's Layer 1 record and
-what the patient typed into a short brief for the doctor: page 1 is the summary (reason for the visit, questions,
-medicines, recent results with the change over time, vital signs, points to check); the appendix holds every
-result, medicine, vital reading, the earlier visits the patient picked and the numbered list of documents.
+Before a doctor visit the patient taps "Prepare for my visit" and picks the dates (last 7, 30, 60 days or custom).
+This service turns the patient's Layer 1 record and what the patient typed into a **one-page** brief for the doctor
+(Feature 3, D139-D140): reason for the visit, the patient's questions, 3 to 4 suggested questions the patient
+approves, allergies and conditions, medicines, results in the window with the result before each, vital signs,
+points to check, and the documents cited. With `one_page: false` an appendix follows with every result, medicine,
+vital reading, the earlier visits the patient picked and the numbered list of documents.
 
 **Code only.** Selection, order and wording are fixed rules, so the same input always gives the same brief. No
 interpretation: no "normal / abnormal", no colours for good or bad, only the flag printed by the lab. Every fact
-shows the number of its source document. Values, units and ranges are copied as printed. The one optional model
-step is translating the patient's own typed text (off by default). Stores nothing. Spec:
-`docs/SPEC_layer2_visit_brief.md`.
+shows the number of its source document. Values, units and ranges are copied as printed. Two optional model steps,
+both off by default: translating the patient's own typed text, and writing the suggested questions (checked by
+code). Stores nothing. Spec: `docs/SPEC_layer2_visit_brief.md` (section 10 for Feature 3).
 
 ## Run it
 
@@ -38,19 +40,26 @@ protection law in the Gulf, the HIPAA right of access in the US (on US Letter pa
     "reason": "Diabetes follow-up", "symptoms": "Tired in the morning",
     "questions": ["Should I repeat HbA1c?"], "allergies": "Penicillin", "conditions": null,
     "confirmed_medications": ["metformin 500mg"], "other_medications": ["Vitamin D drops"],
-    "pinned_tests": [], "hidden_tests": [], "name": null, "age": null
+    "pinned_tests": [], "hidden_tests": [], "name": null, "age": null,
+    "approved_suggestions": null
   },
   "visits": [ { "date": "2026-09-01", "clinic": "...", "visit_title": "...", "preliminary_assessment": "...",
                 "medications": [{"name": "...", "dosage": "...", "context": "prescribed"}],
                 "ordered_tests": [{"name": "..."}] } ],
-  "options": { "language": "both", "as_of": null, "period_months": 12, "max_tests": 10,
-               "show_identity": false, "translate": true }
+  "options": { "language": "both", "time_window": {"start_date": "2026-11-17", "end_date": "2026-12-17"},
+               "one_page": true, "suggest_questions": true, "max_tests": 10, "show_identity": false,
+               "translate": true }
 }
 ```
 
 - `confirmed_medications`, `pinned_tests`, `hidden_tests` use the `medication_key` / `test_key` of the record.
 - `visits`: only the Feature 1 results the patient picked; the newest 3 are shown (page 2).
-- `language`: `en`, `ar` or `both` (default; labels in both languages, values as printed).
+- `language`: `en`, `ar` or `both` (default; labels in both languages, values as printed; `ar-en` also means both).
+- `time_window`: the dates the patient picked. Each test shows its newest result inside the window and the result
+  before it (which may be older); medicines seen or prescribed in the window; the newest vital sign in it. Without
+  it: `as_of` (default today) and `period_months` (default 12) as before.
+- `one_page` (default true): page 1 only, with the documents it cites at its foot. false: page 1 + appendix.
+- `suggest_questions` (default true) and `approved_suggestions`: see "Suggested questions" below.
 - Name and age appear only with `show_identity: true`.
 - **Draft, off by default (D128):** `show_recorded_allergies_conditions: true` adds a page-1 section "Allergies and
   conditions in the documents (not confirmed by the patient)", built from the record's `allergies` and `conditions`
@@ -61,15 +70,41 @@ protection law in the Gulf, the HIPAA right of access in the US (on US Letter pa
   too, never all of them, and page 1 says in bold how many are in the appendix. The appendix lists them all. For the doctor review (`tools/make_samples.py` writes
   `draft_recorded_allergies_conditions_*.pdf`); the app should not turn it on until the doctors approve it.
 
-Answer: `{"status": "success", "request_id", "notice", "content": {...}, "pdf_base64": "...", "pages": 2}`.
-`content` is what the PDF shows, so the app can show it on screen for the patient to check before sharing.
+Answer: `{"status": "success", "request_id", "stage", "time_window": {"start_date", "end_date", "label",
+"label_ar"}, "language", "brief_sections": {"allergies_and_conditions", "active_medications", "recent_key_labs",
+"suggested_questions_for_doctor"}, "suggested_questions": [{"en", "ar", "source", "about"}], "notice", "content":
+{...}, "pdf_base64": "...", "pages": 1, "page_count": 1}`. `content` is what the PDF shows (plus the appendix
+lists), so the app can show it on screen for the patient to check before sharing; `brief_sections` is the same in
+short lines.
 Errors: `{status, error_code, message, request_id}`; `nothing_to_show` (422) when there is nothing to put in it.
+
+## Suggested questions (D139)
+
+The first call returns `stage: "preview"` with 3 to 4 `suggested_questions`, and a PDF marked "PREVIEW ... do not
+share". The app shows them; the patient keeps, edits or removes each; the app calls again with the same body plus
+`patient.approved_suggestions` (the kept ones, `{"en", "ar"}`) and gets `stage: "final"` and the PDF to download or
+share, with no model call. An empty list removes the section. `suggest_questions: false` gives a final brief at once.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `BRIEF_QUESTIONS_PROVIDER` | `code` | `code`: fixed sentences filled from the facts (a flagged result, a change, an unconfirmed medicine, then general questions). `mock` (tests). `gemini`: the model writes them |
+| `BRIEF_QUESTIONS_MODEL` | `gemini-3.5-flash-lite` | Model (`gemini-2.5-flash-lite` is closed to new projects) |
+| `BRIEF_GEMINI_PAID_KEY` (or `BRIEF_TRANSLATE_PAID_KEY`) | `false` | Must be `true` for any Gemini call: confirms a paid key whose terms forbid training on the text |
+
+The model sees only the facts on the brief (tests, medicines, allergies, conditions) and the reason for the visit with
+names and numbers masked, and only with the patient's `ai` (+ `abroad`) consent. Code checks each question
+(`medrec/textcheck.py`): a question, cites facts that exist, every number written in them, no advice, diagnosis or
+judgement words unless the facts hold them, no "should", the right language. Failures are dropped and code questions
+fill the gap; any error gives code questions. Records that mention cancer, pregnancy, HIV or mental health get code
+questions only. Measure with `uv run --extra brief python services/brief/tools/eval_questions.py --provider gemini`
+(made-up patients only).
 
 ## Page 1 limits
 
 At most `max_tests` results (default 10), 5 unconfirmed medicines, 4 vital signs and 3 points to check; the rest is
-in the appendix and page 1 says how many. If page 1 still does not fit one page, rows move to the appendix until it
-does.
+in `content.appendix` and page 1 says how many. If page 1 still does not fit one page, rows leave it until it does:
+in a one-page brief points to check, vital signs, extra suggested questions and unconfirmed medicines go before
+results, and each section says how many are not on the page; with the appendix, results move there first.
 
 ## Translation (optional)
 
