@@ -1,4 +1,4 @@
-"""Production start-up checks of the six AI services (D141): with APP_ENV=production a service with a stand-in
+"""Production start-up checks of the seven services (D141): with APP_ENV=production a service with a stand-in
 provider, a missing key or a short internal key refuses to start, and the API pages are off."""
 
 from __future__ import annotations
@@ -11,6 +11,24 @@ from medrec import launch
 KEY = "k" * 40
 
 
+def _pem() -> str:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    return k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                           serialization.NoEncryption()).decode()
+
+
+def _directory() -> str:
+    import json
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump({"version": 1, "providers": []}, f)
+    return f.name
+
+
 def _services():
     from app.config import Settings as IngestSettings
     from app.main import create_app as ingest_app
@@ -18,6 +36,8 @@ def _services():
     from assistant.main import create_app as assist_app
     from brief.config import Settings as BriefSettings
     from brief.main import create_app as brief_app
+    from connect.config import Settings as ConnectSettings
+    from connect.main import create_app as connect_app
     from record.config import Settings as RecordSettings
     from record.main import create_app as record_app
     from scribe.config import Settings as ScribeSettings
@@ -40,12 +60,16 @@ def _services():
         "assistant": (assist_app, AssistSettings(**s, internal_api_key=KEY),
                       AssistSettings(**s, internal_api_key=KEY, llm_provider="anthropic", anthropic_api_key="x",
                                      embed_provider="gemini", gemini_api_key="x")),
+        "connect": (connect_app, ConnectSettings(**s, internal_api_key=KEY, connect_redirect_uris="http://x.example/cb"),
+                    ConnectSettings(**s, internal_api_key=KEY, connect_redirect_uris="https://app.example/cb",
+                                    connect_directory_path=_directory(), connect_private_key_pem=_pem(),
+                                    connect_epic_client_id="epic-1")),
         "translator": (tr_app, TrSettings(**s, internal_api_key="short"),
                        TrSettings(**s, internal_api_key=KEY, llm_provider="anthropic", anthropic_api_key="x")),
     }
 
 
-SERVICES = ["ingestion", "record", "scribe", "brief", "assistant", "translator"]
+SERVICES = ["ingestion", "record", "scribe", "brief", "assistant", "translator", "connect"]
 
 
 @pytest.mark.parametrize("name", SERVICES)

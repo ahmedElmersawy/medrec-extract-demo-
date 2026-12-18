@@ -4,7 +4,7 @@
 
 ## 1. The shape of it
 
-Six stateless HTTP services (FastAPI, Python 3.11, one Docker image each). **The backend owns everything that
+Seven stateless HTTP services (FastAPI, Python 3.11, one Docker image each). **The backend owns everything that
 lasts:** users, documents, the patient record, page indexes, chats, briefs, consent. The services keep nothing on
 disk and log no health content; the backend sends what each call needs and stores what comes back.
 
@@ -22,12 +22,13 @@ disk and log no health content; the backend sends what each call needs and store
 | scribe (Feature 1) | 8003 | Visit audio → structured visit notes | `POST /api/v1/ai/ingest-consultation` (pre-signed URL) |
 | brief (Layer 2, Feature 3) | 8004 | One-page visit brief PDF with suggested questions; records request letter | `POST /api/v1/ai/visit-brief`, `records-request-letter` |
 | assistant (Feature 2) | 8005 | Questions about the record, summary, charts, page search | `POST /api/v1/ai/chat`, `record-summary`, `rag/index-pages`, `rag/embed-query` |
+| connect (US records) | 8006 | Connect a patient's hospitals and practices (Epic MyChart, Oracle Health, athenahealth…) and read their records | `GET /api/v1/connect/providers`, `POST start`, `token`, `refresh`, `fetch`, `attachment`, `disconnect` |
 
 ## 2. Rules for every call
 
 | Header | Rule |
 |---|---|
-| `X-Internal-API-Key` | Required on every `/api/v1/ai/*` call. One secret of 32+ characters, from the secret manager, the same in the backend and all services. Wrong or missing: 401. |
+| `X-Internal-API-Key` | Required on every `/api/v1/ai/*` and `/api/v1/connect/*` call. One secret of 32+ characters, from the secret manager, the same in the backend and all services. Wrong or missing: 401. |
 | `X-Patient-Consent` | The patient's switches that are ON: `store`, `ai`, `abroad` (e.g. `store,ai,abroad`). A call that needs an AI model without `ai` (and `abroad` while the provider is outside Saudi Arabia) returns 403 `ai_consent_required` and sends nothing; the brief and the assistant fall back to code-only output instead. |
 | `X-Request-ID` | Optional, 8 to 64 of `A-Z a-z 0-9 . _ -`. Echoed back and in every log line: pass the backend's own id to trace a request. |
 
@@ -70,12 +71,27 @@ chat` with the record, the passages found and the last turns (up to 6). Store th
 
 **F. Get my records from a hospital:** `brief: records-request-letter` → PDF for the patient to send.
 
+**G. Connect a US hospital or practice** (Epic MyChart, Oracle Health, athenahealth…; details in
+`services/connect/README.md`):
+1. Search: `connect: GET providers?q=` as the patient types. Show only `available: true`.
+2. `connect: start` with the `provider_id` and the app's return address → keep `state` and `code_verifier` with the
+   patient's session for 10 minutes → open `authorize_url` in the **system browser** (not a web view).
+3. The portal sends the patient to the return address with `code` and `state`. **Check `state`**, then `connect:
+   token` → store `refresh_token`, `access_token`, `expires_in`, `patient`, `provider_id` encrypted, per patient.
+   This is a connection, shown in the app's settings with a Disconnect button.
+4. `connect: fetch` → for each `documents[i]`: `ingestion: ingest-fhir` with the `bundle` and `document_id` (store,
+   replacing a document with the same id); for each attachment with `layer0_reads: true`: `connect: attachment`,
+   store the file, then flow A. Then `record: build-record` and the page index, as in flow A.
+5. A daily job per connection: `connect: refresh` when the access token has expired (`token_expired`), then
+   `fetch` with `since` = the last `next_since`. On `authorization_failed`, mark the connection "sign in again".
+6. Disconnect: `connect: disconnect`, delete the tokens, ask whether to keep the imported documents.
+
 ## 4. Deploying
 
 - **Images:** `docker build -f services/<name>/Dockerfile -t medrec-<name> .` from the repo root; they install the
   pinned `services/<name>/requirements.txt` (re-pin with `make requirements` after changing `uv.lock`). CI builds
-  all six and checks they start (`images` job).
-- **All six locally or on staging:** `docker compose -f deploy/docker-compose.yml up --build` (ports bound to
+  all seven and checks they start (`images` job).
+- **All seven locally or on staging:** `docker compose -f deploy/docker-compose.yml up --build` (ports bound to
   127.0.0.1; read-only file systems; no privileges).
 - **Settings:** each service's `.env.example` lists them; secrets come from the environment only (secret manager),
   never from files in the image.
@@ -87,6 +103,11 @@ chat` with the record, the passages found and the last turns (up to 6). Store th
 - **Scaling:** stateless, so add replicas freely; each image runs 2 workers. Put ingestion and scribe behind a
   queue so model limits do not block the app.
 - **Logs:** one line per request with ids, counts and timings only; ship them as they are.
+- **connect** also needs: the hospital list (`make connect-directory`, mounted at `CONNECT_DIRECTORY_PATH`,
+  rebuilt each release), one RSA signing key in the secret manager (`CONNECT_PRIVATE_KEY_PEM`), its public JWKS
+  served by the backend at a public address (`GET /.well-known/jwks.json` of the service), the app's return
+  addresses (`CONNECT_REDIRECT_URIS`), and a client id per vendor from its free developer registration. Unlike the
+  other services it calls the internet (the hospitals' FHIR servers): allow outbound https from it only.
 
 ## 5. Model providers
 

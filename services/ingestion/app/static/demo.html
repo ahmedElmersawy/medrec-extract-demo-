@@ -116,6 +116,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="t-file" aria-controls="p-file" aria-selected="true">Upload / scan</button>
       <button type="button" role="tab" id="t-link" aria-controls="p-link" aria-selected="false">Health link / QR</button>
+      <button type="button" role="tab" id="t-connect" aria-controls="p-connect" aria-selected="false">Connect a hospital (US)</button>
       <button type="button" role="tab" id="t-letter" aria-controls="p-letter" aria-selected="false">Request my records</button>
       <button type="button" role="tab" id="t-visit" aria-controls="p-visit" aria-selected="false">Record a visit</button>
       <button type="button" role="tab" id="t-record" aria-controls="p-record" aria-selected="false">My record <span id="rec-n" class="count">(0)</span></button>
@@ -163,6 +164,26 @@
           <input type="file" id="qr-cam" accept="image/*" capture="environment" hidden>
         </div>
       </div>
+    </form>
+
+    <form id="p-connect" role="tabpanel" aria-labelledby="t-connect" hidden>
+      <p class="hint" style="margin-top:0">Import records from US hospitals and practices that use <strong>Epic MyChart</strong>, <strong>Oracle Health (Cerner)</strong> or <strong>athenahealth</strong> (SMART on FHIR). You sign in to the patient portal in a new window and choose what to share; the results, reports, vital signs, allergies, conditions and medicines are added to <strong>My record</strong>. Test with the <strong>test hospitals</strong> (made-up patients): real hospitals need the app's registration with each vendor first.</p>
+      <div class="row">
+        <div>
+          <label for="cn-q">Hospital, practice or city</label>
+          <input type="search" id="cn-q" autocomplete="off" spellcheck="false" placeholder="e.g. Mayo Clinic, Mass General, test">
+          <div class="hint" id="cn-dir"></div>
+        </div>
+        <div style="flex:0 0 auto;align-self:end"><button type="submit" id="cn-go">Search</button></div>
+      </div>
+      <ul id="cn-list" class="docs" style="list-style:none;padding:0;margin:0"></ul>
+      <p id="cn-status" role="status" aria-live="polite" class="hint"></p>
+      <details class="hint"><summary>How to test</summary>
+        <p><strong>SMART test hospital</strong>: press Connect, pick any made-up patient in the list, then press Continue / Authorize.</p>
+        <p><strong>Epic test hospital</strong>: needs the app's free Epic sandbox client id on this server (CONNECT_EPIC_CLIENT_ID). Sign in as the Epic test patient <code>fhircamila</code> / <code>epicepic1</code>.</p>
+        <p><strong>Oracle Health test hospital</strong>: needs CONNECT_ORACLE_CLIENT_ID; Oracle's test patient <code>nancysmart</code> / <code>Cerner01</code>.</p>
+        <p>The window must be allowed to open (pop-up). Nothing is kept on the server: the sign-in token is used once and dropped.</p>
+      </details>
     </form>
 
     <form id="p-letter" role="tabpanel" aria-labelledby="t-letter" hidden>
@@ -357,7 +378,7 @@
   let picked = [];  // Files to send, in page order
 
   // ---------- tabs ----------
-  const tabs = ["file", "link", "letter", "visit", "record", "brief", "ask"];
+  const tabs = ["file", "link", "connect", "letter", "visit", "record", "brief", "ask"];
   function openTab(name) {
     tabs.forEach((t) => {
       $("t-" + t).setAttribute("aria-selected", String(t === name));
@@ -1259,6 +1280,60 @@
         (navigator.serviceWorker.controller || reg.active).postMessage("get-shared", [ch.port2]);
       });
     }
+  }
+
+  // ---------- Connect a hospital (US record connection, services/connect) ----------
+  const cnStatus = (t) => { $("cn-status").textContent = t; };
+  async function cnSearch() {
+    if (!code.value) { cnStatus("Type the access code at the top first."); return; }
+    cnStatus("Searching…");
+    const r = await fetch("/demo/connect/providers?q=" + encodeURIComponent($("cn-q").value.trim()),
+                          { headers: { "X-Internal-API-Key": code.value } });
+    let data = null;
+    try { data = await r.json(); } catch (_) { /* not JSON */ }
+    if (!r.ok || !data) { cnStatus(r.status === 401 ? "Wrong access code." : (data && data.message) || "The search failed."); return; }
+    $("cn-dir").textContent = data.directory_built ? `Hospital list from the vendors' public files, ${data.directory_built}.` :
+      "Only the test hospitals and athenahealth here: the full hospital list is not built on this server.";
+    const ul = $("cn-list"); ul.replaceChildren();
+    data.providers.forEach((p) => {
+      const btn = el("button", { type: "button", class: "secondary" }, p.available ? "Connect" : "Not set up yet");
+      btn.disabled = !p.available;
+      btn.addEventListener("click", () => cnStart(p));
+      ul.append(el("li", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)" },
+        el("div", {}, el("strong", { dir: "auto" }, p.name), el("span", { class: "pill" }, p.vendor_name),
+           p.test_only ? el("span", { class: "pill warn" }, "made-up patients") : null,
+           el("div", { class: "hint" }, [p.matched_place, p.states.slice(0, 6).join(", ")].filter(Boolean).join(" · "))),
+        btn));
+    });
+    cnStatus(data.providers.length ? `${plural(data.providers.length, "result")}.` : "Nothing found. Try another name or a city.");
+  }
+  $("p-connect").addEventListener("submit", (e) => { e.preventDefault(); cnSearch(); });
+  $("t-connect").addEventListener("click", () => { if (!$("cn-list").children.length && code.value) cnSearch(); });
+  async function cnStart(p) {
+    const win = window.open("about:blank", "connect", "width=520,height=760");  // now, or the browser blocks it
+    cnStatus(`Opening the sign-in for ${p.name}…`);
+    const { r, data } = await postJson("/demo/connect/start", { provider_id: p.provider_id });
+    if (!r.ok || !data) { if (win) win.close(); cnStatus((data && data.message) || "Could not start the connection."); return; }
+    if (!win) { cnStatus("The browser blocked the sign-in window: allow pop-ups for this page and try again."); return; }
+    win.location = data.authorize_url;
+    cnStatus(`Sign in to ${p.name} in the new window and allow access. Waiting…`);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 10 * 60 * 1000) {
+      await new Promise((res) => setTimeout(res, 2000));
+      const { r: rr, data: d } = await postJson("/demo/connect/result", { state: data.state });
+      if (!rr.ok) { cnStatus((d && d.message) || "The connection was not finished."); return; }
+      if (d.status === "waiting") continue;
+      if (d.status === "error") { cnStatus(`Not connected: ${d.error}`); return; }
+      d.documents.forEach((x) => addToRecord(x.label, x.extraction, x.needs_review, x.document_id));
+      const readable = d.files.filter((f) => f.layer0_reads).length;
+      cnStatus(`Connected to ${d.provider}: ${plural(d.documents.length, "document")} added to My record` +
+        (d.not_read ? ` (${d.not_read} could not be read)` : "") +
+        (d.files.length ? `. ${plural(d.files.length, "file")} listed (notes and report PDFs, ${readable} readable by Layer 0): the app downloads these; the test page does not.` : ".") +
+        (d.skipped.length ? ` Not shared or not offered: ${d.skipped.join(", ")}.` : "") +
+        (d.has_refresh_token ? " New results would keep coming without a new sign-in." : " A new sign-in is needed for new results."));
+      return;
+    }
+    cnStatus("No sign-in after 10 minutes: press Connect again.");
   }
 })();
 </script>

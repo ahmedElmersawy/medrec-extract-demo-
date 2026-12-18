@@ -1,5 +1,5 @@
-# All six AI services, for the backend team and staging. From the repo root:
-#   for s in ingestion translator record scribe brief assistant; do cp services/$s/.env.example services/$s/.env; done
+# All seven services, for the backend team and staging. From the repo root:
+#   for s in ingestion translator record scribe brief assistant connect; do cp services/$s/.env.example services/$s/.env; done
 #   (fill INTERNAL_API_KEY, the same 32+ character secret in every .env, and the provider keys)
 #   docker compose -f deploy/docker-compose.yml up --build
 # Only the backend may reach these ports: never publish them to the internet. See docs/INTEGRATION.md.
@@ -54,3 +54,12 @@ services:
     image: medrec-assistant:local
     ports: ["127.0.0.1:8005:8005"]
     env_file: [{path: ../services/assistant/.env, required: false}]
+  connect:       # US record connection: Epic MyChart, Oracle Health, athenahealth... (SMART on FHIR)
+    <<: *hardened
+    build: {context: .., dockerfile: services/connect/Dockerfile}
+    image: medrec-connect:local
+    ports: ["127.0.0.1:8006:8006"]
+    env_file: [{path: ../services/connect/.env, required: false}]
+    # The hospital list (python tools/build_connect_directory.py), mounted read-only; refresh without a new image
+    volumes: ["../build:/srv/directory:ro"]
+    environment: {APP_ENV: "${APP_ENV:-staging}", CONNECT_DIRECTORY_PATH: /srv/directory/connect_directory.json.gz}
