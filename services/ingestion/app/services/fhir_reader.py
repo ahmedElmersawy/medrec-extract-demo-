@@ -516,6 +516,10 @@ def read_resources(items: list[dict], *, max_resources: int, branch: str = "fhir
     elif meds:
         mr = next(m for m in idx.resources if m.get("resourceType") in ("MedicationRequest", "MedicationStatement"))
         result.report_date_original = _date(mr, "authoredOn", "effectiveDateTime", "dateAsserted")
+    elif vitals:  # vital signs only (e.g. one day of a connected hospital record): the date they were taken
+        vo = next(o for o in idx.resources if o.get("resourceType") == "Observation" and id(o) in seen
+                  and VITAL_CATEGORY in _codes(o.get("category")))
+        result.report_date_original = _date(vo, "effectiveDateTime", "effectivePeriod", "issued")
     else:  # e.g. a patient summary: the date of its Composition
         comp = next((r for r in idx.resources if r.get("resourceType") == "Composition"), None)
         if comp is not None:

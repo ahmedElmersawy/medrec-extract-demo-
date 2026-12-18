@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "api"
 for p in ("services/ingestion", "services/translator", "services/record", "services/scribe", "services/brief",
-          "services/assistant", "."):
+          "services/assistant", "services/connect", "."):
     sys.path.insert(0, str(ROOT / p))
 
 SERVICES = {  # name: (module of create_app, module of Settings)
@@ -27,6 +27,7 @@ SERVICES = {  # name: (module of create_app, module of Settings)
     "scribe": ("scribe.main", "scribe.config"),
     "brief": ("brief.main", "brief.config"),
     "assistant": ("assistant.main", "assistant.config"),
+    "connect": ("connect.main", "connect.config"),
 }
 
 

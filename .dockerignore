@@ -1,5 +1,5 @@
 # Allowlist: the build context is the repo root (the services import `medrec`), so exclude
-# everything and add back only what the six images need. This keeps .env, data/
+# everything and add back only what the seven images need. This keeps .env, data/
 # (incl. data/private and data/external), .venv and test_results out of every image.
 *
 !medrec/
@@ -16,6 +16,8 @@
 !services/brief/requirements.txt
 !services/assistant/assistant/
 !services/assistant/requirements.txt
+!services/connect/connect/
+!services/connect/requirements.txt
 **/__pycache__
 **/*.pyc
 **/.env
