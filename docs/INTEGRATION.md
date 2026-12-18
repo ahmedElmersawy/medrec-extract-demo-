@@ -91,6 +91,7 @@ chat` with the record, the passages found and the last turns (up to 6). Store th
 ## 5. Model providers
 
 Only paid API tiers whose terms forbid training on the data, with the patient's consent (`ai`, `abroad`). Names and
-ID numbers are masked before text leaves for a model (D119). Defaults: ingestion Anthropic Claude (Gemini or
-OpenAI possible), scribe speech-to-text + Anthropic, assistant and translator Anthropic, brief code-only (Gemini
-optional). An in-Kingdom provider sets `AI_PROVIDER_ABROAD=false` (no `abroad` switch needed).
+ID numbers are masked before text leaves for a model (D119). Each service's provider is a setting
+(`LLM_PROVIDER`, ...): ingestion Anthropic, Gemini or OpenAI; scribe Gemini audio or speech-to-text + a text model;
+assistant and translator Anthropic, Gemini or OpenRouter; brief code-only (Gemini optional). The final choices come
+from the paid-model tests. An in-Kingdom provider sets `AI_PROVIDER_ABROAD=false` (no `abroad` switch needed).
