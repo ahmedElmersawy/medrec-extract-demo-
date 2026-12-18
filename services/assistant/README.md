@@ -12,11 +12,11 @@ text) and D132 (record summary).
 |---|---|---|
 | 1. Danger words (chest pain, trouble breathing, stroke signs, self-harm, throat swelling...) | **code** | fixed urgent-care message with the region's numbers (`REGION`: SA 997 / 911, AE 998 / 999, US 911, and 988 first for suicide or self-harm), before anything else, no model, no consent needed |
 | 2. A question about someone else ("my son's", "زوجتي") | **code** | fixed "only your own record" sentence |
-| 3. Treatment, dose, "is it normal", "am I OK" questions | **code** | fixed refusal: ask your doctor |
+| 3. Questions answered by code (`assistant/intents.py`, `assistant/answers.py`; see [QUESTIONS.md](QUESTIONS.md)) | **code** | small talk and admin requests → fixed reply (`chat`); "is it normal", treatment, doses, side effects, diagnosis, "do I need surgery?" → who can answer (doctor or pharmacist) plus what the documents say about the test or medicine named (`needs_doctor`); "give me a brief" → the record summary; "show my X-ray images" → the imaging reports, cited; "graph my HbA1c", "how has my LDL changed?" → every result as a `chart` plus one line per result |
 | 4. The record as numbered facts (F1, F2...) | **code** | the page-text passages the backend found for this question (another patient's are dropped), allergies, conditions, medicine dose entries, documents, test results and changes, vitals; each with its documents and pages |
 | 5. Consent | **code** | the `ai` switch (and `abroad` while the provider is abroad) or nothing is sent |
 | 6. Masking | **code** | ID numbers, phone numbers, labelled names in the question, history and passages are replaced before the model |
-| 7. The answer | **AI** | `from_record` with sentences, each naming the facts it used; or `not_in_record`; or `refused` |
+| 7. The answer | **AI** | `from_record` with sentences, each naming the facts it used; or `not_in_record`; or `refused` (shown as `needs_doctor`) |
 | 8. Checks on every sentence | **code** | facts exist; every number is in the cited facts; no advice or diagnosis words; no judgement words (normal, high, improved, safe...) unless the cited fact has the word; the right language; short. One failure → fixed "could not give a checked answer" |
 | 9. Citations and disclaimer | **code** | `[n]` after each sentence → document, type, organisation, date, page |
 
@@ -96,8 +96,11 @@ Answer:
  "model": {"provider": "gemini", "model": "gemini-3.5-flash-lite"}}
 ```
 
-`answer_type`: `from_record`, `not_in_record`, `refused`, `urgent`, `unavailable` (no consent, the model failed,
-or the answer failed a check). `warnings`: `source_needs_review` (a cited document is flagged for review: show
+`answer_type`: `from_record`, `not_in_record`, `needs_doctor` (only a doctor or pharmacist can answer: a fixed
+sentence saying so, then what the documents say about the test or medicine named, cited), `chat` (small talk, or a
+request the app cannot do), `urgent`, `unavailable` (no consent, the model failed, or the answer failed a check).
+`chart` (optional): the results of one test or vital, oldest first, for the app to draw; the answer text lists the
+same points. `warnings`: `source_needs_review` (a cited document is flagged for review: show
 "check the original"), `record_cut` (more facts than `MAX_FACTS`), `no_patient_consent`, `ai_unavailable`,
 `answer_failed_checks`, `other_person`, `passage_dropped`.
 

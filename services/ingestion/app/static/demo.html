@@ -65,6 +65,14 @@
   .bubble.urgent { border-color:var(--bad); }
   .bubble.stop { border-color:var(--bad); color:var(--bad); font-weight:600; }
   #a-status.bad { color:var(--bad); font-weight:600; }
+  .chart { width:100%; max-width:640px; height:auto; margin:8px 0 2px; display:block; }
+  .chart text { font-size:11px; fill:var(--muted); }
+  .chart .grid { stroke:var(--line); stroke-width:1; }
+  .chart .band { fill:var(--line); opacity:.55; }
+  .chart .series { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .chart .dot { fill:var(--accent); stroke:var(--card); stroke-width:2; }
+  .chart .hit { fill:transparent; cursor:default; }
+  .chart .hit:hover + .dot, .chart .hit:focus + .dot { r:6; }
   .bubble .cites { margin:6px 0 0; padding-inline-start:18px; font-size:13px; color:var(--muted); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
   .chips button { padding:3px 10px; font-size:13px; }
@@ -267,6 +275,7 @@
         <div style="flex:0 0 160px"><select id="a-lang" aria-label="Answer language"><option value="auto">Answer in: same as question</option><option value="ar">العربية</option><option value="en">English</option></select></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-sum">Summary of my record</button></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-new">New chat</button></div>
+        <div style="flex:0 0 230px"><select id="a-patient" aria-label="Test patient"><option value="sample">Sample patient (Saudi, 12 documents)</option></select></div>
         <div style="flex:0 0 auto"><button type="button" class="secondary" id="a-sample">Load sample patient</button></div>
         <div style="flex:0 0 auto"><label class="inline"><input type="checkbox" id="a-debug"> Show what was searched</label></div>
       </div>
@@ -1008,11 +1017,12 @@
 
   // ---------- Ask about my record (feature 2: health assistant) ----------
   let chatTurns = [];  // {role, text}: this tab's memory only; the last 6 go with each question
-  const EXAMPLES = ["What was my last HbA1c?", "How has my LDL cholesterol changed?", "Did my metformin dose change?",
+  const EXAMPLES = ["Hello", "Give me a brief of my record", "Show my HbA1c as a graph", "What was my last HbA1c?", "How has my LDL cholesterol changed?", "Did my metformin dose change?",
     "What did my chest X-ray show?", "What did the eye screening say about my left eye?", "ما هي الخطة في تقرير عيادة الغدد؟",
     "ما هي آخر قراءة لضغط الدم؟", "Is my HbA1c normal?", "I have chest pain right now", "What were my son's results?",
-    "What did my knee MRI show?"];
-  const TYPE = { from_record: "", not_in_record: "Not in your documents", refused: "Ask your doctor",
+    "What did my knee MRI show?", "Can I see my X-ray images?", "What are the side effects of metformin?",
+    "Can you book an appointment for me?", "ارسم لي السكر التراكمي", "أعطني ملخص سجلي"];
+  const TYPE = { from_record: "", chat: "", not_in_record: "Not in your documents", needs_doctor: "Ask your doctor",
                  urgent: "URGENT", unavailable: "No checked answer" };
   const AWARN = { source_needs_review: "A cited report was flagged for a person to check.",
     record_cut: "The record is very large: the oldest results were left out of this answer.",
@@ -1029,13 +1039,59 @@
   function aStatus(text, cls) { $("a-status").textContent = text; $("a-status").className = cls || "muted"; }
   function newChat() { chatTurns = []; $("a-log").textContent = ""; aStatus(""); }
   $("a-new").addEventListener("click", newChat);
+  fetch("/demo/patients/index.json").then((r) => r.ok ? r.json() : []).then((list) => list.forEach((p) =>
+    $("a-patient").append(el("option", { value: p.id }, `${p.label} · ${p.documents} documents`)))).catch(() => {});
   $("a-sample").addEventListener("click", async () => {
+    const id = $("a-patient").value;
     try {
-      const r = await fetch("/demo/sample-patient.json");
-      const n = takeJson(await r.json());
-      aStatus(`Added ${n} made-up reports to My record. Ask your question.`, "ok");
-    } catch (_) { aStatus("Could not load the sample patient.", "bad"); }
+      const r = await fetch(id === "sample" ? "/demo/sample-patient.json" : `/demo/patients/${id}.json`);
+      const data = await r.json();
+      recDocs = []; renderRecDocs(); newChat();  // one patient at a time: the record is replaced
+      const n = takeJson(data);
+      aStatus(`My record now holds ${n} made-up reports of this test patient. Ask your question.`, "ok");
+    } catch (_) { aStatus("Could not load the test patient.", "bad"); }
   });
+  // One series over time: dates on x (proportional), the printed values on y, the printed range as a grey band.
+  // The answer text above lists the same points, so the chart is never the only way to read them.
+  function drawChart(c) {
+    const pts = c.points.filter((p) => p.number != null && p.date).map((p) => ({ ...p, t: Date.parse(p.date) }));
+    if (pts.length < 2) return null;
+    const NS = "http://www.w3.org/2000/svg", W = 640, H = 240, L = 48, R = 16, T = 16, B = 36;
+    const svg = document.createElementNS(NS, "svg");
+    const mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); if (txt != null) n.textContent = txt; return n; };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart"); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `${c.name}${c.unit ? " (" + c.unit + ")" : ""}: ${pts.map((p) => p.value + " on " + p.date).join(", ")}`);
+    const m = /^\s*([\d.]+)\s*[-–]\s*([\d.]+)\s*$/.exec(c.reference_range || "");
+    const band = m ? [Number(m[1]), Number(m[2])] : null;
+    let lo = Math.min(...pts.map((p) => p.number)), hi = Math.max(...pts.map((p) => p.number));
+    if (band) { lo = Math.min(lo, band[0]); hi = Math.max(hi, band[1]); }
+    const pad = (hi - lo || Math.abs(hi) || 1) * 0.08; lo -= pad; hi += pad;
+    const rough = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= rough);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / mag === 2.5 ? 1 : 0));
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+    const x = (t) => L + (W - L - R) * (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0));
+    const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    for (let v = lo; v <= hi + step / 2; v += step) {
+      svg.append(mk("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
+      svg.append(mk("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, v.toFixed(digits)));
+    }
+    if (band) {
+      svg.append(mk("rect", { class: "band", x: L, width: W - L - R, y: y(band[1]), height: Math.max(1, y(band[0]) - y(band[1])) }));
+      svg.append(mk("text", { x: W - R - 4, y: y(band[1]) + 12, "text-anchor": "end" }, "printed range " + c.reference_range));
+    }
+    svg.append(mk("polyline", { class: "series", points: pts.map((p) => `${x(p.t)},${y(p.number)}`).join(" ") }));
+    const labelled = new Set([0, pts.length - 1, Math.floor((pts.length - 1) / 2)]);
+    pts.forEach((p, i) => {
+      if (labelled.has(i)) svg.append(mk("text", { x: x(p.t), y: H - 12, "text-anchor": i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle" }, p.date));
+      const hit = mk("circle", { class: "hit", cx: x(p.t), cy: y(p.number), r: 12, tabindex: 0 });
+      hit.append(mk("title", {}, `${p.value}${c.unit ? " " + c.unit : ""} · ${p.date}${p.flag ? " · printed flag " + p.flag : ""}`));
+      svg.append(hit, mk("circle", { class: "dot", cx: x(p.t), cy: y(p.number), r: 4.5 }));
+    });
+    return el("figure", { style: "margin:6px 0" }, svg,
+      el("figcaption", { class: "muted", style: "font-size:13px" }, `${c.name}${c.unit ? " (" + c.unit + ")" : ""}, as printed on each report.`));
+  }
   async function ensureIndexed() {
     for (const d of recDocs) {
       if (d.chunks) continue;
@@ -1054,7 +1110,8 @@
     const kind = TYPE[d.answer_type];
     const b = bubble(d.answer_type === "urgent" ? "urgent" : "",
       kind ? el("span", { class: d.answer_type === "urgent" ? "pill warn" : "pill", style: "margin:0 0 6px;display:inline-block" }, kind) : null,
-      el("p", { dir: "auto", lang: d.language, style: "margin:4px 0" }, d.answer));
+      el("p", { dir: "auto", lang: d.language, style: "margin:4px 0;white-space:pre-line" }, d.answer));
+    if (d.chart) { const fig = drawChart(d.chart); if (fig) b.append(fig); }
     if (d.citations.length) b.append(citeList(d, label));
     const w = d.warnings.map((x) => AWARN[x]).filter(Boolean);
     if (w.length) b.append(el("p", { class: "muted" }, w.join(" ")));

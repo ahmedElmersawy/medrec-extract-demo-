@@ -1,0 +1,570 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "label": "SA · 29 y, sickle cell disease on hydroxyurea, English documents (2 years)",
+ "documents": [
+  {
+   "document_id": "sa2_lab_2024-01-10",
+   "label": "Haematology clinic labs (2024-01-10)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-01-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "7.9",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "8.2",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "11.4",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "820",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "512",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "3.4",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2024-05-12",
+   "label": "Haematology clinic labs (2024-05-12)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-05-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "8.6",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "14.1",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "9.8",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "760",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "455",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.9",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2024-09-15",
+   "label": "Haematology clinic labs (2024-09-15)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-09-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.2",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "19.6",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "8.1",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "690",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "402",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.6",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2025-03-09",
+   "label": "Haematology clinic labs (2025-03-09)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-03-09",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.4",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "22.3",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "7.6",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "655",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "388",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.4",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2025-09-14",
+   "label": "Haematology clinic labs (2025-09-14)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-09-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "8.8",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "21.0",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "8.9",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "702",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "430",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.8",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_lab_2026-03-15",
+   "label": "Haematology clinic labs (2026-03-15)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2026-03-15",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "Haemoglobin",
+      "value": "9.6",
+      "unit": "g/dL",
+      "reference_range": "12.0 - 15.5",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "HbF",
+      "value": "24.5",
+      "unit": "%",
+      "reference_range": "< 2",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Reticulocyte count",
+      "value": "7.1",
+      "unit": "%",
+      "reference_range": "0.5 - 2.5",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Ferritin",
+      "value": "610",
+      "unit": "ng/mL",
+      "reference_range": "13 - 150",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "LDH",
+      "value": "371",
+      "unit": "U/L",
+      "reference_range": "125 - 220",
+      "flag": "H",
+      "page": 2
+     },
+     {
+      "test_name": "Total bilirubin",
+      "value": "2.2",
+      "unit": "mg/dL",
+      "reference_range": "0.2 - 1.2",
+      "flag": "H",
+      "page": 2
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_rx_2024",
+   "label": "Prescription, haematology (Jan 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-01-14",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Hydroxyurea 500 mg capsule",
+      "dosage": "500 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Paracetamol 500 mg",
+      "dosage": "1000 mg",
+      "frequency": "when needed for pain, up to 4 times a day",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_rx_2024b",
+   "label": "Prescription, haematology (Sep 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-09-18",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Hydroxyurea 500 mg capsule",
+      "dosage": "1000 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": "2 capsules once daily",
+      "page": 1
+     },
+     {
+      "name": "Folic acid 5 mg",
+      "dosage": "5 mg",
+      "frequency": "1+0+0",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "sa2_summary",
+   "label": "Patient summary, health link (Mar 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-03-16",
+    "extraction_method": "health_link",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Ceftriaxone",
+      "category": "medication",
+      "criticality": "high",
+      "reactions": "Rash; Low blood pressure",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2021-07-02"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Sickle cell disease (HbSS)",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "1997",
+      "recorded_at": "2010-01-01"
+     },
+     {
+      "name": "Avascular necrosis of right femoral head",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2025-06",
+      "recorded_at": "2025-06-19"
+     },
+     {
+      "name": "Cholecystectomy (gallstones)",
+      "category": "encounter-diagnosis",
+      "clinical_status": "resolved",
+      "verification_status": "confirmed",
+      "onset": "2016",
+      "recorded_at": "2016-04-10"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_discharge",
+   "label": "Discharge summary, vaso-occlusive crisis (Aug 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-08-24",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmission: 20 August 2025   Discharge: 24 August 2025\nDiagnosis: Vaso-occlusive crisis (lower back and both legs).\nCourse: IV fluids, IV morphine via PCA for 48 hours, then oral analgesia. Haemoglobin 7.6 g/dL on admission, no\ntransfusion needed. Chest X-ray clear; no acute chest syndrome.\nDischarge medications: continue hydroxyurea 1000 mg daily and folic acid 5 mg daily; paracetamol 1 g up to four\ntimes a day for pain.\nFollow-up: haematology clinic in 2 weeks. Drink 3 litres of water a day."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_mri_hip",
+   "label": "MRI right hip (Jun 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2025-06-19",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "MRI RIGHT HIP\nDate: 19 June 2025   Indication: right hip pain for 2 months, sickle cell disease.\nFindings: Geographic subchondral signal abnormality in the right femoral head with a double-line sign, no\ncollapse of the articular surface. Small joint effusion. Left hip unremarkable.\nImpression: Avascular necrosis of the right femoral head, Ficat stage II, without collapse."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "sa2_tcd",
+   "label": "Transcranial Doppler (Mar 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Test Specialist Hospital, Dammam (synthetic)",
+    "report_date": "2024-03-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSCRANIAL DOPPLER ULTRASOUND\nDate: 3 March 2024\nTime-averaged mean maximum velocities: right MCA 128 cm/s, left MCA 134 cm/s.\nImpression: Standard risk (velocities below 170 cm/s). Repeat in 12 months."
+     }
+    ]
+   }
+  }
+ ]
+}

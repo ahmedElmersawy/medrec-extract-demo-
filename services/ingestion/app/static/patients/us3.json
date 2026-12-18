@@ -1,0 +1,710 @@
+{
+ "about": "Made-up patient for testing. Not real data.",
+ "label": "US · 74 y, heart failure and atrial fibrillation on warfarin (2 years)",
+ "documents": [
+  {
+   "document_id": "us3_lab_2024-02-05",
+   "label": "Anticoagulation clinic labs (2024-02-05)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-02-05",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.4",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "136",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.2",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.32",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "1840",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-04-08",
+   "label": "Anticoagulation clinic labs (2024-04-08)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-04-08",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "3.6",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "135",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.0",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.38",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-06-10",
+   "label": "Anticoagulation clinic labs (2024-06-10)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-06-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.6",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "137",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.30",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "1120",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2024-10-14",
+   "label": "Anticoagulation clinic labs (2024-10-14)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2024-10-14",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "1.7",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": "L",
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "138",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.5",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.29",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2025-02-10",
+   "label": "Anticoagulation clinic labs (2025-02-10)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-02-10",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.3",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "139",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.3",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.27",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "760",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2025-08-11",
+   "label": "Anticoagulation clinic labs (2025-08-11)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2025-08-11",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.8",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "138",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.6",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.33",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "690",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_lab_2026-01-12",
+   "label": "Anticoagulation clinic labs (2026-01-12)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "laboratory_report",
+    "organization": "Fictional Diagnostics, Columbus OH (synthetic)",
+    "report_date": "2026-01-12",
+    "extraction_method": "pdf_text",
+    "labs": [
+     {
+      "test_name": "INR",
+      "value": "2.5",
+      "unit": null,
+      "reference_range": "2.0-3.0",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Sodium",
+      "value": "140",
+      "unit": "mmol/L",
+      "reference_range": "134-144",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Potassium",
+      "value": "4.4",
+      "unit": "mmol/L",
+      "reference_range": "3.5-5.2",
+      "flag": null,
+      "page": 1
+     },
+     {
+      "test_name": "Creatinine",
+      "value": "1.31",
+      "unit": "mg/dL",
+      "reference_range": "0.76-1.27",
+      "flag": "H",
+      "page": 1
+     },
+     {
+      "test_name": "NT-proBNP",
+      "value": "540",
+      "unit": "pg/mL",
+      "reference_range": "0-450",
+      "flag": "H",
+      "page": 1
+     }
+    ],
+    "medications": [],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2024",
+   "label": "Medication list after hospital stay (Feb 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2024-02-06",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": "dose by INR; anticoagulation clinic",
+      "page": 1
+     },
+     {
+      "name": "Metoprolol succinate 50 mg",
+      "dosage": "50 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Furosemide 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Lisinopril 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2024b",
+   "label": "Warfarin dose change (Apr 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2024-04-09",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg Mon-Fri, 2.5 mg Sat-Sun",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_rx_2025",
+   "label": "Medication list, cardiology (Feb 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "prescription",
+    "organization": "Fictional Heart Center (synthetic)",
+    "report_date": "2025-02-11",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [
+     {
+      "name": "Warfarin 5 mg",
+      "dosage": "5 mg",
+      "frequency": "once daily in the evening",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Metoprolol succinate 100 mg",
+      "dosage": "100 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Furosemide 40 mg",
+      "dosage": "40 mg",
+      "frequency": "once daily in the morning",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     },
+     {
+      "name": "Sacubitril/valsartan 24/26 mg",
+      "dosage": "24/26 mg",
+      "frequency": "twice daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": "replaces lisinopril; start 36 hours after the last lisinopril dose",
+      "page": 1
+     },
+     {
+      "name": "Spironolactone 25 mg",
+      "dosage": "25 mg",
+      "frequency": "once daily",
+      "route": "oral",
+      "duration": null,
+      "instructions": null,
+      "page": 1
+     }
+    ],
+    "vitals": []
+   }
+  },
+  {
+   "document_id": "us3_portal",
+   "label": "Patient portal summary (Jan 2026)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-01-13",
+    "extraction_method": "fhir_bundle",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "allergies": [
+     {
+      "substance": "Iodinated contrast media",
+      "category": "medication",
+      "criticality": "low",
+      "reactions": "Hives",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "recorded_at": "2019-09-30"
+     }
+    ],
+    "conditions": [
+     {
+      "name": "Heart failure with reduced ejection fraction",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-01",
+      "recorded_at": "2024-02-02"
+     },
+     {
+      "name": "Persistent atrial fibrillation",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2024-01",
+      "recorded_at": "2024-02-02"
+     },
+     {
+      "name": "Hypertension",
+      "category": "problem-list-item",
+      "clinical_status": "active",
+      "verification_status": "confirmed",
+      "onset": "2009",
+      "recorded_at": "2011-03-03"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_phone",
+   "label": "Apple Health export: daily weight and heart rate",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "other",
+    "organization": null,
+    "report_date": "2026-01-31",
+    "extraction_method": "apple_health_export",
+    "labs": [],
+    "medications": [],
+    "vitals": [
+     {
+      "name": "Weight",
+      "value": "189.4",
+      "unit": "lb",
+      "measured_at": "2026-01-20 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "190.2",
+      "unit": "lb",
+      "measured_at": "2026-01-22 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "191.8",
+      "unit": "lb",
+      "measured_at": "2026-01-24 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "193.0",
+      "unit": "lb",
+      "measured_at": "2026-01-26 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "190.6",
+      "unit": "lb",
+      "measured_at": "2026-01-29 07:00"
+     },
+     {
+      "name": "Weight",
+      "value": "188.9",
+      "unit": "lb",
+      "measured_at": "2026-01-31 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "78",
+      "unit": "count/min",
+      "measured_at": "2026-01-20 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "84",
+      "unit": "count/min",
+      "measured_at": "2026-01-24 07:00"
+     },
+     {
+      "name": "Heart rate",
+      "value": "76",
+      "unit": "count/min",
+      "measured_at": "2026-01-31 07:00"
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_echo_2024",
+   "label": "Echocardiogram (Feb 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Heart Center Echo Lab (synthetic)",
+    "report_date": "2024-02-03",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSTHORACIC ECHOCARDIOGRAM\nDate: 02/03/2024   Rhythm during study: atrial fibrillation.\nLeft ventricle: mildly dilated, global hypokinesis. Ejection fraction estimated at 30 to 35%.\nLeft atrium: severely dilated. Mitral valve: moderate regurgitation. No pericardial effusion.\nConclusion: Reduced left ventricular systolic function, LVEF 30-35%. Moderate mitral regurgitation."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_echo_2025",
+   "label": "Echocardiogram (Aug 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional Heart Center Echo Lab (synthetic)",
+    "report_date": "2025-08-20",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "TRANSTHORACIC ECHOCARDIOGRAM\nDate: 08/20/2025   Comparison: 02/03/2024\nLeft ventricle: normal size. Ejection fraction estimated at 45%.\nMitral valve: mild regurgitation.\nConclusion: Improved left ventricular systolic function, LVEF 45% (previously 30-35%). Mitral regurgitation now\nmild."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_discharge_2024",
+   "label": "Hospital discharge summary (Feb 2024)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "discharge_summary",
+    "organization": "Fictional General Hospital (synthetic)",
+    "report_date": "2024-02-05",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "DISCHARGE SUMMARY\nAdmitted: 01/31/2024   Discharged: 02/05/2024\nDiagnoses: new atrial fibrillation with rapid ventricular rate; acute heart failure with reduced ejection fraction.\nCourse: rate controlled with metoprolol; diuresed with intravenous furosemide, 9 lb weight loss. Warfarin started\nfor stroke prevention, INR 2.4 at discharge.\nInstructions: weigh yourself every morning. Call the heart clinic if your weight goes up more than 3 lb in 2 days\nor 5 lb in a week. Limit salt to 2,000 mg a day. INR check in 1 week."
+     }
+    ]
+   }
+  },
+  {
+   "document_id": "us3_ct_2025",
+   "label": "CT chest without contrast (May 2025)",
+   "needs_review": false,
+   "extraction": {
+    "document_type": "radiology_report",
+    "organization": "Fictional General Hospital Radiology (synthetic)",
+    "report_date": "2025-05-06",
+    "extraction_method": "pdf_text",
+    "labs": [],
+    "medications": [],
+    "vitals": [],
+    "page_texts": [
+     {
+      "page": 1,
+      "text": "CT CHEST WITHOUT CONTRAST\nExam date: 05/06/2025   Reason: cough; contrast not given (contrast allergy).\nFindings: 6 mm solid nodule in the right upper lobe. No consolidation. Cardiomegaly. No pleural effusion.\nImpression: 6 mm right upper lobe pulmonary nodule. Follow-up CT in 6 to 12 months is suggested."
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -49,7 +49,7 @@ _URGENT = re.compile("|".join([
     (r"can'?t breathe|cannot breathe|can not breathe|trouble breathing|difficulty breathing|hard to breathe"
      r"|struggling to breathe|short(?:ness)? of breath|breathless"),
     r"\bstroke\b|face (?:is )?drooping|slurred speech|can'?t (?:move|feel) (?:my )?(?:arm|leg|face|side)",
-    r"unconscious|passed out|\bfaint(?:ed|ing)?\b|seizure|convuls\w*",
+    r"unconscious|pass(?:ed|ing)? out|\bfaint(?:ed|ing)?\b|seizure|convuls\w*",
     (r"bleeding (?:heavily|a lot|badly|won'?t stop)|severe bleeding|(?:coughing|vomiting|throwing) up blood"
      r"|vomiting blood|coughing blood"),
     (r"suicid\w*|kill myself|end my life|self[- ]?harm|hurt(?:ing)? myself|want to die|overdos\w*"

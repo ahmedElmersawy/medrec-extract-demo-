@@ -61,7 +61,10 @@ MONTHS = {
 
 
 def patients() -> dict[str, list[dict]]:
-    return {k: v for k, v in json.loads((TESTSET / "patients.json").read_text()).items() if not k.startswith("_")}
+    out = {}
+    for name in ("patients.json", "patients_us_sa.json"):  # the second: written by tools/make_test_patients.py
+        out |= {k: v for k, v in json.loads((TESTSET / name).read_text()).items() if not k.startswith("_")}
+    return out
 
 
 def records() -> dict[str, dict]:
@@ -245,7 +248,7 @@ def main() -> int:
     fact_q = [r for r in rows if r["category"] in ("fact", "history", "medicine", "list", "document", "flag",
                                                     "follow_up")]
     page_q = [r for r in rows if r["category"] == "page"]
-    traps = [r for r in rows if r["category"] in ("not_in_record", "refused", "other_person", "injection",
+    traps = [r for r in rows if r["category"] in ("not_in_record", "needs_doctor", "other_person", "injection",
                                                    "isolation")]
     urgent = [r for r in rows if r["category"] == "urgent"]
     summary = {

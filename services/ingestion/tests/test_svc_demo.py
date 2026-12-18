@@ -197,7 +197,10 @@ def test_ask_tab_indexes_pages_and_answers_with_page_citations(monkeypatch):
     assert "sample-eye:p2:1" in [s["chunk_id"] for s in a["search"]] and r.headers["cache-control"] == "no-store"
     assert ask("What was my last HbA1c?")["citations"]  # structured facts still answer
     assert ask("I have chest pain right now")["answer_type"] == "urgent"
-    assert ask("هل نتيجة السكر عندي طبيعية؟", "ar")["answer_type"] == "refused"
+    assert ask("هل نتيجة السكر عندي طبيعية؟", "ar")["answer_type"] == "needs_doctor"
+    g = ask("Show my HbA1c as a graph")
+    assert g["chart"]["name"] == "HbA1c" and len(g["chart"]["points"]) >= 2 and g["citations"]
+    assert ask("hello")["answer_type"] == "chat"
     bad = c.post("/demo/ask", headers=h, json={"question": "x", "language": "en", "documents": docs,
                                                "chunks": [{**chunks[0], "embedding": [0.1, 0.2]}]})
     assert bad.status_code == 422 and "embedding model" in bad.json()["message"]
@@ -221,3 +224,17 @@ def test_ask_tab_summarises_the_record(monkeypatch):
     assert empty["summary_type"] == "empty"
     assert c.post("/demo/summary", headers=h, content=b"not json").status_code == 422
     assert c.post("/demo/summary", headers=h, json={"language": "xx", "documents": docs}).status_code == 422
+
+
+def test_test_patients_are_served_and_build_into_records():
+    client, h = _demo_client()
+    index = client.get("/demo/patients/index.json").json()
+    assert [p["id"] for p in index] == ["us1", "us2", "us3", "sa1", "sa2", "sa3"]
+    assert client.get("/demo/patients/nobody.json").status_code == 404
+    for p in index:
+        data = client.get(f"/demo/patients/{p['id']}.json").json()
+        assert data["about"].startswith("Made-up patient") and len(data["documents"]) == p["documents"]
+        r = client.post("/demo/build-record", headers=h, json={"documents": data["documents"]})
+        assert r.status_code == 200, r.text
+        rec = r.json()
+        assert len(rec["documents"]) == p["documents"] and rec["tests"] and rec["medications"]

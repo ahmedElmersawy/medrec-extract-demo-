@@ -3,7 +3,8 @@
 Order (each step can end the answer with a fixed sentence written by code):
 1. danger words -> urgent-care message (no model, no consent needed);
 2. a question about someone else (my son's, my wife's...) -> only your own record (no model);
-   treatment / dose / "is it normal" questions -> refusal (no model);
+   small talk, admin requests, questions that need a doctor, the record summary, imaging pictures and charts ->
+   answered by code (assistant/intents.py decides, assistant/answers.py writes; no model, except the summary);
 3. an empty record -> not in your documents;
 4. no consent for AI (or abroad) -> unavailable, nothing sent;
    page-text passages of another patient (or sent without a user_id) are dropped first, and the rest masked;
@@ -43,7 +44,7 @@ def _fixed(req: ChatRequest, rid: str, kind: str, answerer: Answerer, warnings: 
     if kind == "urgent":
         text = wording.urgent(region, req.language, self_harm=safety.self_harm(req.question))
     else:
-        texts = {"refused": wording.REFUSED, "not_in_record": wording.NOT_IN_RECORD,
+        texts = {"needs_doctor": wording.REFUSED, "not_in_record": wording.NOT_IN_RECORD,
                  "unavailable": wording.UNAVAILABLE}[kind]
         if "other_person" in warnings:
             texts = wording.OTHER_PERSON
@@ -55,13 +56,29 @@ def _fixed(req: ChatRequest, rid: str, kind: str, answerer: Answerer, warnings: 
 
 def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, consent_ok: bool,
          region: str = DEFAULT_REGION) -> tuple[ChatResponse, Stats]:
+    from assistant import answers, intents  # answers uses the summary, which uses this module
+
     st = Stats()
-    if safety.urgent(req.question):
+    q = req.question
+    if safety.urgent(q):
         return _fixed(req, rid, "urgent", answerer, [], region=region), st
-    if safety.about_someone_else(req.question):
+    if safety.about_someone_else(q):
         return _fixed(req, rid, "not_in_record", answerer, ["other_person"]), st
-    if safety.asks_for_advice(req.question):
-        return _fixed(req, rid, "refused", answerer, []), st
+    talk = intents.small_talk(q)
+    if talk:
+        return answers.small_talk(req, rid, talk, answerer), st
+    if intents.admin(q):
+        return answers.admin(req, rid, answerer), st
+    if safety.asks_for_advice(q) or intents.needs_doctor(q):
+        return answers.needs_doctor(req, rid, answerer), st
+    if intents.images(q):
+        titles = {p.document_id: p.title for p in req.passages if p.title and p.user_id == req.user_id}
+        return answers.imaging(req, rid, answerer, titles), st
+    if intents.chart(q) or intents.summary(q):
+        if answers.chartable(req) or answers.explicit_graph(q):
+            return answers.chart(req, rid, answerer), st
+        if intents.summary(q):
+            return answers.record_summary(req, rid, answerer, consent_ok=consent_ok), st
     # A passage of another patient is never used, whatever the backend sent (spec: chat-side isolation check).
     mine = [p for p in req.passages if req.user_id is not None and p.user_id == req.user_id]
     st.n_passages_dropped = len(req.passages) - len(mine)
@@ -98,6 +115,8 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
         return _fixed(req, rid, "unavailable", answerer, [*warnings, "ai_unavailable"]), st
     st.input_tokens, st.output_tokens = res.input_tokens, res.output_tokens
     ans = res.answer
+    if ans.answer_type == "refused":  # the model saw a question for a doctor that the code did not catch
+        return answers.needs_doctor(req, rid, answerer), st
     if ans.answer_type != "from_record":
         return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model, region=region), st
 
