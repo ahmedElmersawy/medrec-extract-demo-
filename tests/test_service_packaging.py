@@ -58,3 +58,12 @@ def test_compose_runs_all_six_locked_down():
     for name, svc in c["services"].items():
         assert svc["read_only"] is True and svc["cap_drop"] == ["ALL"], name
         assert all(p.startswith("127.0.0.1:") for p in svc["ports"]), name  # never on a public interface
+
+
+def test_dockerignore_lets_every_image_copy_its_files():
+    allowed = [x[1:].rstrip("/") for x in (ROOT / ".dockerignore").read_text().splitlines() if x.startswith("!")]
+    for s in SERVICES:
+        for line in (ROOT / "services" / s / "Dockerfile").read_text().splitlines():
+            if line.startswith("COPY "):
+                for src in line.split()[1:-1]:
+                    assert any(src.rstrip("/").startswith(a) for a in allowed), (s, src)
