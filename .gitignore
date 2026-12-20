@@ -71,3 +71,4 @@ tools/firm/build_fwg_folder.py
 # Layer 2 sample briefs (made-up patients, for the doctor review)
 services/brief/samples/
 services/assistant/testset/results/
+build/

@@ -15,7 +15,10 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
+from app.errors import ServiceError as AppServiceError
+from app.pipeline import process_document_pipeline
 from app.security import require_internal_key
 
 STATIC = Path(__file__).parent / "static"
@@ -368,6 +371,171 @@ def install_scribe(app: FastAPI) -> None:
             return JSONResponse({"status": "error", "error_code": e.error_code, "message": e.message,
                                  "request_id": rid}, status_code=e.http_status, headers=SAFE)
         return JSONResponse(res.model_dump(mode="json"), headers=SAFE)
+
+    # ---------- "Connect a hospital" tab: US record connection (services/connect) ----------
+    # The test page plays the backend: it keeps the sign-in state for 10 minutes, uses the token once to read the
+    # record, runs each piece through Layer 0 (FHIR, no model) and forgets the token. The result waits in memory
+    # (10 minutes at most, deleted when read) because the patient signs in in another window.
+    pending: dict[str, dict] = {}
+    ready: dict[str, dict] = {}
+
+    def _expire() -> None:
+        now = time.monotonic()
+        for d in (pending, ready):
+            for k in [k for k, v in d.items() if now - v["t"] > 600]:
+                d.pop(k, None)
+
+    def _callback_url(request: Request) -> str:
+        proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+        return f"{proto}://{request.headers.get('host', request.url.netloc)}/demo/connect/callback"
+
+    def _cerr(rid: str, status: int, code: str, message: str) -> JSONResponse:
+        return JSONResponse({"status": "error", "error_code": code, "message": message, "request_id": rid},
+                            status_code=status, headers=SAFE)
+
+    @app.get("/demo/connect/providers", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    def demo_connect_providers(request: Request, q: str = "") -> JSONResponse:
+        rid = getattr(request.state, "request_id", "")
+        cn = _connect()
+        if cn is None:
+            return _cerr(rid, 503, "connect_unavailable", "The record connection service is not installed here.")
+        rows = cn["directory"].search(q[:100], limit=25)
+        return JSONResponse({"directory_built": cn["directory"].built, "providers": [
+            {"provider_id": p.provider_id, "name": p.name, "vendor_name": cn["names"].get(p.vendor, p.vendor),
+             "states": list(p.states), "matched_place": m, "test_only": p.test_only,
+             "available": bool(cn["settings"].client_id(p.vendor))} for p, m in rows]}, headers=SAFE)
+
+    @app.post("/demo/connect/start", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_connect_start(request: Request) -> JSONResponse:
+        rid = getattr(request.state, "request_id", "")
+        cn = _connect()
+        if cn is None:
+            return _cerr(rid, 503, "connect_unavailable", "The record connection service is not installed here.")
+        _expire()
+        try:
+            pid = str((json.loads(await request.body()) or {}).get("provider_id", ""))[:48]
+        except ValueError:
+            pid = ""
+        p = cn["directory"].get(pid)
+        cid = cn["settings"].client_id(p.vendor) if p else None
+        if p is None or not cid:
+            return _cerr(rid, 404, "unknown_provider", "That health system cannot be connected here.")
+        redirect = _callback_url(request)
+        try:
+            out = await run_in_threadpool(cn["smart"].authorize_url, p, cid, redirect)
+        except cn["error"] as e:
+            return _cerr(rid, e.http_status, e.error_code, e.message)
+        pending[out["state"]] = {"t": time.monotonic(), "provider_id": pid, "verifier": out["code_verifier"],
+                                 "redirect": redirect}
+        return JSONResponse({"authorize_url": out["authorize_url"], "state": out["state"]}, headers=SAFE)
+
+    @app.get("/demo/connect/callback", include_in_schema=False, response_class=HTMLResponse)
+    def demo_connect_callback(request: Request, state: str = "", code: str = "", error: str = "") -> HTMLResponse:
+        """Where the hospital sends the patient back. No access code here (a browser redirect cannot carry one):
+        only a state value this server handed out in the last 10 minutes is accepted, once."""
+        _expire()
+        job = pending.pop(state[:200], None)
+        cn = _connect()
+        msg = "Connected. You can close this window and go back to the test page."
+        if job is None or cn is None:
+            msg = "This sign-in link has expired or was already used. Close this window and try again."
+        elif error or not code:
+            ready[state] = {"t": time.monotonic(), "error": "The sign-in was cancelled or refused."}
+            msg = "The sign-in was cancelled or refused. You can close this window."
+        else:
+            ready[state] = {"t": time.monotonic(), **_connect_run(cn, request, job, code[:4096])}
+            if ready[state].get("error"):
+                msg = "The connection did not work. You can close this window; the test page says why."
+        html = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                "<title>Connect</title><body style='font:16px system-ui;padding:2rem;max-width:30rem'>"
+                f"<p>{msg}</p><script>setTimeout(()=>window.close(),1500)</script>")
+        return HTMLResponse(html, headers={"Content-Security-Policy": CSP, **SAFE})
+
+    @app.post("/demo/connect/result", include_in_schema=False, dependencies=[Depends(require_internal_key)])
+    async def demo_connect_result(request: Request) -> JSONResponse:
+        rid = getattr(request.state, "request_id", "")
+        try:
+            state = str((json.loads(await request.body()) or {}).get("state", ""))[:200]
+        except ValueError:
+            state = ""
+        _expire()
+        if state in pending:
+            return JSONResponse({"status": "waiting"}, headers=SAFE)
+        res = ready.pop(state, None)
+        if res is None:
+            return _cerr(rid, 404, "not_found", "No connection is waiting with that state (expired after 10 "
+                                                "minutes).")
+        res.pop("t", None)
+        return JSONResponse({"status": "error" if res.get("error") else "done", **res}, headers=SAFE)
+
+    def _connect_run(cn: dict, request: Request, job: dict, code: str) -> dict:
+        """Token -> read -> split -> Layer 0 for every piece. The token is used here and then dropped."""
+        p = cn["directory"].get(job["provider_id"])
+        cid = cn["settings"].client_id(p.vendor)
+        st = request.app.state
+        try:
+            tok, how = cn["smart"].exchange(p, cid, code, job["verifier"], job["redirect"])
+            patient = tok.get("patient")
+            if not isinstance(patient, str) or not patient:
+                return {"error": "The hospital did not say which patient record was shared."}
+            resources, skipped, _ = cn["reader"].read(p, str(tok["access_token"]), patient, None)
+        except cn["error"] as e:
+            return {"error": e.message}
+        documents, attachments = cn["group"](p, resources)
+        docs, failed = [], 0
+        for d in documents:
+            try:
+                out = process_document_pipeline(json.dumps(d["bundle"]).encode(), settings=st.settings,
+                                                provider=st.provider, choice=st.choice,
+                                                request_id=getattr(request.state, "request_id", ""),
+                                                document_id=d["document_id"], include_raw_text=False,
+                                                consent=frozenset({"store", "ai", "abroad"}))
+            except AppServiceError:
+                failed += 1
+                continue
+            needs = out.needs_review if hasattr(out, "needs_review") else out._review[0]
+            label = f"{p.name}: {d['title']}" + (f" ({d['date']})" if d["date"] else "")
+            docs.append({"document_id": d["document_id"], "label": label, "needs_review": needs,
+                         "extraction": out.model_dump(mode="json", by_alias=True)})
+        return {"provider": p.name, "documents": docs, "not_read": failed, "skipped": skipped,
+                "files": [{"title": a["title"], "date": a["date"], "content_type": a["content_type"],
+                           "layer0_reads": a["layer0_reads"]} for a in attachments],
+                "has_refresh_token": bool(tok.get("refresh_token")), "client_auth": how}
+
+
+@lru_cache
+def _connect():
+    """Import the US record connection (services/connect) for the test page. Client ids, key and hospital list
+    come from the same CONNECT_* settings as the service; the hospital list defaults to build/ in the repo."""
+    root = Path(__file__).resolve().parents[3]
+    try:
+        import connect.smart
+    except ImportError:
+        here = root / "services" / "connect"
+        if not (here / "connect" / "smart.py").is_file():
+            return None
+        sys.path.append(str(here))
+        try:
+            import connect.smart  # noqa: F401
+        except ImportError:
+            return None
+    from connect.config import Settings
+    from connect.directory import VENDOR_NAMES, Directory
+    from connect.errors import ServiceError
+    from connect.fetch import Reader, group
+    from connect.http import Http
+    from connect.smart import Signer, Smart
+
+    settings = Settings()
+    path = settings.connect_directory_path or str(root / "build" / "connect_directory.json.gz")
+    directory = Directory.load(path if Path(path).is_file() else None, include_test=True)
+    signer = None
+    if settings.connect_private_key_pem is not None:
+        signer = Signer(settings.connect_private_key_pem.get_secret_value(), settings.connect_key_id)
+    http = Http(settings.connect_timeout_seconds)
+    return {"settings": settings, "directory": directory, "smart": Smart(http, signer), "names": VENDOR_NAMES,
+            "reader": Reader(http, settings.connect_max_pages, settings.connect_max_resources), "group": group,
+            "error": ServiceError}
 
 
 @lru_cache
