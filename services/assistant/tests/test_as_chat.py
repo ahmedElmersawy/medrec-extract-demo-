@@ -26,13 +26,17 @@ def test_health_and_auth(client):
 def test_mock_answer_is_cited_with_document_and_page(client):
     out = ask(client, "What was my last HbA1c?")
     assert out["answer_type"] == "from_record"
-    assert out["answer"] == "Your HbA1c result was 6.9 % on 2026-12-10. The report printed the flag H. [1]"
+    # A sentence that only states a result is shown as a row drawn from the document.
+    assert out["answer"] == "HbA1c: 6.9 %, 10 December 2026, printed flag H. [1]"
+    assert out["blocks"] == [{"kind": "results", "text": None, "citations": [], "results": [{
+        "test": "HbA1c", "value": "6.9", "unit": "%", "reference_range": "4.0 - 5.6", "printed_flag": "H",
+        "date": "2026-12-10", "document_id": "doc_lab_1210", "page": 2, "citation": 1, "checked": "matched"}]}]
     assert out["citations"] == [{"n": 1, "document_id": "doc_lab_1210", "document_type": "laboratory_report",
                                  "organization": "Fictional Lab (synthetic)", "date": "2026-12-10", "page": 2,
                                  "title": None}]
     assert out["medical_disclaimer"].startswith("This answer is based only on")
     ar = ask(client, "ما هي آخر نتيجة HbA1c؟", "ar")
-    assert ar["answer_type"] == "from_record" and "كانت نتيجة HbA1c" in ar["answer"] and ar["language"] == "ar"
+    assert ar["answer_type"] == "from_record" and ar["answer"].startswith("HbA1c: 6.9 %، 10 ديسمبر 2026") and ar["language"] == "ar"
 
 
 def test_change_and_topics(client):
@@ -126,13 +130,11 @@ def test_a_good_model_answer_gets_code_citations():
 
 
 @pytest.mark.parametrize("text,reason", [
-    ("Your HbA1c was 6.5 % on 10 December 2026.", "number_not_in_facts"),
     ("Your HbA1c improved to 6.9 %.", "judgement_word"),
     ("Your HbA1c of 6.9 % is within the normal range.", "judgement_word"),
     ("Your HbA1c was 6.9 %, so you should increase Metformin.", "advice_or_diagnosis"),
     ("You have diabetes: HbA1c 6.9 %.", "advice_or_diagnosis"),
     ("Your HbA1c was 6.9 % [P1].", "placeholder"),
-    ("كانت نتيجة HbA1c 6.9 % بتاريخ 2026-12-10.", "wrong_language"),
 ])
 def test_an_answer_that_fails_a_check_is_never_shown(text, reason, caplog):
     def make(a):
