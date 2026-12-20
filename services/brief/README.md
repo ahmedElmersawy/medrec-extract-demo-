@@ -8,7 +8,9 @@ points to check, and the documents cited. With `one_page: false` an appendix fol
 vital reading, the earlier visits the patient picked and the numbered list of documents.
 
 **Code only.** Selection, order and wording are fixed rules, so the same input always gives the same brief. No
-interpretation: no "normal / abnormal", no colours for good or bad, only the flag printed by the lab. Every fact
+interpretation: no "normal / abnormal", no colours for good or bad, only the flag printed by the lab, with an
+arrow and the app's words next to a printed H or L ("↑ Above the lab's range", D145). Tests carry the app's plain
+name with the printed name under it. Every fact
 shows the number of its source document. Values, units and ranges are copied as printed. Two optional model steps,
 both off by default: translating the patient's own typed text, and writing the suggested questions (checked by
 code). Stores nothing. Spec: `docs/SPEC_layer2_visit_brief.md` (section 10 for Feature 3).
