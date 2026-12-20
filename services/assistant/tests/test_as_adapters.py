@@ -21,7 +21,10 @@ def test_schema_is_strict():
     s = answer_schema()
     sent = s["$defs"]["Sentence"]
     assert s["additionalProperties"] is False and sent["additionalProperties"] is False
-    assert set(s["required"]) == {"answer_type", "sentences"} and set(sent["required"]) == {"text", "fact_ids"}
+    assert set(s["required"]) == {"answer_type", "sentences", "results"} and set(sent["required"]) == {"text", "fact_ids"}
+    ref = s["$defs"]["ResultRef"]
+    assert ref["additionalProperties"] is False and set(ref["required"]) == {"fact_id", "test", "value", "unit"}
+    assert "default" not in s["properties"]["results"]
 
 
 class _Stream:

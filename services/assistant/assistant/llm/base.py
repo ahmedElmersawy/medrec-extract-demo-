@@ -21,13 +21,27 @@ class Sentence(_LLM):
     fact_ids: list[str] = Field(description="The ids of the facts this sentence uses, e.g. ['F3', 'F7'].")
 
 
+class ResultRef(_LLM):
+    fact_id: str = Field(description="The id of one test_result fact the answer mentions, e.g. 'F4'.")
+    test: str = Field(description="The test name, copied from that fact.")
+    value: str = Field(description="The value, copied exactly from that fact.")
+    unit: str | None = Field(description="The unit, copied exactly from that fact (null if it has none).")
+
+
 class Answer(_LLM):
     answer_type: Literal["from_record", "not_in_record", "refused"]
     sentences: list[Sentence] = Field(description="Empty unless answer_type is from_record.")
+    results: list[ResultRef] = Field(default_factory=list, description=(
+        "Every test_result fact the sentences mention, one item each. Empty when none is mentioned."))
 
 
 def answer_schema() -> dict:
-    return Answer.model_json_schema()
+    """The JSON schema sent to the model. `results` is required there (strict structured outputs need every
+    field listed), but an answer without it still parses, as an empty list."""
+    schema = Answer.model_json_schema()
+    schema["properties"]["results"].pop("default", None)
+    schema["required"] = [*schema.get("required", []), "results"]
+    return schema
 
 
 def parse_answer(text: str) -> Answer:

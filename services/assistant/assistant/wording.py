@@ -275,3 +275,15 @@ def summary_sentence(f: dict, language: str, day) -> str:
             return f"قراءة {f['name']}: {val}" + (f" بتاريخ {when}." if when else ".")
         return f"Your {f['name']} was {val}" + (f" on {when}." if when else ".")
     return ""
+
+
+UNCONFIRMED = {"en": "Medora couldn't confirm this value — open the document.",
+               "ar": "لم يتمكن ميدورا من التأكد من هذه القيمة — افتح المستند."}
+
+
+def result_line(test: str, value: str, unit: str | None, when: str | None, flag: str | None, language: str) -> str:
+    """A result row as plain text (for reading aloud and copying), from the document's values."""
+    v = " ".join(x for x in (value, unit) if x)
+    if language == "ar":
+        return f"{test}: {v}" + (f"، {when}" if when else "") + (f"، العلامة المطبوعة {flag}" if flag else "") + "."
+    return f"{test}: {v}" + (f", {when}" if when else "") + (f", printed flag {flag}" if flag else "") + "."

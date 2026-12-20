@@ -8,6 +8,7 @@ ALLOWED_FIELDS = frozenset({
     "request_id", "method", "path", "status", "duration_ms", "provider", "model", "language", "answer_type",
     "n_facts", "n_citations", "n_masked", "input_tokens", "output_tokens", "error_code", "reason",
     "n_passages", "n_passages_dropped", "n_pages", "n_chunks", "summary_type", "n_sections",
+    "fact_kind", "n_results", "n_mismatches",
 })
 
 log = logging.getLogger("assistant")

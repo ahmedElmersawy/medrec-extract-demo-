@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from assistant.llm.base import Answer, Answerer, AnswerResult, Ask, Sentence
+from assistant.llm.base import Answer, Answerer, AnswerResult, Ask, ResultRef, Sentence
 from assistant.safety import norm
 from assistant.wording import summary_sentence
 
@@ -98,7 +98,9 @@ class MockAnswerer(Answerer):
                 return AnswerResult(Answer(answer_type="from_record", sentences=[page]), self.model)
             return AnswerResult(Answer(answer_type="not_in_record", sentences=[]), self.model)
         sentences = [Sentence(text=_sentence(f, ask.language), fact_ids=[f["id"]]) for f in chosen[:6]]
-        return AnswerResult(Answer(answer_type="from_record", sentences=sentences), self.model)
+        results = [ResultRef(fact_id=f["id"], test=f["test"], value=f.get("value", ""), unit=f.get("unit"))
+                   for f in chosen[:6] if f["kind"] == "test_result"]
+        return AnswerResult(Answer(answer_type="from_record", sentences=sentences, results=results), self.model)
 
 
 def _page_answer(ask: Ask, q: str) -> Sentence | None:

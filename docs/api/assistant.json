@@ -1,6 +1,51 @@
 {
  "components": {
   "schemas": {
+   "AnswerBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "citations": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Citations",
+      "type": "array"
+     },
+     "kind": {
+      "description": "text: checked sentences with [n] marks. results: result rows from the documents. unconfirmed: a sentence whose number could not be confirmed against its document was removed; the fixed text says so and `citations` are the documents to open.",
+      "enum": [
+       "text",
+       "results",
+       "unconfirmed"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/ResultRow"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "AnswerBlock",
+    "type": "object"
+   },
    "Chart": {
     "additionalProperties": false,
     "properties": {
@@ -202,6 +247,14 @@
       ],
       "title": "Answer Type",
       "type": "string"
+     },
+     "blocks": {
+      "description": "A model answer laid out in order: text, result rows and unconfirmed notes. `answer` is the same content as plain text. Empty for answers written by code (urgent, not found, chart...).",
+      "items": {
+       "$ref": "#/components/schemas/AnswerBlock"
+      },
+      "title": "Blocks",
+      "type": "array"
      },
      "chart": {
       "anyOf": [
@@ -1617,6 +1670,111 @@
      "model"
     ],
     "title": "RecordSummaryResponse",
+    "type": "object"
+   },
+   "ResultRow": {
+    "additionalProperties": false,
+    "description": "One test result in an answer, drawn from the document: never from the model's text.",
+    "properties": {
+     "checked": {
+      "description": "matched: the model's value and unit were the document's. corrected: they were not, or a sentence wrote another number; the document's value is shown and the mismatch was logged. not_listed: the model did not list it; the value shown is the document's.",
+      "enum": [
+       "matched",
+       "corrected",
+       "not_listed"
+      ],
+      "title": "Checked",
+      "type": "string"
+     },
+     "citation": {
+      "description": "The [n] of this result's source in citations.",
+      "title": "Citation",
+      "type": "integer"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "printed_flag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The flag exactly as printed (H, L...), or null.",
+      "title": "Printed Flag"
+     },
+     "reference_range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Range"
+     },
+     "test": {
+      "description": "The test name as printed in the document.",
+      "title": "Test",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "description": "The value as printed in the document.",
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "test",
+     "value",
+     "unit",
+     "reference_range",
+     "printed_flag",
+     "date",
+     "document_id",
+     "page",
+     "citation",
+     "checked"
+    ],
+    "title": "ResultRow",
     "type": "object"
    },
    "SummarySection": {

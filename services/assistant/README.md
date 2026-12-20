@@ -89,19 +89,32 @@ Answer:
 
 ```json
 {"status": "success", "request_id": "...", "language": "en", "answer_type": "from_record",
- "answer": "Your report of 10 December 2026 shows HbA1c 6.9 %, and the report printed the flag H. [1]",
+ "answer": "HbA1c: 6.9 %, 10 December 2026, printed flag H. [1]",
  "citations": [{"n": 1, "document_id": "doc_lab_1210", "document_type": "laboratory_report",
                 "organization": "Fictional Lab", "date": "2026-12-10", "page": 2, "title": null}],
+ "blocks": [{"kind": "results", "text": null, "citations": [], "results": [
+   {"test": "HbA1c", "value": "6.9", "unit": "%", "reference_range": "4.0 - 5.6", "printed_flag": "H",
+    "date": "2026-12-10", "document_id": "doc_lab_1210", "page": 2, "citation": 1, "checked": "matched"}]}],
  "warnings": [], "medical_disclaimer": "This answer is based only on your uploaded medical records ...",
  "model": {"provider": "gemini", "model": "gemini-3.5-flash-lite"}}
 ```
+
+`blocks` (model answers only, D144): the answer in order, as `text` (checked sentences with `[n]`), `results`
+(result rows) and `unconfirmed` (a fixed "Medora couldn't confirm this value — open the document", with the
+`citations` to open). Result rows are drawn by code from the record's facts, never from the model's words: the
+model lists the test results it mentions (`fact_id`, `test`, `value`, `unit`), code compares each one with the
+fact, and a difference is shown as the document's value (`checked: corrected`) and logged as `value_mismatch`
+(reason and fact kind only). A sentence that writes a number not in its facts no longer rejects the answer: a
+results-only sentence becomes the document's rows, any other becomes `unconfirmed`. Every other failed check still
+rejects the whole answer. `answer` carries the same content as plain text, for reading aloud and copying.
 
 `answer_type`: `from_record`, `not_in_record`, `needs_doctor` (only a doctor or pharmacist can answer: a fixed
 sentence saying so, then what the documents say about the test or medicine named, cited), `chat` (small talk, or a
 request the app cannot do), `urgent`, `unavailable` (no consent, the model failed, or the answer failed a check).
 `chart` (optional): the results of one test or vital, oldest first, for the app to draw; the answer text lists the
 same points. `warnings`: `source_needs_review` (a cited document is flagged for review: show
-"check the original"), `record_cut` (more facts than `MAX_FACTS`), `no_patient_consent`, `ai_unavailable`,
+"check the original"), `record_cut` (more facts than `MAX_FACTS`), `no_patient_consent`, `ai_unavailable`, `value_corrected` (a value
+was corrected or could not be confirmed),
 `answer_failed_checks`, `other_person`, `passage_dropped`.
 
 The service stores nothing: the backend sends the record and the last turns (up to 6) every time and stores the
