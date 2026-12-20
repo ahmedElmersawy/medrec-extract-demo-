@@ -9,18 +9,22 @@ Order (each step can end the answer with a fixed sentence written by code):
 4. no consent for AI (or abroad) -> unavailable, nothing sent;
    page-text passages of another patient (or sent without a user_id) are dropped first, and the rest masked;
 5. the model answers from the numbered facts (question and history masked first);
-6. every sentence is checked (assistant/safety.py); one failure -> unavailable;
-7. code adds the citation numbers after each sentence and the disclaimer.
+6. every sentence is checked (assistant/safety.py); one failure -> unavailable, except a number that does not
+   match its document, which becomes the document's value or a "could not confirm" note (assistant/results.py,
+   logged as value_mismatch);
+7. code adds the citation numbers after each sentence and the disclaimer; test results become rows drawn from
+   the documents (`blocks`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from assistant import safety, wording
+from assistant import results, safety, wording
 from assistant.errors import ProviderFailed
 from assistant.facts import Fact, build_facts
 from assistant.llm.base import Answerer, Ask
+from assistant.logs import event
 from assistant.schemas import ChatRequest, ChatResponse, Citation, InDocument, ModelInfo
 from medrec.deid import mask_text
 from medrec.region import DEFAULT_REGION
@@ -37,6 +41,7 @@ class Stats:
     input_tokens: int = 0
     output_tokens: int = 0
     reason: str | None = None
+    n_mismatches: int = 0
 
 
 def _fixed(req: ChatRequest, rid: str, kind: str, answerer: Answerer, warnings: list[str],
@@ -120,20 +125,21 @@ def chat(req: ChatRequest, answerer: Answerer, rid: str, *, max_facts: int, cons
     if ans.answer_type != "from_record":
         return _fixed(req, rid, ans.answer_type, answerer, warnings, res.model, region=region), st
 
-    reason = check_sentences(ans.sentences, by_id, req.language)
-    if reason:
-        st.reason = reason
-        return _fixed(req, rid, "unavailable", answerer, [*warnings, "answer_failed_checks"], res.model), st
-
     cite = Citer(req.record.documents, by_id)
-    parts: list[str] = []
-    for s in ans.sentences:
-        parts.append(with_marks(safety.strip_markers(s.text), cite.marks(s.fact_ids)))
+    laid = results.lay_out(ans, by_id, cite, req.language, max_chars=MAX_ANSWER_CHARS)
+    st.n_mismatches = len(laid.mismatches)
+    for why, kind in laid.mismatches:  # the reason and the kind of fact only: never a value or a name
+        event("value_mismatch", request_id=rid, reason=why, fact_kind=kind)
+    if laid.reason:
+        st.reason = laid.reason
+        return _fixed(req, rid, "unavailable", answerer, [*warnings, "answer_failed_checks"], res.model), st
+    if laid.mismatches:
+        warnings.append("value_corrected")
     if cite.needs_review():
         warnings.append("source_needs_review")
-    return ChatResponse(request_id=rid, language=req.language, answer_type="from_record", answer=" ".join(parts),
+    return ChatResponse(request_id=rid, language=req.language, answer_type="from_record", answer=laid.answer,
                         citations=cite.citations, warnings=warnings, medical_disclaimer=wording.DISCLAIMER[req.language],
-                        model=ModelInfo(provider=answerer.name, model=res.model)), st
+                        model=ModelInfo(provider=answerer.name, model=res.model), blocks=laid.blocks), st
 
 
 def check_sentences(sentences, by_id: dict[str, Fact], language: str, *, max_sentences: int = safety.MAX_SENTENCES,

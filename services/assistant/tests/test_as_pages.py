@@ -220,13 +220,16 @@ def test_a_quoted_judgement_word_from_the_page_passes_but_an_invented_one_does_n
         assert out["answer_type"] == kind, out
 
 
-def test_a_number_not_on_the_page_is_rejected():
+def test_a_number_not_on_the_page_is_never_shown():
     def make(ask):
         return one("The letter says physiotherapy for 8 weeks.", fact(ask, "page_text")["id"])
 
     out = as_client(answerer=Scripted(make)).post("/api/v1/ai/chat", headers=H, json=body(
         "How long is my physiotherapy?", user_id="u-1", passages=[passage(LETTER, doc="doc_letter")])).json()
-    assert out["answer_type"] == "unavailable" and "answer_failed_checks" in out["warnings"]
+    assert "8 weeks" not in str(out) and "value_corrected" in out["warnings"]
+    assert out["blocks"] == [{"kind": "unconfirmed", "text": "Medora couldn't confirm this value — open the document.",
+                              "results": [], "citations": [1]}]
+    assert out["citations"][0]["document_id"] == "doc_letter"
 
 
 def test_urgent_still_wins_with_passages(client):

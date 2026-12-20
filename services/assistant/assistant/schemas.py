@@ -281,6 +281,33 @@ class Chart(_Out):
     points: list[ChartPoint]
 
 
+class ResultRow(_Out):
+    """One test result in an answer, drawn from the document: never from the model's text."""
+    test: str = Field(description="The test name as printed in the document.")
+    value: str = Field(description="The value as printed in the document.")
+    unit: str | None
+    reference_range: str | None
+    printed_flag: str | None = Field(description="The flag exactly as printed (H, L...), or null.")
+    date: str | None
+    document_id: str
+    page: int | None
+    citation: int = Field(description="The [n] of this result's source in citations.")
+    checked: Literal["matched", "corrected", "not_listed"] = Field(description=(
+        "matched: the model's value and unit were the document's. corrected: they were not, or a sentence "
+        "wrote another number; the document's value is shown and the mismatch was logged. not_listed: the "
+        "model did not list it; the value shown is the document's."))
+
+
+class AnswerBlock(_Out):
+    kind: Literal["text", "results", "unconfirmed"] = Field(description=(
+        "text: checked sentences with [n] marks. results: result rows from the documents. unconfirmed: a "
+        "sentence whose number could not be confirmed against its document was removed; the fixed text says "
+        "so and `citations` are the documents to open."))
+    text: str | None = None
+    results: list[ResultRow] = Field(default_factory=list)
+    citations: list[int] = Field(default_factory=list)
+
+
 class ChatResponse(_Out):
     status: Literal["success"] = "success"
     request_id: str
@@ -301,6 +328,9 @@ class ChatResponse(_Out):
     chart: Chart | None = Field(None, description=(
         "When the patient asked for a graph or how a result changed: the results of one test (or one vital), "
         "oldest first, chosen by code from the record. The app draws it; the answer text lists the same points."))
+    blocks: list[AnswerBlock] = Field(default_factory=list, description=(
+        "A model answer laid out in order: text, result rows and unconfirmed notes. `answer` is the same "
+        "content as plain text. Empty for answers written by code (urgent, not found, chart...)."))
 
 
 # ---------- record summary ----------
