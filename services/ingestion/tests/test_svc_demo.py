@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from app.main import create_app
 from fastapi.testclient import TestClient
 from svc_helpers import make_settings
@@ -195,7 +197,11 @@ def test_ask_tab_indexes_pages_and_answers_with_page_citations(monkeypatch):
     assert a["answer_type"] == "from_record" and "[1]" in a["answer"]
     assert a["citations"][0]["document_id"] == "sample-eye" and a["citations"][0]["page"] == 2
     assert "sample-eye:p2:1" in [s["chunk_id"] for s in a["search"]] and r.headers["cache-control"] == "no-store"
-    assert ask("What was my last HbA1c?")["citations"]  # structured facts still answer
+    hb = ask("What was my last HbA1c?")
+    assert hb["citations"]  # structured facts still answer
+    assert [r["test"] for blk in hb["blocks"] if blk["kind"] == "results" for r in blk["results"]] == ["HbA1c"]
+    # the assistant's events (value_mismatch among them) reach this server's log
+    assert logging.getLogger("assistant").handlers
     assert ask("I have chest pain right now")["answer_type"] == "urgent"
     assert ask("هل نتيجة السكر عندي طبيعية؟", "ar")["answer_type"] == "needs_doctor"
     g = ask("Show my HbA1c as a graph")

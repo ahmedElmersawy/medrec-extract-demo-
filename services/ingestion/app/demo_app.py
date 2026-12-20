@@ -318,6 +318,7 @@ def _assistant() -> dict | None:
             import assistant.chat  # noqa: F401
         except ImportError:
             return None
+    from assistant import logs as assistant_logs
     from assistant import rag
     from assistant.chat import chat
     from assistant.config import Settings
@@ -332,6 +333,8 @@ def _assistant() -> dict | None:
                         llm_model=os.environ.get("ASSISTANT_LLM_MODEL") or None,
                         embed_provider=os.environ.get("ASSISTANT_EMBED_PROVIDER", "mock"),
                         gemini_api_key=os.environ.get("GEMINI_API_KEY") or None)
+    # The assistant's own events (value_mismatch among them: reason and kind only) go to this server's log too.
+    assistant_logs.setup(settings.log_level)
     answerer, _ = build_answerer(settings)
     embedder, _ = build_embedder(settings)
     return {"rag": rag, "chat": chat, "rank": rank, "settings": settings, "answerer": answerer, "embedder": embedder,
