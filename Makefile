@@ -3,7 +3,7 @@ ARGS ?=
 
 UV := uv
 
-.PHONY: setup dataset test check-keys record record-test brief brief-test brief-samples scribe scribe-test scribe-audio scribe-eval translator translator-test assistant assistant-test assistant-eval service service-test service-requirements service-docker datasets eval-ingestion try subset report
+.PHONY: setup dataset test check-keys connect connect-test connect-directory record record-test brief brief-test brief-samples scribe scribe-test scribe-audio scribe-eval translator translator-test assistant assistant-test assistant-eval service service-test service-requirements service-docker datasets eval-ingestion try subset report
 
 setup:
 	$(UV) sync --extra dataset --extra app --extra eval --extra service --extra datasets
@@ -40,12 +40,12 @@ service-requirements:  ## re-pin services/ingestion/requirements*.txt to the ver
 requirements:  ## pin every service's requirements.txt to uv.lock (Python 3.11 / linux); the images install these
 	$(MAKE) service-requirements
 	$(UV) export --frozen --no-hashes --all-extras --no-emit-project --format requirements-txt > .lock-constraints.tmp
-	for s in record scribe brief assistant translator; do \
+	for s in record scribe brief assistant translator connect; do \
 	  (cd services/$$s && $(UV) pip compile requirements.in --python-version 3.11 --python-platform x86_64-manylinux_2_28 -c ../../.lock-constraints.tmp --no-header --no-annotate -q -o requirements.txt) || exit 1; \
 	done
 	rm -f .lock-constraints.tmp
 
-up:  ## all six services in Docker on 127.0.0.1:8000-8005 (deploy/docker-compose.yml)
+up:  ## all seven services in Docker on 127.0.0.1:8000-8006 (deploy/docker-compose.yml)
 	docker compose -f deploy/docker-compose.yml up --build
 
 contracts:  ## re-write docs/api/*.json after an API change (a test fails when they are out of date)
@@ -99,6 +99,16 @@ record:  ## run locally with reload on port 8002; Swagger UI at http://localhost
 
 record-test:
 	$(UV) run pytest services/record/tests
+
+# ---- US record connection: Epic MyChart, Oracle Health, athenahealth (services/connect) ----
+connect:  ## run locally with reload on port 8006; Swagger UI at http://localhost:8006/docs
+	cd services/connect && PYTHONPATH=.:../.. $(UV) run uvicorn connect.main:app --reload --port 8006
+
+connect-test:
+	$(UV) run pytest services/connect/tests
+
+connect-directory:  ## the hospital list from the vendors' public files -> build/connect_directory.json.gz
+	$(UV) run python tools/build_connect_directory.py build/connect_directory.json.gz
 
 # ---- Layer 2: Doctor visit brief (services/brief) ----
 brief:  ## run locally with reload on port 8004; Swagger UI at http://localhost:8004/docs

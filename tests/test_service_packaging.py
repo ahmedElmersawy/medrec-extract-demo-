@@ -1,5 +1,5 @@
 """Launch packaging (D141): the API contracts in docs/api match the code, every image installs pinned versions,
-every service has a settings template, and the compose file runs all six."""
+every service has a settings template, and the compose file runs all seven."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVICES = ["ingestion", "translator", "record", "scribe", "brief", "assistant"]
+SERVICES = ["ingestion", "translator", "record", "scribe", "brief", "assistant", "connect"]
 
 
 def test_api_contracts_are_up_to_date():
@@ -52,7 +52,7 @@ def test_settings_template_has_launch_mode(s):
     assert not re.search(r"(?m)^[A-Z_]*(KEY|TOKEN|SECRET)=\S", env.replace("PAID_KEY=false", ""))  # no values
 
 
-def test_compose_runs_all_six_locked_down():
+def test_compose_runs_all_seven_locked_down():
     c = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
     assert set(c["services"]) == set(SERVICES)
     for name, svc in c["services"].items():

@@ -84,6 +84,7 @@ jobs:
           - {service: scribe, port: 8003}
           - {service: brief, port: 8004}
           - {service: assistant, port: 8005}
+          - {service: connect, port: 8006}
     steps:
       - uses: actions/checkout@v4
       - name: Build
