@@ -33,6 +33,8 @@ from brief.errors import ServiceError
 from brief.labels import _AR as AR_LETTER
 from brief.labels import CHANNELS, DOC_TYPES, STATUS, L, fmt_date
 from brief.schemas import BriefContent, PatientText, RecordedRow
+from brief.test_names import STATUS as FLAG_WORDS
+from brief.test_names import flag_direction, plain_name
 
 FONT, BOLD = "BriefSans", "BriefSans-Bold"
 FONT_CANDIDATES = [
@@ -232,6 +234,30 @@ def heading(ctx: Ctx, key: str, size: float = 10.5, **kw: object) -> Flowable:
     return t
 
 
+def test_cell(ctx: Ctx, printed: str, size: float = 8) -> list:
+    """The test as the app names it, with the name the lab printed under it when they differ."""
+    names = plain_name(printed)
+    if not names:
+        return [ctx.cell(printed, size, bold=True)]
+    shown = {"en": names[0], "ar": names[1]}.get(ctx.lang, f"{names[0]}\n{names[1]}")
+    out = [ctx.cell(shown, size, bold=True)]
+    if all(n.casefold() != printed.strip().casefold() for n in names):
+        out.append(BText(printed, size - 1, False, ctx.align(), GREY))
+    return out
+
+
+def flag_cell(ctx: Ctx, flag: str | None) -> list:
+    """The flag exactly as printed, and under it an arrow and the words for H or L. From the flag only."""
+    if not flag:
+        return [ctx.cell(None)]
+    d = flag_direction(flag)
+    if not d:
+        return [ctx.cell(flag)]
+    en, ar = FLAG_WORDS[d]
+    return [ctx.cell(flag, bold=True), BText({"en": en, "ar": ar}.get(ctx.lang, f"{en}\n{ar}"), 7.5, False,
+                                              ctx.align())]
+
+
 def grid(ctx: Ctx, header: list[str] | None, rows: list[list], widths_mm: list[float],
          spans: list[tuple[int, int]] | None = None, shade_rows: list[int] | None = None) -> Table:
     """A framed table. header: column labels; rows: cells (BText or str). spans: (row, n) rows spanning all."""
@@ -243,7 +269,7 @@ def grid(ctx: Ctx, header: list[str] | None, rows: list[list], widths_mm: list[f
         data.append(ctx.row([ctx.head(h) for h in header]))
     span_rows = {r for r, _n in spans or []}
     for i, r in enumerate(rows):
-        cells = [x if isinstance(x, Flowable) else ctx.cell(x) for x in r]
+        cells = [x if isinstance(x, (Flowable, list)) else ctx.cell(x) for x in r]
         data.append(cells if i in span_rows else ctx.row(cells))  # a spanning row keeps its text in cell 0
     t = Table(data, colWidths=ctx.widths(ws), repeatRows=1 if header else 0)
     st = [("GRID", (0, 0), (-1, -1), 0.4, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -391,12 +417,13 @@ def page1(ctx: Ctx, c: BriefContent) -> list[Flowable]:
 
     # E: results
     if p1.tests:
-        trows = [[ctx.cell(r.name, bold=True), _vu(r.value, r.unit), ctx.date(r.date), r.flag, r.reference_range,
+        trows = [[test_cell(ctx, r.name), _vu(r.value, r.unit), ctx.date(r.date), flag_cell(ctx, r.flag),
+                  r.reference_range,
                   f"{_vu(r.previous_value, r.unit)}\n{ctx.date(r.previous_date)}" if r.previous_value else None,
                   _change(ctx, r), src_text(r.sources)] for r in p1.tests]
         hdr = [ctx.lab("c_test"), ctx.lab("c_value"), ctx.lab("c_date"), ctx.lab("c_flag"), ctx.lab("c_range"),
                ctx.lab("c_previous"), ctx.lab("c_change"), ctx.lab("c_src")]
-        block = [heading(ctx, "results"), Spacer(0, 2), grid(ctx, hdr, trows, [36, 25, 21, 15, 23, 24, 24, 12])]
+        block = [heading(ctx, "results"), Spacer(0, 2), grid(ctx, hdr, trows, [36, 22, 19, 24, 21, 22, 24, 12])]
         if p1.more_tests:
             block.append(BText(ctx.lab1("more_tests", n=p1.more_tests), 7.5, False, ctx.align(), GREY))
         s += [KeepTogether(block), Spacer(0, 6)]
@@ -523,13 +550,18 @@ def appendix(ctx: Ctx, c: BriefContent) -> list[Flowable]:
         rows, spans, shade = [], [], []
         for t in a.tests:
             spans.append((len(rows), 5)); shade.append(len(rows))
-            rows.append([BText(f"{t.name}" + (f"  ({t.unit})" if t.unit else ""), 8, True, ctx.align()),
+            names = plain_name(t.name)
+            shown = t.name if not names else {"en": names[0], "ar": names[1]}.get(ctx.lang, names[0])
+            unit = f"  ({t.unit})" if t.unit else ""
+            # English and Arabic never share a line: the printed name goes on its own line.
+            label = shown + unit if shown.casefold() == t.name.strip().casefold() else f"{shown}\n{t.name}{unit}"
+            rows.append([BText(label, 8, True, ctx.align()),
                          "", "", "", ""])
             for r in t.results:
-                rows.append([ctx.date(r.date) if r.date else ctx.lab1("undated"), _vu(r.value, t.unit), r.flag,
+                rows.append([ctx.date(r.date) if r.date else ctx.lab1("undated"), _vu(r.value, t.unit), flag_cell(ctx, r.flag),
                              r.reference_range, src_text(r.sources)])
         hdr = [ctx.lab("c_date"), ctx.lab("c_result"), ctx.lab("c_flag"), ctx.lab("c_range"), ctx.lab("c_src")]
-        s += [heading(ctx, "all_results"), Spacer(0, 2), grid(ctx, hdr, rows, [34, 46, 26, 50, 24], spans, shade),
+        s += [heading(ctx, "all_results"), Spacer(0, 2), grid(ctx, hdr, rows, [34, 40, 32, 50, 24], spans, shade),
               Spacer(0, 6)]
     if a.medications:
         rows = [[ctx.cell(m.name, bold=m.confirmed), m.dosage, m.frequency, m.route, ctx.date(m.last_seen),
