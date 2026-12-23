@@ -80,7 +80,7 @@ BUILT_IN = [
 ]
 # Test servers with made-up patients: development and staging only.
 TEST_SERVERS = [
-    _make("smart_sandbox", "SMART test hospital (made-up patients)", "https://launch.smarthealthit.org/v/r4/fhir",
+    _make("smart_sandbox", "SMART test hospital (made-up patients)", "https://launch.smarthealthit.org/v/r4/sim/WzNd/fhir",  # WzNd = [3]: the sandbox needs launch options in its address; 3 = patient sign-in
           test_only=True, pid="test-smart"),
     _make("epic", "Epic test hospital (made-up patients)",
           "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4", test_only=True, pid="test-epic"),
