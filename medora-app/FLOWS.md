@@ -68,7 +68,7 @@ Stages 1–6 built on 22 Dec 2026.
 |---|---|---|---|
 | Visits tab | tab bar | Record a visit · appointments · visits | coming up / none; past visits with Needs your check, Reading, Try again |
 | Ask everyone first | Record a visit (Home, Visits, appointment) | recording; "They said no" → typed notes | read-aloud sentence in English and Arabic; who the visit is with; the agreement is saved with its text, version and time |
-| Recording | after agreeing | Finish visit → the visit | why the microphone (once); not allowed; can't record here; recording; paused; paused for a call; screen locked or app left; low battery; phone almost full; no connection; confirm finish; iPhone note |
+| Recording | after agreeing | Finish visit → the visit | a live sound line under the timer (real microphone loudness: flat in silence, peaks when people speak; stops and dims when paused; no scrolling with Reduce Motion); why the microphone (once); not allowed; can't record here; recording; paused; paused for a call; screen locked or app left; low battery; phone almost full; no connection; confirm finish; iPhone note |
 | Type notes | They said no; can't record | the visit | – |
 | Visit | Visits list; Home row; notification | Prepare a 1-page summary | making the note; couldn't be made (Try again, Type notes instead); check each part (Looks right / Fix, play from the line's time); "1 part left to check" locks Save; saved; keep or delete the recording; delete the visit |
 
