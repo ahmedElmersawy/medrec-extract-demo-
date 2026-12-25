@@ -91,6 +91,9 @@ chat` with the record, the passages found and the last turns (up to 6). Store th
 - **Images:** `docker build -f services/<name>/Dockerfile -t medrec-<name> .` from the repo root; they install the
   pinned `services/<name>/requirements.txt` (re-pin with `make requirements` after changing `uv.lock`). CI builds
   all seven and checks they start (`images` job).
+- **With the database, job queue and file storage:** add `-f deploy/docker-compose.infra.yml` (PostgreSQL 17
+  with pgvector, Valkey, SeaweedFS for S3) and `--env-file deploy/infra.env`; the starting schema is
+  `deploy/db/001_schema.sql` (row-level security on every table). See [deploy/README.md](../deploy/README.md).
 - **All seven locally or on staging:** `docker compose -f deploy/docker-compose.yml up --build` (ports bound to
   127.0.0.1; read-only file systems; no privileges).
 - **Settings:** each service's `.env.example` lists them; secrets come from the environment only (secret manager),

@@ -1,0 +1,84 @@
+# What the backend needs around the seven AI services, for a developer laptop and the team test server:
+# the database (PostgreSQL with pgvector), the job queue (Valkey, an open-source Redis), and file storage that
+# speaks the S3 protocol (SeaweedFS). In production these are the cloud's managed services instead (see README).
+#
+# From the repo root:
+#   cp deploy/infra.env.example deploy/infra.env        (and change every password in it)
+#   docker compose --env-file deploy/infra.env -f deploy/docker-compose.infra.yml up -d
+# With the AI services as well:
+#   docker compose --env-file deploy/infra.env -f deploy/docker-compose.yml -f deploy/docker-compose.infra.yml up --build
+#
+# Every port is bound to 127.0.0.1: nothing here may be reachable from the internet.
+# Made-up data only on a laptop. Real patient data lives only in the production region (README, "Regions").
+
+name: medrec
+
+services:
+  postgres:      # users, people, consents, documents, record, visits, shares, audit log; page vectors (pgvector)
+    image: pgvector/pgvector:${PGVECTOR_TAG:-pg17}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medora}
+      POSTGRES_USER: ${POSTGRES_USER:-medora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/infra.env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, on an empty database: the starting schema.
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  queue:         # long jobs: reading scanned documents, visit audio, page indexing, hospital record fetches
+    image: valkey/valkey:${VALKEY_TAG:-8-alpine}
+    command: ["valkey-server", "--requirepass", "${QUEUE_PASSWORD:?set QUEUE_PASSWORD in deploy/infra.env}", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [queuedata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$QUEUE_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      QUEUE_PASSWORD: ${QUEUE_PASSWORD}
+    restart: unless-stopped
+
+  storage:       # document pages, visit audio, finished PDFs, encrypted share packets (S3 protocol on port 8333)
+    image: chrislusf/seaweedfs:${SEAWEEDFS_TAG:-latest}   # pin a tested version for the team server
+    entrypoint: ["/bin/sh", "-c"]
+    # The S3 key pair comes from infra.env; the config file is written to /tmp at start, never into the image.
+    command:
+      - >
+        printf '{"identities":[{"name":"backend","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=1024
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in deploy/infra.env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/infra.env}
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [filedata:/data]
+    restart: unless-stopped
+
+  storage-init:  # one-off: makes the buckets, then exits
+    image: amazon/aws-cli:${AWSCLI_TAG:-latest}
+    depends_on: [storage]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      BUCKETS: ${S3_BUCKETS:-medora-documents medora-audio medora-shares medora-exports}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        for i in $$(seq 1 30); do aws --endpoint-url http://storage:8333 s3 ls >/dev/null 2>&1 && break; sleep 2; done;
+        for b in $$BUCKETS; do aws --endpoint-url http://storage:8333 s3 mb s3://$$b 2>/dev/null || true; done;
+        aws --endpoint-url http://storage:8333 s3 ls
+    restart: "no"
+
+volumes:
+  pgdata:
+  queuedata:
+  filedata:
