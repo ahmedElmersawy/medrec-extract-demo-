@@ -72,3 +72,6 @@ tools/firm/build_fwg_folder.py
 services/brief/samples/
 services/assistant/testset/results/
 build/
+
+# Local passwords for deploy/docker-compose.infra.yml
+deploy/infra.env
