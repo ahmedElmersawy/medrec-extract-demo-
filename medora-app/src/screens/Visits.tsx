@@ -10,6 +10,7 @@ import { useNav } from '../nav'
 import { currentCode, CONSENT_VERSION, uid, useStore, type NoteSection, type Visit } from '../store'
 import { Badge, Button, Card, cx, Field, Loading, Notice, Row, RowGroup, SectionHead, usePerson } from '../ui'
 import { previewQuery } from '../lib/preview'
+import { Waveform } from '../waveform'
 
 const SECTION: Record<NoteSection['id'], [string, string]> = {
   reason: ['Why you went', 'سبب الزيارة'], said: ['What the doctor said', 'ما قاله الطبيب'], meds: ['Medicines mentioned', 'الأدوية المذكورة'],
@@ -137,6 +138,9 @@ export function Recording({ id }: { id: string }) {
   const rec = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
   const stream = useRef<MediaStream | null>(null)
+  // For the sound line: the microphone's audio, read live (never played back or kept apart from the recording).
+  const [live, setLive] = useState<{ ctx: AudioContext | null; stream: MediaStream } | null>(null)
+  const audioCtx = useRef<AudioContext | null>(null)
   const wake = useRef<{ release: () => Promise<void> } | null>(null)
   useEffect(() => {
     if (state !== 'rec') return
@@ -153,7 +157,7 @@ export function Recording({ id }: { id: string }) {
     void nb.getBattery?.().then((b) => { const f = () => setBattery(b.level < 0.15 && !b.charging); f(); b.addEventListener('levelchange', f) })
     void navigator.storage?.estimate?.().then((e) => { if (e.quota && e.usage !== undefined && e.quota - e.usage < 50e6) setStorage(true) })
     return () => {
-      document.removeEventListener('visibilitychange', vis); stream.current?.getTracks().forEach((t) => t.stop()); void wake.current?.release()
+      document.removeEventListener('visibilitychange', vis); stream.current?.getTracks().forEach((t) => t.stop()); void wake.current?.release(); void audioCtx.current?.close().catch(() => undefined)
       // Left before finishing: the recording so far is kept as a visit to finish later; with nothing recorded, nothing is kept.
       alive.current = false
       setTimeout(() => { if (alive.current || finished.current) return; if (chunks.current.length) { rec.current?.stop(); stRef.current.set((o) => ({ ...o, visits: o.visits.map((x) => (x.id === id ? { ...x, status: 'failed', audio: 'kept' } : x)) })) } else stRef.current.set((o) => ({ ...o, visits: o.visits.filter((x) => x.id !== id || x.status !== 'preparing' || x.sections.length > 0) })) }, 0)
@@ -162,9 +166,12 @@ export function Recording({ id }: { id: string }) {
   if (!v) return <><BackHeader label={tr('Back', 'رجوع')} /><Page><p className="text-body">{tr('This recording is no longer here.', 'لم يعد هذا التسجيل موجودًا.')}</p></Page></>
   const begin = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return setState('none')
+    // Made on the tap itself, so phones allow it to run; it only reads the sound level for the line.
+    if (!audioCtx.current && typeof AudioContext !== 'undefined') { try { audioCtx.current = new AudioContext() } catch { audioCtx.current = null } }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       stream.current = s
+      setLive({ ctx: audioCtx.current, stream: s })
       s.getAudioTracks()[0]?.addEventListener('mute', () => { if (rec.current?.state === 'recording') { rec.current.pause(); setState('call') } })
       const r = new MediaRecorder(s)
       r.ondataavailable = (e) => { if (e.data.size) { chunks.current.push(e.data); void putPages('rec:' + id, { kind: 'audio', blob: new Blob(chunks.current, { type: r.mimeType }) }) } }
@@ -179,7 +186,7 @@ export function Recording({ id }: { id: string }) {
     finished.current = true
     const r = rec.current
     if (r && r.state !== 'inactive') { await new Promise<void>((ok) => { r.onstop = () => ok(); r.stop() }) }
-    stream.current?.getTracks().forEach((t) => t.stop()); void wake.current?.release()
+    stream.current?.getTracks().forEach((t) => t.stop()); void wake.current?.release(); void audioCtx.current?.close().catch(() => undefined)
     st.set((o) => ({ ...o, visits: o.visits.map((x) => (x.id === id ? { ...x, seconds: secs, audio: chunks.current.length ? 'kept' : 'none' } : x)) }))
     void prepareNote(st, id, lang)
     nav.replace({ name: 'visit', id })
@@ -219,7 +226,8 @@ export function Recording({ id }: { id: string }) {
                 {state === 'rec' ? tr('Recording', 'جارٍ التسجيل') : tr('Paused', 'متوقف مؤقتًا')}
               </p>
               <p className="num mt-3 text-value font-semibold" aria-label={tr(`${Math.floor(secs / 60)} minutes ${secs % 60} seconds`, `${fmt.int(Math.floor(secs / 60))} دقيقة و${fmt.int(secs % 60)} ثانية`)}><bdi dir="ltr">{mmss(secs)}</bdi></p>
-              <p className="mt-2 text-body text-white/85">{tr('Kept on this phone as it records', 'يُحفظ على هذا الهاتف أثناء التسجيل')}</p>
+              <Waveform ctx={live?.ctx ?? null} stream={live?.stream ?? null} active={state === 'rec'} className="mt-4" />
+              <p className="mt-3 text-body text-white/85">{tr('Kept on this phone as it records', 'يُحفظ على هذا الهاتف أثناء التسجيل')}</p>
             </div>
             <div className="mt-4 space-y-3">
               {state === 'call' && <Notice tone="warn" icon={Phone} title={tr('Recording paused for a call', 'توقف التسجيل بسبب مكالمة')}>{tr('Tap Continue when the call ends. Nothing recorded so far is lost.', 'اضغط متابعة عند انتهاء المكالمة. لم يُفقد شيء مما سُجّل.')}</Notice>}
