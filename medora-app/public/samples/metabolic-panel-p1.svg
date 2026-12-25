@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1035" viewBox="0 0 800 1035" font-family="Helvetica, Arial, sans-serif">
+<rect width="800" height="1035" fill="#fff"/>
+<text x="48" y="78" font-size="30" font-weight="700" fill="#1a1a1a">City Diagnostics</text>
+<text x="48" y="106" font-size="15" fill="#555">Clinical laboratory · Sample report for testing Medora</text>
+<line x1="48" y1="130" x2="752" y2="130" stroke="#222" stroke-width="2"/>
+<text x="48" y="172" font-size="22" font-weight="700" fill="#1a1a1a">Metabolic panel</text>
+<text x="48" y="212" font-size="16" fill="#333">Patient: Nadia Al-Mansoor</text>
+<text x="440" y="212" font-size="16" fill="#333">Date of birth: 12 Apr 1988</text>
+<text x="48" y="240" font-size="16" fill="#333">Collected: 14 Dec 2026, 08:10 (fasting)</text>
+<text x="440" y="240" font-size="16" fill="#333">Report no. CD-48210</text>
+<text x="48" y="268" font-size="16" fill="#333">Ordered by: Dr. Rami Haddad</text>
+<rect x="48" y="368" width="704" height="40" fill="#f0f0f0"/>
+<text x="60" y="394" font-size="15" font-weight="700" fill="#222">Test</text><text x="390" y="394" font-size="15" font-weight="700" fill="#222">Result</text><text x="500" y="394" font-size="15" font-weight="700" fill="#222">Unit</text><text x="620" y="394" font-size="15" font-weight="700" fill="#222">Reference</text>
+<text x="60" y="456" font-size="17" fill="#1a1a1a">Glucose, fasting</text><text x="390" y="456" font-size="17" font-weight="700" fill="#1a1a1a">108</text><text x="500" y="456" font-size="17" fill="#1a1a1a">mg/dL</text><text x="620" y="456" font-size="17" fill="#1a1a1a">70–99</text>
+<line x1="48" y1="470" x2="752" y2="470" stroke="#ddd"/>
+<text x="60" y="508" font-size="17" fill="#1a1a1a">Hemoglobin A1c</text><text x="390" y="508" font-size="17" font-weight="700" fill="#1a1a1a">5.9</text><text x="500" y="508" font-size="17" fill="#1a1a1a">%</text><text x="620" y="508" font-size="17" fill="#1a1a1a">&lt; 6.5</text>
+<line x1="48" y1="522" x2="752" y2="522" stroke="#ddd"/>
+<text x="60" y="560" font-size="17" fill="#1a1a1a">LDL cholesterol</text><text x="390" y="560" font-size="17" font-weight="700" fill="#1a1a1a">94</text><text x="500" y="560" font-size="17" fill="#1a1a1a">mg/dL</text><text x="620" y="560" font-size="17" fill="#1a1a1a">&lt; 100</text>
+<line x1="48" y1="574" x2="752" y2="574" stroke="#ddd"/>
+<text x="60" y="612" font-size="17" fill="#1a1a1a">eGFR</text><text x="390" y="612" font-size="17" font-weight="700" fill="#1a1a1a">98</text><text x="500" y="612" font-size="17" fill="#1a1a1a">mL/min</text><text x="620" y="612" font-size="17" fill="#1a1a1a">≥ 90</text>
+<line x1="48" y1="626" x2="752" y2="626" stroke="#ddd"/>
+<text x="60" y="663" font-size="17" fill="#1a1a1a">Sodium</text><text x="390" y="663" font-size="17" font-weight="700" fill="#1a1a1a">140</text><text x="500" y="663" font-size="17" fill="#1a1a1a">mmol/L</text><text x="620" y="663" font-size="17" fill="#1a1a1a">135–145</text>
+<line x1="48" y1="677" x2="752" y2="677" stroke="#ddd"/>
+<text x="60" y="715" font-size="17" fill="#1a1a1a">Potassium</text><text x="390" y="715" font-size="17" font-weight="700" fill="#1a1a1a">4.2</text><text x="500" y="715" font-size="17" fill="#1a1a1a">mmol/L</text><text x="620" y="715" font-size="17" fill="#1a1a1a">3.5–5.1</text>
+<line x1="48" y1="729" x2="752" y2="729" stroke="#ddd"/>
+<text x="60" y="767" font-size="17" fill="#1a1a1a">Creatinine</text><text x="390" y="767" font-size="17" font-weight="700" fill="#1a1a1a">0.84</text><text x="500" y="767" font-size="17" fill="#1a1a1a">mg/dL</text><text x="620" y="767" font-size="17" fill="#1a1a1a">0.59–1.04</text>
+<line x1="48" y1="781" x2="752" y2="781" stroke="#ddd"/>
+<text x="48" y="925" font-size="14" fill="#555">Reference ranges are those of City Diagnostics. Results must be interpreted by a clinician.</text>
+<text x="48" y="955" font-size="14" fill="#555">Page 1 of 2 · Made-up sample document. Not a real patient.</text></svg>

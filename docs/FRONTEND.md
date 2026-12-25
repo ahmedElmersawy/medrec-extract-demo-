@@ -2,7 +2,7 @@
 
 *For the mobile and web team. 18 December 2026. The app never calls the AI services directly: it calls the
 backend, which calls them (docs/INTEGRATION.md) and passes these fields through. Exact fields: `docs/api/*.json`.
-A working reference of every screen: the team test page (`/demo`, file `services/ingestion/app/static/demo.html`).*
+A working reference of every screen: the Medora app prototype in [medora-app/](../medora-app/README.md) (all screens, English and Arabic); the AI service fields alone: the team test page (`/demo`, file `services/ingestion/app/static/demo.html`).*
 
 ## Rules for every screen
 

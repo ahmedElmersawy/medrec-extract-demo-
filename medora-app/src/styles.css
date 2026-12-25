@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* Medora v8 tokens (build brief, Part 2). Light values here; the dark set is below (html[data-theme="dark"]).
+   Text sizes are in rem so the text-size setting scales them; spacing is fixed px so layouts keep their shape. */
+@theme {
+  --color-page: #F7FAFA;
+  --color-card: #FFFFFF;
+  --color-line: #E2ECEB;
+  --color-field: #7A9196;      /* input and control borders: 3.2:1 on white */
+  --color-ink: #123C46;
+  --color-ink-2: #466167;
+  --color-accent: #167C80;     /* main action and active tab, white text */
+  --color-accent-press: #10686B;
+  --color-tint: #EAF4F3;       /* text on it is always ink */
+  --color-warn: #7A4F12;
+  --color-warn-bg: #FDF5E6;
+  --color-err: #963630;
+  --color-err-bg: #FDEEEB;
+  --color-chart: #49AAA0;      /* chart lines and shapes only, never text */
+  --color-hero: #123C46;
+  --color-mark: #167C80;       /* accent as text, icons, borders and focus rings */
+  --color-on-ink: #FFFFFF;     /* text on an ink fill (toast, count badge, chosen filter) */
+  --color-err-fill: #963630;   /* red buttons, white text */
+  --color-scrim: #123C46;      /* behind sheets, used at 40% */
+  --color-hero-line: transparent;
+  --color-hero-btn: #FFFFFF;   /* the button on a hero card */
+  --color-hero-btn-ink: #123C46;
+  --color-hero-btn-press: #EAF4F3;
+
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "Geeza Pro", system-ui, sans-serif;
+
+  --spacing: 4px;
+
+  --text-tab: 0.8125rem;   --text-tab--line-height: 1.2;    /* 13: the floor */
+  --text-meta: 0.9375rem;  --text-meta--line-height: 1.4;   /* 15: dates, doses, sources, status */
+  --text-body: 1.0625rem;  --text-body--line-height: 1.5;   /* 17 */
+  --text-lead: 1.125rem;   --text-lead--line-height: 1.4;   /* 18: buttons, row titles */
+  --text-h2: 1.25rem;      --text-h2--line-height: 1.3;     /* 20 */
+  --text-h1: 1.5rem;       --text-h1--line-height: 1.25;    /* 24 */
+  --text-value: 2.25rem;   --text-value--line-height: 1.1;  /* 36: a result value */
+
+  --radius-card: 16px;
+  --radius-hero: 24px;
+}
+
+/* Dark mode: Settings › Appearance (Match phone / Light / Dark) sets data-theme on <html>.
+   Cards sit darker than the page, as in the dark reference screens. Checked contrast:
+   ink 15.3:1 and ink-2 7.7:1 on card; mark 6.1:1; white on accent 5.0:1; white on err-fill 5.3:1. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #2C2C2E;
+  --color-card: #1C1C1E;
+  --color-line: #3A3A3C;
+  --color-field: #8E8E93;      /* 5.2:1 on card */
+  --color-ink: #F2F2F7;
+  --color-ink-2: #AEAEB2;
+  --color-accent: #167C80;
+  --color-accent-press: #10686B;
+  --color-tint: #3A3A3C;
+  --color-warn: #F2C27A;
+  --color-warn-bg: #3A2F1C;
+  --color-err: #F0A8A2;
+  --color-err-bg: #3B2422;
+  --color-chart: #49AAA0;
+  --color-hero: #1C1C1E;
+  --color-mark: #49AAA0;
+  --color-on-ink: #1C1C1E;
+  --color-err-fill: #B5473F;
+  --color-scrim: #000000;
+  --color-hero-line: #3A3A3C;
+  --color-hero-btn: #167C80;
+  --color-hero-btn-ink: #FFFFFF;
+  --color-hero-btn-press: #10686B;
+}
+/* The 1-page summary is a sheet of paper: it stays light in dark mode. */
+html[data-theme="dark"] .paper {
+  color-scheme: light;
+  --color-ink: #123C46; --color-ink-2: #466167; --color-line: #E2ECEB; --color-tint: #EAF4F3;
+  --color-warn: #7A4F12; --color-warn-bg: #FDF5E6; --color-err: #963630; --color-err-bg: #FDEEEB; --color-card: #FFFFFF;
+}
+
+@layer base {
+html { font-size: calc(100% * var(--scale, 1)); background: var(--color-page); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-sans); color: var(--color-ink); font-size: var(--text-body); line-height: 1.5;
+  font-weight: var(--font-weight-normal, 400); -webkit-font-smoothing: antialiased; }
+[dir="rtl"] body, [dir="rtl"] button, [dir="rtl"] input { font-family: var(--font-ar); }
+/* Latin runs inside Arabic keep Inter, so numbers and units match the English screens */
+[dir="rtl"] bdi[dir="ltr"] { font-family: var(--font-sans); }
+button, input { font: inherit; color: inherit; }
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* Bold text setting: every weight steps up */
+[data-bold="1"] { --font-weight-normal: 600; --font-weight-medium: 650; --font-weight-semibold: 700; --font-weight-bold: 800; }
+
+:focus-visible { outline: 3px solid var(--color-mark); outline-offset: 2px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-up { animation: sheet-up 220ms cubic-bezier(.2,.8,.2,1); }
+.fade-in { animation: fade-in 160ms ease-out; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Printing the 1-page summary: only the brief, no app around it. */
+@media print {
+  body * { visibility: hidden; }
+  #brief-print, #brief-print * { visibility: visible; }
+  #brief-print { position: absolute; inset: 0; }
+  @page { margin: 14mm; }
+}
+
+/* Safe areas. On a phone they come from the device; inside the desktop phone frame (frame.ts) they leave room for the drawn status bar and home bar. */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+html[data-frame] { --sat: 50px; --sab: 24px; }
+html[data-frame], html[data-frame] body { scrollbar-width: none; }
+html[data-frame]::-webkit-scrollbar { display: none; }
+html[data-theme="dark"] .dark-scrim { background: rgb(0 0 0 / 0.6); }

@@ -1,8 +1,8 @@
-# Medical Records AI: the AI services
+# Medical Records AI: Medora
 
-The AI part of a consumer app that gathers a patient's medical records (Arabic and English) and helps them
-understand and use them. **US first, then Saudi Arabia and the Gulf.** Seven stateless services; the backend owns
-storage, users and consent.
+A consumer app that gathers a family's medical records (Arabic and English) and helps them understand and use
+them. **US first, then Saudi Arabia and the Gulf.** This repository holds the app (a working prototype) and the seven
+stateless AI services behind it. The backend, which will own storage, users and consent, is not built yet.
 
 > Tested on made-up patients. The doctor review, the regulator's classification and the final test on the held-back
 > documents are still to come (see "Before launch").
@@ -11,9 +11,15 @@ storage, users and consent.
 
 | You are | Read | Then |
 |---|---|---|
-| **Backend** | [docs/INTEGRATION.md](docs/INTEGRATION.md): calls, headers, flows, deploying | Contracts in [docs/api/](docs/api/); run all seven with [deploy/docker-compose.yml](deploy/docker-compose.yml) |
-| **Mobile / web** | [docs/FRONTEND.md](docs/FRONTEND.md): what each screen gets and how to show it | Try every screen on the test page (`/demo`) |
+| **Backend** | [docs/INTEGRATION.md](docs/INTEGRATION.md): calls, headers, flows, deploying | Contracts in [docs/api/](docs/api/); run all seven with [deploy/docker-compose.yml](deploy/docker-compose.yml); the app's data model in [medora-app/src/store.tsx](medora-app/src/store.tsx) |
+| **Mobile / web** | [medora-app/README.md](medora-app/README.md): run the app, where things are | [docs/FRONTEND.md](docs/FRONTEND.md): what each screen gets from the AI services; [medora-app/FLOWS.md](medora-app/FLOWS.md): every flow |
 | **AI team** | [services/README.md](services/README.md) and each service's README | [DECISIONS.md](DECISIONS.md) for why things are as they are |
+
+## The app
+
+[medora-app/](medora-app/README.md): React 19, TypeScript and Vite; English and Arabic, light and dark. Every
+screen of the approved design is built. It keeps data on the phone and calls the AI services through the test
+server; the backend will replace both. `cd medora-app && npm ci && npm run dev`.
 
 ## The seven services
 
@@ -34,6 +40,7 @@ uv sync --extra service --extra brief            # Python 3.11 tools (https://do
 uv run pytest -p no:warnings                     # every test; no keys, no network
 make connect-directory                           # the US hospital list for connect (public vendor files)
 docker compose -f deploy/docker-compose.yml up --build    # all seven services on 127.0.0.1:8000-8006
+cd medora-app && npm ci && npm run dev                    # the app on http://127.0.0.1:5173
 ```
 
 Each service also runs alone (`make record`, `make brief`, …; see the [Makefile](Makefile)). Settings: each
@@ -43,6 +50,7 @@ service's `.env.example`. `APP_ENV=production` refuses to start with a stand-in 
 
 | Folder | What is in it |
 |---|---|
+| `medora-app/` | The app: screens, sample family, the doctor's read-only page, end-to-end checks |
 | `services/<name>/` | One service each: code, tests, Dockerfile, pinned `requirements.txt`, `.env.example`, README |
 | `medrec/` | Shared code: parsing, catalog of test names, consent, identifier masking, text checks, launch checks |
 | `docs/` | [Index](docs/README.md): integration, frontend, API contracts, designs and specs per layer |
@@ -57,8 +65,8 @@ Patient data never goes into git: real test files stay local (git-ignored).
 
 ## Before launch
 
-Done by the AI team: the seven services, their tests (CI: lint, tests, FHIR validation, image builds), launch
+Done by the AI team: the app prototype and the seven services, their tests (CI: lint, app build, tests, FHIR validation, image builds), launch
 checks, contracts and guides. Still needed: the final test on the held-back documents (owner's go), the doctor
 review of the brief, assistant and scribe wording, the regulatory adviser (SFDA classification, FDA intended
 use), the lawyer (PDPL transfer basis, request letter), paid model accounts, the app's registration with each EHR vendor (Epic, Oracle Health, athenahealth: free, see
-[services/connect](services/connect/README.md)), and the backend and app themselves.
+[services/connect](services/connect/README.md)), the backend, and the app's production build for the stores.
