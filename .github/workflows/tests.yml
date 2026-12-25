@@ -22,6 +22,27 @@ jobs:
       - name: Ruff (pinned, so a new ruff release cannot fail a pull request by itself)
         run: uvx ruff@0.17.7 check .
 
+  app:
+    # The Medora app (medora-app/): lint, type check and production build from a clean install.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: medora-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: medora-app/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Type check and build
+        run: npm run build
+
   fhir-validator:
     # The patient summary export (services/record/record/ips.py) checked with the official HL7 validator against
     # IPS 2.0.0, on made-up records. Pinned validator version, so a new release cannot fail a pull request by itself.
